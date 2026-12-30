@@ -8,3 +8,7 @@ __pycache__/
 orders/
 renders/
 .claude/
+
+# Real media (family films, photos, music) never enters git history.
+media/*
+!media/README.txt
