@@ -1,0 +1,80 @@
+DRAFT FOR LAWYER REVIEW: do not use before a lawyer has read it
+Written 31 December 2026 by the launch desk (AI agents), edited by the build engineer. This is not legal advice.
+
+NOTES FOR THE TEAM (not part of the form)
+- This is the longer consent form from the paperwork desk. Nobody signs it,
+  and no parent is shown it as a form to sign, until a lawyer has read it and
+  the team has made the lawyer's changes.
+- On day 2 of stage 0 the team uses the plain stage 0 consent instead
+  (docs/stage0/consent_stage0_plain.txt). That one covers only "make the film
+  and show it to the family only".
+- Ticks B, C, D, E and F below are the only way a sample film, or a parent's
+  words, may ever be shown outside the family. Each needs its own separate
+  yes, after the lawyer has read this form. The page check keeps a sample off
+  the page until its consent dates are written in config.js. Without a yes to
+  tick C there is no ad film.
+- There is no Hindi version. The lawyer says whether the signed form must be
+  in Hindi. A Hindi or Hinglish version written by AI must be read by a
+  native Hindi speaker on the team before use, and must carry a note that
+  says so.
+- Every square bracket is a blank. A form with an open blank is not ready.
+- Changed from the paperwork desk's draft: "slow zoom only" now reads "slow
+  zoom and pan only", which is what the film maker does; the sentence about
+  photos and outside services now says what the kit's tools do and keeps the
+  desk's blank for the team to confirm it.
+
+===== THE FORM =====
+
+CONSENT TO APPEAR IN A SAMPLE FILM
+[BRAND NAME] - sample film no. [1 / 2 / 3]
+
+Who is asking: [FULL NAME OF TEAM MEMBER], your [son / daughter], with [BUSINESS OR PERSON RESPONSIBLE], [ADDRESS], WhatsApp [NUMBER].
+
+1. What the film is
+A film of [60 seconds / 2 minutes] about you, made from [NUMBER] of your family photos and some facts about your life that [TEAM MEMBER NAME] wrote down. An AI program writes the words. A person on our team checks them. An AI voice reads them. It is a narrator's voice. It is not your voice and not a copy of anyone's voice. Your photos stay as they are, with slow zoom and pan only. We do not make faces move or speak. The film carries the line "AI-assisted". The music is licensed instrumental music.
+To write and voice the film, the names and facts (as text) are sent to two outside AI services: [WRITING SERVICE] and [VOICE SERVICE]. The tools we use do not send your photos to them. [TEAM TO CONFIRM THIS IS TRUE OF EVERYTHING THE TEAM DOES WITH THE PHOTOS, BEFORE USE.]
+
+2. You see it first
+You will watch the whole film before you sign the "showing" part below. If anything is wrong or you do not like it, tell us and we will change it or not use it.
+
+3. Where it may be shown. Tick only what you agree to. Each tick is separate. You may tick none.
+[ ] A. Make the film and show it to our family only.
+[ ] B. Show it on our web page.
+[ ] C. Show it, or parts of it, in paid advertisements on Facebook, Instagram and WhatsApp.
+[ ] D. Post it on our own social media pages (for example Instagram Reels and YouTube Shorts).
+[ ] E. Show it privately to a few people who help us test (voice testers, our lawyer, a payment company).
+[ ] F. You may use these words of mine about the film on the page: "[EXACT WORDS]".
+We will not use the film or your photos for anything else. We will not sell them. We will not use your name beyond what is said in the film.
+
+4. Other people in the photos
+Photos that show a child: a parent or guardian of that child must sign below. Photos that show other adults: [LAWYER TO SAY: each adult signs, or the photo is left out]. Photos of family members who have died: [LAWYER TO SAY who may agree]. They appear only as still photos.
+
+5. Money
+Nobody is paid for this, and you pay nothing. Saying no changes nothing between us.
+
+6. How long
+This consent lasts until you take it back, or until [DATE / 12 MONTHS FROM SIGNING - LAWYER TO SET], whichever comes first.
+
+7. How to take it back
+At any time, tell [TEAM MEMBER NAME] in person, by phone or on WhatsApp at [NUMBER]. You do not need to give a reason. Within [N] days we will remove the film from our page, stop every advertisement that uses it, and take it down from our social media pages. We will then delete the film and your photos from our computers and phones, and tell you when it is done.
+One honest limit: we cannot pull back copies that other people have already saved or forwarded, and an advertisement that has already been seen cannot be unseen.
+
+8. What we keep
+While the film is a sample we keep the film, the photos used in it and this form. If you tick only A, we delete the photos and working files within [N] days after you have the film. [LAWYER / TEAM TO SET.]
+
+9. Questions or complaints
+[GRIEVANCE CONTACT NAME], WhatsApp [NUMBER], email [EMAIL].
+
+I have watched the film. This form was read by me, or read to me in [Hindi / English / other: ____], and I understood it. I agree only to what I ticked.
+
+Name: ________________  Signature: ________________  Date: ________
+Name: ________________  Signature: ________________  Date: ________
+For a child shown - parent or guardian name: ________________  Child's name: ____________  Signature: ________________  Date: ________
+Team member (witness): ________________  Signature: ________________  Date: ________
+
+One copy for the family, one copy kept by [BUSINESS OR PERSON RESPONSIBLE].
+
+===== END OF THE FORM =====
+
+FOR THE LAWYER (remove before use)
+Check the form against India's data protection law; say whether each adult shown must sign; set the time limit and the take-down days; say whether a Hindi version must be the signed one; check that ticks B, C and D are enough for use in Meta ads; say whether the plain stage 0 consent the parents already gave (family only) needs anything more.

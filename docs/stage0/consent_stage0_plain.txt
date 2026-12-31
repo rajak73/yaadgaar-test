@@ -1,0 +1,70 @@
+DRAFT: for stage 0 only, between a team member and their own parents. A lawyer must review it before it is used for anything else.
+Written by AI on 31 December 2026 for the team. This is not legal advice.
+The Hinglish was written by AI. A native Hindi speaker on the team must read it before use.
+
+WHAT THIS IS
+The plain consent each parent gives in stage 0, before any of their photos is
+used. It covers one thing only: make the film and show it to the family only.
+
+It is used on day 2 of the ten-day runbook (docs/stage0/runbook_10_days.txt).
+The team agrees the wording before day 2. The lawyer reads it in the lawyer's
+hour, which the runbook holds later; if a lawyer can read this one paragraph
+before day 2, do that first.
+The long form (docs/stage0/consent_form_long_draft.txt) is NOT used on day 2:
+it says at its top that it must not be used before a lawyer has read it, and
+the lawyer's hour comes later. Nothing public (page, paid ads, social media)
+is asked for or allowed by this paragraph.
+
+HOW TO USE IT
+1. The team member whose parents they are asks each parent themselves. Read
+   the paragraph to them, or give it to them to read, in the language they
+   are most at ease in. Answer their questions before they answer.
+2. Each parent answers separately, in their own words: a WhatsApp message
+   from the parent's own phone, or a line on paper that the parent signs and
+   that you photograph. Keep the date. A yes that you give on their behalf is
+   not consent.
+3. No answer means no. A no is final for that film: do not press. Tell the
+   team the same day.
+4. Fill every blank before the parent sees the paragraph. A paragraph with an
+   open [TEAM: ...] blank is not ready to show.
+5. Other people in the photos. A child: use the photo only if that child's
+   parent has said yes. A person who has died: a still photo only; they are
+   never given a voice and never made to move. Any other adult: the lawyer
+   has not yet said what is needed, so in stage 0 use a photo of another
+   adult only if that adult has said yes themselves; otherwise leave the
+   photo out.
+6. If a parent takes the yes back, stop, delete, and tell them it is done.
+
+BLANKS THE TEAM FILLS
+[PARENT'S NAME]           the parent this copy is for
+[TEAM MEMBER'S NAME]      the son or daughter who asks
+[60 seconds / 2 minutes]  the length that will be made
+[WRITING SERVICE]         the AI service that writes the script (writing_service in config.js)
+[VOICE SERVICE]           the AI voice service (voice_service in config.js); none is chosen yet
+[NUMBER]                  how many people on the team see the photos and the film
+[TEAM: ...]               where the photos are kept and the date they are deleted
+                          (for a family the team knows, the tracker's delete-by
+                          date is 30 days after the photos arrive; write the
+                          date the team will really keep, and keep it)
+
+What the paragraph says about outside services is what the kit's tools do:
+the script writer sends the names and the answers as text, the voice step
+sends the script as text, and the film maker sends nothing anywhere. If the
+team does anything else with a parent's photos or voice notes (a photo editor
+in the cloud, a transcription service, a cloud backup of the chat), the
+paragraph is not true: change it before a parent sees it.
+
+--- ENGLISH ---
+[PARENT'S NAME], I, [TEAM MEMBER'S NAME], would like to make a short film ([60 seconds / 2 minutes]) about you, from family photos that I choose and facts about your life that I write down. An AI program writes the words of the film and an AI voice reads them. It is a narrator's voice: it is not your voice and not a copy of anyone's voice. A person on our team checks the words and watches the whole film. The photos stay as they are, with slow zoom and pan only; no face is made to move or speak. The film carries the line "AI-assisted". To write the words and make the voice, the names and the facts go, as text, to two outside AI services: [WRITING SERVICE] and [VOICE SERVICE]. The tools we use send those services no photo. The [NUMBER] people on my team see your photos and the film while they make and check it. [TEAM: say here, truthfully, where the photos are kept during this test (which phone, which computer, any backup) and the date by which the photos and working files are deleted.] This yes is for one thing only: to make the film and to show it to our family. It will not go on a web page, in an advertisement or on social media, and we will not show it to anyone outside our family and the people on my team who make it. If we ever want more than that, we will ask you again, separately, and you can say no. You pay nothing, nobody is paid, and saying no changes nothing between us. You can take this yes back at any time by telling me. I will then stop, delete the film and the photos from our phones and computers, and tell you when it is done. If you agree, please answer in your own words, from your own phone.
+
+--- HINGLISH ---
+[PARENT'S NAME], main, [TEAM MEMBER'S NAME], aapke baare mein ek chhoti film ([60 seconds / 2 minutes]) banana chahta/chahti hoon. Yeh film parivaar ki un photos se banegi jo main chunta/chunti hoon, aur aapki zindagi ki un baaton se jo main likh kar deta/deti hoon. Film ke shabd ek AI program likhta hai aur ek AI awaaz unhe padhti hai. Yeh ek narrator ki awaaz hai: yeh aapki awaaz nahi hai, aur kisi ki awaaz ki nakal bhi nahi hai. Hamari team ka ek vyakti shabdon ko jaanchta hai aur poori film dekhta hai. Photos jaisi hain waisi rehti hain, bas halka zoom aur pan hota hai; kisi chehre ko hilaya ya bulwaya nahi jaata. Film par "AI-assisted" likha rehta hai. Shabd likhne aur awaaz banane ke liye naam aur baatein, text ke roop mein, do bahar ki AI services ko jaati hain: [WRITING SERVICE] aur [VOICE SERVICE]. Hamare tools in services ko koi photo nahi bhejte. Meri team ke [NUMBER] log film banate aur jaanchte samay aapki photos aur film dekhte hain. [TEAM: say here, truthfully, where the photos are kept during this test (which phone, which computer, any backup) and the date by which the photos and working files are deleted.] Yeh haan sirf ek baat ke liye hai: film banana aur use hamare parivaar ko dikhana. Yeh film kisi web page, vigyapan (ad) ya social media par nahi jaayegi, aur hum ise apne parivaar aur ise banane wale meri team ke logon ke alawa kisi ko nahi dikhayenge. Agar kabhi hum isse zyada kuch chahenge, to aapse alag se, dobara poochhenge, aur aap mana kar sakte hain. Aapko koi paisa nahi dena hai, kisi ko paisa nahi milta, aur mana karne se hamare beech kuch nahi badalta. Aap yeh haan kabhi bhi wapas le sakte hain: bas mujhe bata dijiye. Tab main kaam rok dunga/dungi, film aur photos hamare phones aur computers se delete kar dunga/dungi, aur aapko bata dunga/dungi ki yeh ho gaya. Agar aap raazi hain, to apne phone se, apne shabdon mein jawab likh dijiye.
+
+FOR THE LAWYER (remove before use)
+- Is this paragraph enough for stage 0, where each parent is asked by their
+  own son or daughter and the film is shown to the family only?
+- Must the consent be in Hindi script, and must it be signed on paper?
+- What is needed for another adult shown in a photo, and for a person who has
+  died?
+- By what date must the photos and working files be deleted when the film is
+  for the family only?

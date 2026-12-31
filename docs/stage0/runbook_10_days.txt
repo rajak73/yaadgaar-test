@@ -1,0 +1,460 @@
+STAGE 0 RUNBOOK: TEN DAYS
+"Make it real. No ad money. Ends by day 10 or the test stops." (founders' decision)
+
+Written 31 December 2026 by the runbook desk (AI agents), corrected by the
+build engineer where the reader found conflicts. The times are the desk's
+estimates. Nobody has measured them. This is not legal or tax advice.
+
+Other stage 0 documents, all in this folder:
+  consent_stage0_plain.txt       the consent each parent gives on day 2
+  consent_form_long_draft.txt    the longer form; not used before a lawyer has read it
+  voice_test_protocol.txt        how the three outside listeners judge the voice
+  voice_score_sheet.csv          the sheet for that test
+  time_log_columns.txt           what is timed for each film, and how
+  time_log.csv                   the sheet for that
+  non_buyer_call_script.txt      the call to a person who saw a preview and did not buy
+  payment_application_text.txt   the description sent, unchanged, to a payment provider
+
+
+THE SIX ITEMS OF STAGE 0 (from the founders' decision, word for word)
+1. Three team members each make a film of their own parents, with written
+   consent, and play it to them.
+2. Three Hindi speakers outside the team, one over 55, judge the voice. Two of
+   three reject it: change the voice once. Rejected again: stop.
+3. A named person opens the payment account in their own name: KYC done, Rs 1
+   paid and refunded by day 7.
+4. A named person fronts WhatsApp from 9 to 9 and calls every person who saw a
+   preview and did not buy.
+5. Time per film is measured and is under 2 hours.
+6. One hour each with a chartered accountant and a lawyer.
+If nobody on the team will do items 1, 3 and 4, the test does not start.
+
+
+WHAT WAS CORRECTED IN THIS RUNBOOK, AND WHY
+The reader of the launch desk's work found places where the desks disagreed
+with each other, with the founders' decision or with the kit. These are the
+ones that touch the ten days.
+
+ 1. Consent on day 2. The desk's runbook took each parent's written consent
+    on day 2 and held the lawyer's hour on day 8, while the long consent form
+    says it must not be used before a lawyer has read it. Day 2 now uses the
+    plain stage 0 consent (consent_stage0_plain.txt): make the film and show
+    it to the family only. The long form waits for the lawyer.
+ 2. One ask on day 2, not two. The desk asked a second thing on day 2 ("may
+    we show it on our page and in ads"). That question now waits until the
+    lawyer has read the long form. Until then no sample film goes on the
+    page, in an ad or on social media, and no ad film exists.
+ 3. The voice test covers the languages the offer sells in India: Hindi and
+    Hinglish. The desk's test covered Hindi only. English is tested
+    separately and only if the team wants to open the English lock.
+ 4. Music. The desk had a person "pick one to six tracks". The offer no
+    longer states a number of tracks. The task is now: pick the instrumental
+    tracks, at least one quiet one, and read each licence for four uses.
+ 5. The sound marker in the preview. The founders asked for a soft spoken
+    "preview" about every 20 seconds. Until a person records that word, the
+    film maker plays a soft two-note tone instead. It sits in a pause between
+    narration lines and keeps clear of names. The checks below say "sound
+    marker", not "spoken preview".
+ 6. What is said to parents about photos. The desk had team members tell
+    their parents that photos "go to neither" service. This runbook says only
+    what the kit's tools do (they send text, never a photo) and leaves a
+    marked blank for where the photos are kept. If the team works any other
+    way, the consent paragraph must change first.
+ 7. No fixed dates. The desk wrote 1 to 10 January 2027. The team writes the
+    real dates on the day 1 page. A late start shifts every date once, in
+    writing, before day 1.
+ 8. Built already. The desk's days 1 to 3 asked for the film maker, the
+    minutes log and the 7-day delete to be built. They are in the kit. The
+    software tasks below are now checks and runs, not builds.
+ 9. Calls to people who did not buy. The founders' decision says the front
+    person calls every such person. The desk's script asks by message first
+    and does not call a person who says no. This kit keeps the message first:
+    every such person is asked, and every one who does not refuse is called.
+    A refusal is written down as "declined". The founders should confirm
+    this reading. In stage 0 no stranger sees a preview, so no call is due.
+10. Reply time. Day 9 measures how fast the front person answers. That is a
+    measurement for the team. The page promises no reply time.
+
+STILL OPEN: THE FOUNDERS' DECISION DOES NOT SAY
+Write the answers on the day 1 page before any film is timed.
+ a. "Time per film is under 2 hours": each of the three films, or the median?
+    The desk read it as each film. The tracker's report prints the average
+    and the median, and names every film that took 2 hours or more.
+ b. "A person had to edit": does respelling a name for the voice count? The
+    time log keeps a hand-changed script, a respelled name and a hand-changed
+    timeline as three separate columns, so the share can be shown both ways.
+    If a person edits most films, the decision says it is a service and is
+    described as one.
+ c. Three team members' films with a team of two: item 1 cannot be met as
+    written. The founders decide before day 1.
+ d. The 15-previews stop rule: one running count across the test, or a count
+    for each stage?
+ e. For a film shown to the family only: the date by which the parents'
+    photos and working files are deleted. The plain consent has a blank for
+    it. The lawyer may set it.
+
+
+THE DAY 1 PAGE (one page, written on day 1; nobody edits it afterwards)
+  Day 1 is:  [DATE]     Day 7 is:  [DATE]     Day 10 is:  [DATE]
+  Item 1, the three film makers:   [NAME]   [NAME]   [NAME]
+  Item 3, the payment owner:       [NAME]
+  Item 4, the front person:        [NAME]
+  The voice test owner:            [NAME]
+  The native Hindi speaker who reads every Hindi and Hinglish text:  [NAME]
+  "Reject" means: the listener's own answer "not want this voice" to the
+    verdict question in the voice test protocol. Nothing else.
+  "Time per film" means: human minutes from the first chat message to the
+    clean film sent, by stopwatch. Machine render time and the visit to the
+    parents are not counted. Read as:  [EACH FILM / THE MEDIAN]
+  "Edited by a person" means:  [WRITE THE RULE; SEE OPEN POINT b]
+  A Hinglish voice that fails while the Hindi one passes:  [SEE THE VOICE TEST PROTOCOL]
+  Signed by everyone on the call:  [NAMES]   [DATE]
+
+ROLES USED BELOW (a team of three)
+  A = the front person (item 4).  B = the payment owner (item 3).
+  C = the voice test owner and the person who runs the kit.
+  All three make a film of their own parents (item 1).
+  "Software" lines are run with the kit by C, or by an AI agent with a person
+  watching. No agent takes a decision, signs anything or talks to a family.
+  Every person writes a five-minute check-in in the team chat each day: done,
+  stuck, tomorrow. That time is inside each day's total.
+
+
+DAY 1
+People
+- All, 45 min each: one call. Fill the day 1 page above. Nobody edits it later.
+- A, 60 min: get the separate SIM, install the WhatsApp Business app in A's
+  real name, set hours 9 am to 9 pm and an away message.
+- A, 15 min: book one hour with a lawyer for any day from day 4 to day 9.
+- B, 90 min: start the payment account application in B's own name. Send the
+  text in payment_application_text.txt, unchanged. Upload the KYC papers.
+- B, 15 min: book one hour with a chartered accountant, day 4 to day 9.
+- C, 90 min: create accounts with up to three voice services. Read each
+  licence: stock voices only, paid films for clients allowed, what happens to
+  the text sent. Switch off any use of the text for training where the
+  account allows it. Keys go to the kit by environment variable, never in a
+  file.
+- All: agree the wording of the plain stage 0 consent for tomorrow and fill
+  its blanks (consent_stage0_plain.txt).
+- Desk's estimate for the day: A 2 h 05 min, B 2 h 35 min, C 2 h 20 min.
+Software
+- python3 tools/film.py check        the laptop's ffmpeg can make films
+- python3 tools/film.py timing       how long a made-up film takes here
+- python3 -m unittest discover -s tests       every test passes
+- python3 tools/check_pages.py --publish      prints what is still open before
+  anything goes in front of a buyer. It is expected to fail today.
+Gate
+- Hard gate from the decision: a named person has said yes to each of items
+  1, 3 and 4. If nobody will, the test does not start.
+
+DAY 2
+People
+- Each, 20 min: ask both parents yourself, with the plain stage 0 consent
+  (consent_stage0_plain.txt). One ask only: make the film and show it to the
+  family only. Each parent answers in their own words, from their own phone
+  or on signed paper. No photo is used before both answers are in. Nothing
+  public is asked today.
+- Each, 40 min: choose the photos (10 to 15 for 60 seconds, 20 to 30 for
+  2 minutes) and send them through WhatsApp to the front number, as a buyer
+  would. B and C send to A. A sends to C.
+- Each, 25 min: answer the question set for the occasion in the chat, by text
+  or voice note, and send one voice note saying every name. Add nothing later
+  by word of mouth.
+- C, 60 min: with the native Hindi speaker, read the two test scripts aloud
+  and fix the wording (Hindi and Hinglish; see the voice test protocol).
+  Listen to the candidate voices. Shortlist two or three stock voices and
+  write the shortlist down.
+- Each, 10 min: ask one Hindi speaker outside the team for 30 minutes
+  tomorrow. One of the three must be over 55. Best if none is a parent in the
+  sample films.
+- Desk's estimate: A 1 h 40 min, B 1 h 40 min, C 2 h 40 min.
+Software
+- With C's keys: make the two test scripts and a names-only clip in each
+  shortlisted voice. Same words, same pauses, same loudness, no music, no
+  pictures.
+- Give the clips neutral code letters (K, M, T). Keep the key to the codes
+  away from B, who runs the sessions. Prepare three play orders so that each
+  voice is heard first once.
+Gate
+- No hard gate. Checkpoint: a written answer from each parent, three sets of
+  photos and answers in the chat, three listeners with a time for tomorrow.
+  If a parent says no, that film is not made and item 1 is at risk: tell the
+  team tonight.
+
+DAY 3
+People
+- B, 105 min: run the three voice sessions, one listener at a time, 30 min
+  each plus 15 min setup. Read from the card. Write their words. B has not
+  heard the voices before and does not know which code is which.
+- A, 40 min: do intake as the front person for B's and C's films: read the
+  chats, check that each parent's answer to the consent is there, write the
+  two order files.
+- A, 20 min: list every saved reply in the message pack that was unclear.
+- C, 20 min: do intake and the order file for A's film, so that nobody takes
+  in their own order.
+- C, 30 min: listen to 20 common names in each shortlisted voice. Mark every
+  name said wrongly.
+- Desk's estimate: A 1 h 05 min, B 1 h 35 min, C 55 min. Add about 15 min
+  for B: the sessions now cover two languages.
+Software
+- No software and no agent takes part in the sessions.
+- Run one made-up order end to end (made_up/order_files/) and look at both
+  files: the marked preview and the clean film. Check that the band moves,
+  the sound marker comes about every 20 seconds in a pause, and the
+  "AI-assisted" line is on screen throughout.
+Gate
+- No hard gate. Checkpoint: three complete score sheets, one from a listener
+  over 55; three order files; a made-up order renders both files.
+
+DAY 4
+People
+- All, 20 min each: open the code key and read the tally. Write the result:
+  the voice that passed, or "first rejection".
+- If first rejection: this is the one allowed change. C picks new candidates
+  today (60 min), B runs three sessions on days 5 and 6, all meet for 20 min
+  on day 6. The films then move to days 7 and 8, with no slack left.
+- C, 60 min: put the chosen stock voice in tools/voice_settings.json and write
+  C's own name in "stock_voice_confirmed_by". Write the service's name in
+  voice_service in config.js. Run one made-up order end to end. Watch the
+  marked preview and the clean film once each.
+- B, 90 min: pick the instrumental tracks, at least one quiet one. Read each
+  licence for four uses: paid films made for clients, playing at a function,
+  the buyer posting the film, and use in a paid ad. Save the receipts in one
+  folder outside git. Never a film song.
+- A, 60 min: load the saved replies into the WhatsApp Business app and read
+  the whole message pack (whatsapp/message_pack.txt). The native Hindi
+  speaker reads every Hinglish and Hindi block.
+- Desk's estimate: A 1 h 25 min, B 1 h 55 min, C 1 h 25 min.
+Software
+- Open the code key only after all three sheets are in. Tally the rejects for
+  each voice and each language. Change nothing on the sheets.
+- Time the chosen voice on the test scripts and propose word limits for 60
+  and 120 seconds. A person approves them.
+- Run the three sample scripts through the script writer once the order files
+  are checked, so that the script reading can start tomorrow.
+Gate
+- Hard gate from the decision (item 2): the voice goes forward only if fewer
+  than two of the three listeners reject it. Two of three reject it: change
+  the voice once. Rejected again: stop.
+
+DAY 5
+People
+- C, 90 min: make the first sample film (C's own parents) with a stopwatch on
+  every step: read the script against the answers, listen to every name,
+  watch the whole marked preview once, fix what failed, watch the clean film
+  once, fill the time log. The first film is expected to be the slowest.
+- A, 15 min: read the non-buyer call script aloud twice.
+- B, 15 min: chase the KYC. If the account is active, make the Rs 1 payment
+  today, so that the refund has two days to land.
+- Desk's estimate: A 20 min, B 20 min, C 1 h 35 min.
+Software
+- Run the kit for film 1 with C at the laptop. Write the machine minutes for
+  each render beside the human minutes.
+- Start time_log.csv. Add nothing from memory: only what the person timed.
+Gate
+- No hard gate. Checkpoint: film 1 exists as a marked preview and a clean
+  film, made with the chosen voice (no file name starts with STAND_IN_), and
+  its time log row is complete.
+
+DAY 6
+People
+- A, 75 min: make A's own film, stopwatch on, same steps as day 5.
+- B, 75 min: make B's own film, stopwatch on, same steps.
+- C, 45 min: run the kit for both films. C's minutes at the laptop count in
+  each film's time.
+- C, 50 min: play film 1 to C's parents and write down their words (40 min
+  with them, 10 min writing straight after).
+- Desk's estimate: A 1 h 20 min, B 1 h 20 min, C 1 h 40 min.
+Software
+- Run the kit for films 2 and 3. Write the machine minutes.
+- Enter each sample film in the tracker as a family the team knows:
+    python3 tools/tracker.py add-lead --source team --stranger no --occasion OCCASION --language LANGUAGE --seconds 60
+  then photos, preview, the minutes for each step, and
+    python3 tools/tracker.py delivered LEAD --free-sample
+  A free sample never counts as an order. The film maker makes the clean film
+  for such a lead without a payment and says why.
+- Add up the three time logs. Show the total for each film and the steps that
+  took longest.
+Gate
+- No hard gate. Checkpoint: three films exist as clean files, each with a
+  complete time log. A film with an untimed step does not count as measured.
+
+DAY 7
+People
+- All, 20 min each: mid-point call. Go down the six items: done, open, who.
+- B, 30 min: Rs 1 paid and refunded, today at the latest. Write the payment
+  id, the refund id and both dates on the stage 0 score sheet. No login
+  details anywhere.
+- A, 50 min: play film 2 to A's parents and write down their words.
+- A and B, inside the call: send the question lists to the lawyer and the
+  accountant, so that they have them a day early. Include both consent
+  documents and the open points of this runbook.
+  [TEAM: the two question lists are not in this kit. The paperwork desk drafted them, and some of their questions are about things the offer has dropped (the buyer's own voice message, a version without music). Rewrite the lists before sending.]
+- Desk's estimate: A 1 h 15 min, B 55 min, C 25 min.
+Software
+- Check that the payment test is written down with ids and dates and no
+  login details.
+Gate
+- Hard gate from the decision (item 3): KYC done and Rs 1 paid and refunded
+  by today. If it is not, item 3 has failed as written. People make the stop
+  call. This runbook does not extend the date.
+
+DAY 8
+People
+- A, 2 h: the lawyer's hour: 30 min reading the question list, 60 min
+  meeting, 30 min writing up the answers. The lawyer reads the plain stage 0
+  consent, the long consent form, message 04A and the policy drafts.
+- B, 2 h: the accountant's hour, split the same way.
+- C, 15 min: check the three time log rows against the stopwatch notes.
+- Desk's estimate: A 2 h 05 min, B 2 h 05 min, C 20 min.
+Software
+- After the meetings: turn the notes into a list of changes to the consent
+  documents, the policy drafts and the tax line. A person approves each one.
+  Nothing from software or an agent is legal or tax sign-off.
+- If agents act as buyers or parents to react to the offer text: every line
+  is labelled "simulated". It is never customer proof and never goes on a
+  page or in an ad.
+- Draft the stage 0 score sheet from the logs, with the source of each entry.
+Gate
+- No hard gate. Checkpoint: both hours are held today, or booked for tomorrow
+  at the latest. Item 6 needs both by day 10.
+- Only after the lawyer's changes are made may a parent be asked for anything
+  public (the long form's ticks for the page, paid ads and social media).
+  Each is a separate yes.
+
+DAY 9
+People
+- A: front-desk dry run. On call from 9 am to 9 pm, about 90 min hands-on:
+  answer six test chats, take two role-play calls from the non-buyer call
+  script, and enter each test lead in a practice tracker file, not the real
+  one:  python3 tools/tracker.py --db practice.sqlite add-lead ...
+  Delete the practice file afterwards.
+- B, 25 min and C, 25 min: each sends three test chats at times A is not
+  told, and plays one person who saw a preview and did not buy.
+- B, 50 min: play film 3 to B's parents and write down their words.
+- Anyone whose parents have not yet seen their film: today or tomorrow
+  morning. This is the last slack.
+- Desk's estimate: A 1 h 35 min hands-on inside 12 hours on call, B 1 h 20
+  min, C 30 min.
+Software
+- From the times B and C give: work out A's reply time for each test chat.
+  This is for the team. The page promises no reply time.
+- Delete every output of the made-up runs.
+- The three sample films: the family has its film. The team keeps the photos
+  and working files only until the date written in the plain consent, then
+  deletes them (python3 tools/delete_media.py order LEAD --confirm) and tells
+  the parents.
+- Finish the stage 0 score sheet for people to check.
+Gate
+- No hard gate. The dry run is a rehearsal. Checkpoint: all three viewings
+  are done and the parents' words are written.
+
+DAY 10
+People
+- C, 30 min: check the score sheet against the source logs, line by line.
+- All, 45 min each: the gate meeting. Read the six items aloud with the
+  evidence. Write "true" or "not true" against each. Write the decision and
+  the names of who was present.
+- If all six are true: fix the stage 1 start date. Only then:
+    python3 tools/tracker.py stage-start india DATE
+  If any is not true: the test stops, as the decision says.
+- Desk's estimate: A 50 min, B 50 min, C 1 h 20 min.
+Software
+- Print the time totals for the three films and the share edited by a
+  person. Change no number.
+- File the score sheet, the voice sheets and the time log together, outside
+  git. Report to the founder.
+Gate
+- Hard gate from the decision: all six stage 0 items are true tonight, or the
+  test stops. No extension.
+
+
+MAKING A SAMPLE FILM OF YOUR OWN PARENTS (item 1)
+ 1. Consent first, before any photo leaves the family. Ask both parents
+    yourself, with the plain stage 0 consent. Say plainly: an AI program
+    writes the script and an AI voice reads it; a person checks it; the
+    photos stay still; the names and facts go as text to an AI writing
+    service and the script goes as text to an AI voice service.
+ 2. Get it in writing from each parent: a WhatsApp message from the parent's
+    own phone in their own words, or a signed line on paper that you
+    photograph. Keep the date. A yes from you on their behalf is not consent.
+ 3. Ask one thing only: may we make this film and show it to the family.
+    Showing it anywhere else is a different question, asked later, after the
+    lawyer has read the long form. No answer to that later question means no.
+ 4. Other people in the photos: use a photo of a child only if that child's
+    parent agrees. A person who has died may appear as a still photo and is
+    never given a voice. Another adult: only if they said yes themselves,
+    until the lawyer says what is needed. If a parent says no to the film, do
+    not press. Tell the team the same day.
+ 5. Pick the occasion that is true for your parents: an anniversary, a
+    milestone birthday or a retirement. Do not make one up. Across the three
+    films, make at least one 2-minute film so that both lengths are timed,
+    and at least one in Hinglish if Hinglish is to be sold.
+ 6. Photos: 10 to 15 for 60 seconds, 20 to 30 for 2 minutes. Mix the years.
+    Include a few old prints photographed flat in daylight, because buyers
+    will send those. Faces clear, the named person easy to find. Send them
+    through WhatsApp to the front number, the way a buyer would.
+ 7. Answers: answer the kit's question set for the occasion in the chat, by
+    text or voice note. Leave out what you do not remember. Send one voice
+    note saying every name the way the family says it.
+ 8. Do not tell the maker anything outside the chat. If it is not in the
+    chat, it is not in the order file. This keeps the time honest and tests
+    whether the questions are enough.
+ 9. A teammate does the intake and writes the order file. Start the stopwatch
+    at the first message. Time every step as it happens.
+10. Check the script against the answers, line by line, with the facts list:
+    every name, place, year and relation. Nothing invented. Nothing about
+    religion, caste or health unless the answers gave it. Write down every
+    line you changed by hand.
+11. Listen to every name in the names clip against the voice note. If one is
+    wrong, respell it for the voice and listen again. Count the respellings.
+12. Watch the whole marked preview once, at normal speed, with sound, on a
+    phone. Check: the right person is on screen when named; the PREVIEW band
+    keeps moving; the sound marker comes about every 20 seconds and does not
+    land on a name; the "AI-assisted" line is there throughout; the music is
+    from the licensed folder and sits under the voice; the length is right;
+    no file name starts with STAND_IN_.
+13. Watch the clean film once, to the end. Check: no band, no sound marker,
+    the "AI-assisted" line is still there. Send it to a second phone through
+    WhatsApp as a document and play it there. Nobody has yet checked how it
+    looks on a TV or a projector: do that with one sample film before anyone
+    tells a buyer it is right for those.
+14. Play it to your parents the way a family would get it: on a phone in
+    WhatsApp, or on the TV. In person if you can; otherwise a video call
+    where you can see them watch. Say one sentence only: "This is the film I
+    told you about." Play it once. Do not talk, explain or apologise while it
+    plays.
+15. When it ends, stay quiet and let them speak first. Then ask, in this
+    order, nothing more: "What did you think?" "Was anything wrong or odd?"
+    "How did the voice sound to you?" "Is there anything you would change?"
+    "Who, if anyone, would you show this to?" Do not ask about price. Do not
+    defend the film.
+16. Write down their words within 10 minutes, in the language they spoke,
+    word for word: their first words, each answer, every mistake they pointed
+    out, and what they said about the voice and about the music. Also write
+    what they did: asked to see it again, forwarded it, corrected a name,
+    looked away, said nothing. If you record audio to help, ask first and
+    delete it after writing.
+17. Do not add a score, stars or a summary later. If you did not catch the
+    words, write "not caught". Parents are kind to their children, so their
+    praise is not proof of demand. Their corrections are the useful part.
+18. File the words with the order, outside git, with no names (write
+    "Mummy", "Papa"). Their words never go on a page or in an ad: the kit has
+    no place for reviews, and the page check refuses them.
+
+
+THE STAGE 0 SCORE SHEET (kept by C, outside git; ids and dates only)
+  Item 1   three clean films; a dated written answer from each parent,
+           earlier than the first photo sent; a dated note of the parents'
+           words for each film                               true / not true
+  Item 2   rejects for each voice from the three sheets; the round number
+           shows whether the one change was used             true / not true
+  Item 3   KYC complete; Rs 1 payment id and refund id, both dated day 7 or
+           earlier                                           true / not true
+  Item 4   the front person's name is written and the number is live
+                                                             true / not true
+  Item 5   human minutes for each film from the time log, read as the
+           day 1 page says                                   true / not true
+  Item 6   two meetings held: date, length, who attended, answers written up
+                                                             true / not true
+  Present at the day 10 meeting: [NAMES]     Decision: [GO TO STAGE 1 / STOP]

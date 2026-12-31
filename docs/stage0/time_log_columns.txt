@@ -1,0 +1,92 @@
+TIME LOG: WHAT IS TIMED FOR EACH FILM (stage 0, item 5)
+Written 31 December 2026 by the runbook desk (AI agents), corrected by the
+build engineer where the reader found conflicts.
+
+THE RULE (founders' decision, word for word)
+"Time per film is measured and is under 2 hours."
+"The kit logs the human minutes per film and the share of films a person had
+to edit. If a person edits most films, it is a service and is described as
+one."
+
+HOW TO KEEP IT
+- One row for each film in docs/stage0/time_log.csv. Copy the file out of
+  git before filling it (for example into the orders folder, which git
+  ignores). No names and no phone numbers: the lead's number only.
+- A stopwatch, at the time. Never fill a time from memory. A step that was
+  not timed is written "not timed", and that film does not count as measured.
+- Machine minutes (renders) are written down but are not human minutes.
+- The same minutes go into the tracker, which prints the totals:
+    python3 tools/tracker.py minutes LEAD N --step intake
+    python3 tools/tracker.py minutes LEAD N --step script-check
+    python3 tools/tracker.py minutes LEAD N --step name-check
+    python3 tools/tracker.py minutes LEAD N --step preview-watch
+    python3 tools/tracker.py minutes LEAD N --step changes
+    python3 tools/tracker.py minutes LEAD N              (anything else)
+    python3 tools/tracker.py edited LEAD --script yes|no --film yes|no
+
+WHAT WAS CORRECTED
+- The four fixed kinds of change are a name, a fact, a photo and the music
+  track. The tracker's word for the last one is "track". The desk wrote
+  "music".
+- The offer sets no number of free change rounds. The log counts the rounds
+  so that the founders can set one from what really happens.
+- "Edited by a person". The founders' decision does not say whether
+  respelling a name for the voice is an edit. The desk counted it. With a
+  computer voice it may happen on most films, and "a person edits most films"
+  turns the product into a service under the decision. So the log keeps three
+  separate facts (script changed by hand, names respelled, timeline changed
+  by hand) and the share is shown both ways. The team writes its rule on the
+  day 1 page before any film is timed. The tracker's "edited" command asks
+  only about the script and the film; it does not count a respelled name.
+- "Under 2 hours". The desk read this as each film. The tracker's report
+  prints the average and the median, and names every film that took 2 hours
+  or more. The team writes its reading on the day 1 page.
+
+THE COLUMNS
+  lead_number: the tracker's number; no name
+  film_kind: own-family sample / stranger preview only / paid film
+  film_seconds: 60 / 120
+  language: hindi / hinglish
+  occasion: anniversary / birthday / retirement / wedding / other
+  intake_by: initials
+  maker: initials
+  checker: initials
+  how_timed: stopwatch at the time / not timed
+  first_message_at: date and time of the first chat message
+  intake_chat_min: first message to photos, answers, names voice note and consent all in
+  order_file_min: writing the order file
+  script_runs: count of script writer runs
+  script_check_min: reading the script against the answers
+  script_changed_by_hand: yes / no
+  lines_changed: count of script lines a person changed
+  names_listen_min: listening to every name
+  names_respelled: count of names respelled for the voice
+  preview_render_machine_min: machine time; not in the human total
+  preview_watch_min: watching the whole preview once
+  preview_failed_first_check: yes / no
+  preview_failed_reason: what was wrong
+  timeline_changed_by_hand: yes / no (photo order, timing or sound)
+  preview_sent_at: date and time
+  buyer_change_rounds: count
+  buyer_change_types: name / fact / photo / track; "other, refused" for anything else
+  buyer_change_min: minutes spent on the buyer's changes
+  payment_check_min: looking at the account and marking the payment
+  clean_render_machine_min: machine time; not in the human total
+  final_watch_min: watching the whole clean film once
+  send_and_log_min: sending the film and filling the tracker
+  other_human_min: any other human minutes
+  other_human_what: what they went on
+  total_human_min: sum of every human column above; "not known" if any step was not timed
+  under_120_min: yes / no / not known
+  edited_by_person: yes / no, by the rule on the day 1 page
+  edit_reason: what the software got wrong
+  hours_first_message_to_preview: clock time
+  hours_payment_to_film: clock time
+  tool_cost_inr: script and voice; "not known" if the rate is not set
+  errors_found_after_sending: by whom, what
+  entered_in_tracker: yes / no
+
+WORKED OUT EACH DAY, CHANGING NOTHING
+Films measured. Minutes for each film. The median. The share edited, shown
+twice: films with a hand-changed script or a hand-changed timeline, divided
+by films previewed; and the same with respelled names counted as well.

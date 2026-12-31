@@ -49,7 +49,7 @@ jobs:
           for name in \
             test_abroad_and_locks test_check_pages test_config test_delete_media test_film test_kitpng \
             test_message_pack test_offer_page test_policies test_publish_check test_repo_rules \
-            test_script_writer test_tracker test_voice
+            test_script_writer test_stage_zero_docs test_tracker test_voice
           do
             test -f "tests/$name.py" || { echo "missing: tests/$name.py"; exit 1; }
           done

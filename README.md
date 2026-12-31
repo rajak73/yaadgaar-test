@@ -62,6 +62,8 @@ abroad.html                  offer page for buyers abroad: dollars, card. LOCKED
 policies/                    about, contact, delivery, refund, terms, privacy (.html) + policy.js
 docs/offer_v3.txt            where the words on the offer page come from, and what was left out
 docs/ad_drafts.txt           six ad drafts: three for India, three for abroad (locked)
+docs/stage0/                 stage 0 documents: two consent drafts, the ten-day runbook, the voice
+                             test, the time log, the non-buyer call script, the payment text
 whatsapp/message_pack.txt    34 ready replies (offer v3), each in three languages
 media/                       real photo, music and sample films go here; git ignores them
 made_up/order_files/         four made-up families (one per occasion) for the dry run and tests
@@ -196,6 +198,29 @@ python3 tools/tracker.py stage-start abroad 2027-02-01
 - One hour each with a chartered accountant and a lawyer.
 - If nobody on the team will make the parents' films, open the payment
   account and front WhatsApp, the test does not start.
+
+The stage 0 documents are in `docs/stage0/`. They were drafted by AI agents
+(the launch desk) and corrected where the desks disagreed with each other,
+with the founders' decision or with the kit. Each one says at its top what it
+is and what was corrected. None has been read by a lawyer, and none has been
+used with a real person.
+
+| Document | What it is | Before it is used |
+|---|---|---|
+| `docs/stage0/runbook_10_days.txt` | The ten days: what each person does, what is run with the kit, and the gate of each day. Holds the day 1 page, the steps for making a film of your own parents, and the stage 0 score sheet. | The team writes the real dates and the open readings on the day 1 page. The times in it are estimates. |
+| `docs/stage0/consent_stage0_plain.txt` | The plain one-paragraph consent each parent gives on day 2, in English and Hinglish. It covers one thing: make the film and show it to the family only. Marked draft. | The team fills its blanks, among them where the photos are kept and when they are deleted. A native Hindi speaker reads the Hinglish. The lawyer reads it in the lawyer's hour. |
+| `docs/stage0/consent_form_long_draft.txt` | The longer form with six separate ticks (family only, page, paid ads, social media, testers, quoted words). Its first line: "DRAFT FOR LAWYER REVIEW: do not use before a lawyer has read it". | A lawyer reads it and the team makes the changes. Until then no parent is asked for anything public. |
+| `docs/stage0/voice_test_protocol.txt` | How three outside listeners judge the voice, in Hindi and in Hinglish, and what counts as a reject. | A native Hindi speaker writes the two test scripts: they are not in the kit. |
+| `docs/stage0/voice_score_sheet.csv` | The sheet for that test: a header row, one row for each listener, voice and language. No names. | Copy it out of git before filling it. |
+| `docs/stage0/time_log_columns.txt` | What is timed for each film, by stopwatch, and how "edited by a person" is kept as three separate facts. | The team writes its rule for "edited" and for "under 2 hours" on the day 1 page. |
+| `docs/stage0/time_log.csv` | The sheet for that: a header row, one row for each film. | Copy it out of git before filling it. The same minutes go into the tracker. |
+| `docs/stage0/non_buyer_call_script.txt` | The call to a person who saw a preview and did not buy: ask first (message 17), no selling, no discount, and how the result goes into the tracker. | A native Hindi speaker reads the Hinglish lines. The lawyer is asked whether the call needs anything more. |
+| `docs/stage0/payment_application_text.txt` | The truthful description of the business for a payment provider. | A named person checks every sentence is still true, then sends it **unchanged** to every provider. A no is not answered with new wording. |
+
+Two readings in these documents go beyond the founders' decision and wait for
+the founders: a language is sold only with a voice that did not fail in it
+(voice test), and a person who answers NO to message 17 is not called (call
+script).
 
 **Stage 1: India, paid by UPI.** Rs 999 for 60 seconds, Rs 1,499 for 2 minutes.
 - Click-to-WhatsApp ads, Rs 10,000 in total, once. Do not add money.

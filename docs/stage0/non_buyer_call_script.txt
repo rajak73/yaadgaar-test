@@ -1,0 +1,78 @@
+CALL SCRIPT: A PERSON WHO SAW A PREVIEW AND DID NOT BUY (item 4)
+Written 31 December 2026 by the runbook desk (AI agents), corrected by the
+build engineer where the reader found conflicts. Nobody has used it yet.
+The Hinglish lines were written by AI. A native Hindi speaker on the team must read them before use.
+Ask the lawyer, in the lawyer's hour, whether such a follow-up call needs anything more. This is not legal advice.
+
+THE RULE (founders' decision, word for word)
+"A named person fronts WhatsApp from 9 to 9 and calls every person who saw a
+preview and did not buy."
+
+WHAT WAS CORRECTED
+- The delete date. The desk's script said "deleted by [DATE]" and "before
+  their photos are deleted on day 7" without saying day 7 of what. In this
+  kit an unpaid buyer's photos are deleted within 7 days of the day they
+  arrive. [DATE] is that lead's delete-by date, which the tracker prints when
+  the photos are marked and shows with:  python3 tools/tracker.py show LEAD
+  The call is made before that date. Nothing is kept longer to make a call.
+- Every person, and a no. The decision says the front person calls every
+  such person. The desk's script asks by message first and does not call a
+  person who says no. This kit keeps the message first: everyone is asked,
+  everyone who does not refuse is called, and a refusal is written down as
+  "declined". The founders should confirm this reading.
+- How many tries. The desk said one attempt. The tracker says: if nobody
+  answers, try once more at another time of day, then leave it. Two tries at
+  most. Each try is written down.
+- No discount, ever. Unchanged from the desk.
+
+WHO AND WHEN
+Call only people who chatted with us and were sent a whole preview, and who
+have not paid. Call one to two days after the preview, between 9 am and
+9 pm in their own time zone, and before their delete-by date. First send
+one message (message 17 in the message pack):
+"May I call you for three minutes about the preview? I am not selling
+anything."
+If they say no, do not call: mark "declined". If there is no reply in a day,
+call. If nobody answers, try once more at another time of day, then leave
+it. Do not record the call.
+
+OPENING (Hinglish)
+"Namaste. Main [FRONT PERSON'S NAME] bol raha/rahi hoon, [BRAND NAME] se. [DAY] ko aapko film ka preview bheja tha. Kya do-teen minute baat kar sakte hain? Main kuch bechne ke liye phone nahi kar raha/rahi. Koi discount ya offer nahi hai. Hum naye hain, aur sirf yeh samajhna chahte hain ki kya theek nahi laga. Aap jo kahenge main likh lunga/lungi, aapka naam nahi likhunga/likhungi."
+
+OPENING (English)
+"Hello. This is [FRONT PERSON'S NAME] from [BRAND NAME]. We sent you a preview of your film on [DAY]. Do you have two or three minutes? I am not calling to sell anything. There is no discount and no offer. We are new, and I only want to understand what was not right. I will write down what you say, without your name."
+
+If they say no: "No problem. Thank you. Your photos will be deleted by [DATE]." End the call. Mark "declined".
+
+QUESTIONS (ask in this order; after each, stay silent and write)
+1. "Preview dekh kar aapko kaisa laga?" / "What did you think when you watched the preview?"
+2. "Kis wajah se aapne film nahi li?" / "What made you decide not to take the film?" Do not suggest reasons. Do not say "was it the price?" or "was it the voice?".
+3. "Aur kuch?" / "Anything else?" Ask once.
+4. "Kya aapne ise kisi aur ko dikhaya? Unhone kya kaha?" / "Did you show it to anyone else? What did they say?"
+5. "Is mauke ke liye aapne iski jagah kya kiya, ya kya karenge?" / "What did you do, or what will you do, for the occasion instead?"
+
+CLOSE
+"Dhanyavaad. Aapki photos [DATE] tak delete ho jaayengi. Chahein to aaj hi delete kar deta/deti hoon. Main dobara phone nahi karunga/karungi."
+"Thank you. Your photos will be deleted by [DATE], or today if you prefer. I will not call again."
+
+IF THEY...
+- say "I would buy if it were cheaper": "Thank you for telling me. The price is fixed." Write their words. Offer nothing.
+- say they now want the film: "Thank you. The price is the same as in the chat. I will send the details there." Do not close the sale on the call.
+- point out a mistake (a name, a fact, a photo): "Thank you, I have written that down." Offer to correct it only if they ask.
+- say they kept the marked preview: write it down. Do not comment and do not accuse.
+- are annoyed or busy: apologise once, end the call, mark "declined".
+- ask to be deleted: delete today (python3 tools/delete_media.py order LEAD --confirm) and tell them it is done.
+
+DO NOT
+Do not argue. Do not explain the product again. Do not offer a discount, a free extra or a later date. Do not ask for a second chance. Do not ask them to recommend us.
+
+AFTER THE CALL (within 5 minutes)
+Write the result, and their words as spoken, in their language, on the lead in the tracker. No names and no phone numbers: the tracker refuses a phone number.
+    python3 tools/tracker.py nonbuyer-call LEAD --result talked --text "THEIR WORDS"
+    python3 tools/tracker.py nonbuyer-call LEAD --result declined
+    python3 tools/tracker.py nonbuyer-call LEAD --result not-reached
+Only then, as a separate note, add one reason label of your own (price, voice, script, how the photos looked, timing, family chose something else, kept the preview, trust or payment, other):
+    python3 tools/tracker.py note LEAD --tag no-buy-reason --text "LABEL"
+The label is your reading. Their words are the record. The tracker's report lists every person who saw a preview and did not buy, and whether they were called.
+
+[DATE], [DAY], [FRONT PERSON'S NAME] and [BRAND NAME] are filled by the front person for each call. The brand name is in config.js.

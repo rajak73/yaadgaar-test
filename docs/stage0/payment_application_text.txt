@@ -1,0 +1,56 @@
+PAYMENT APPLICATION TEXT
+The truthful description of the business, for a payment provider.
+Drafted 31 December 2026 by the paperwork desk (AI agents). A named person sends it. This is not legal advice.
+
+THIS TEXT IS SENT UNCHANGED
+- The same text goes to every provider, word for word, between the two lines
+  below. Add only the applicant's legal name and the page address above it.
+- If a provider says no, the text is not re-worded, shortened or softened to
+  get a yes. The no is the answer. (Founders' decision, stage 2: "If the
+  provider says no, the description is not re-worded.")
+- Keep every provider's answer in writing, with its date.
+- The text changes only when the business changes. Then every provider that
+  already has it gets the new text too.
+
+BEFORE SENDING, A NAMED PERSON CHECKS THAT EVERY SENTENCE IS STILL TRUE
+[ ] The prices are the ones on the pages and in the tracker.
+[ ] The refund sentence matches the refund policy draft.
+[ ] Nothing in the kit offers a moving photo, a cloned voice or a film song.
+[ ] The page check passes in publish mode for the market being applied for
+    (README, "Page check").
+[ ] The minutes log does not show that a person edits most films. If it does,
+    the founders' decision says the business is a service and is described as
+    one: this text must then say that people make the films with the help of
+    software, and it is sent again to every provider.
+Checked by: [NAME]   Date: [DATE]
+
+Applicant's legal name: [LEGAL NAME OF THE APPLICANT]
+Page address: [PAGE ADDRESS]
+
+----- THE TEXT STARTS -----
+We sell short narrated films (60 seconds or 2 minutes) for family occasions such as a parents' anniversary, a 60th birthday or a retirement. The buyer sends us photos of real family members and answers a few questions about them. Orders are taken in a WhatsApp chat with a named person on our team, not through a website checkout. The buyer confirms in the chat that the photos are theirs to share and that the family agrees. The film is usually a gift, so the people shown may not know beforehand, and we do not contact them.
+
+AI software writes the script and makes the narration with a text-to-speech narrator voice (an AI voice, not a human narrator), and our software renders the film. We do not clone or imitate any voice. Photos stay still, with slow zoom and pan only: no moving faces, no face swap, nobody made to speak. A person on our team checks every script against the buyer's answers, listens to every name and watches every film. Every film carries an "AI-assisted" line. Music is licensed or free-to-use instrumental only.
+
+The buyer sees the whole film as a small, marked preview before paying. After payment we deliver a 1080p video file on WhatsApp. Nothing physical is shipped. Prices: Rs 999 and Rs 1,499 in India by UPI; USD 49 and USD 69 abroad by card. One-time payments, no subscriptions. Full refund on request within 3 days of delivery, or if we miss a promised date. We are a new seller with no sales history.
+----- THE TEXT ENDS -----
+
+NOTES FOR THE TEAM (not part of the text)
+1. One change was made to the paperwork desk's wording, before anything was
+   sent to anyone: the first sentence of the second paragraph now says "AI
+   software" and "an AI voice, not a human narrator". The founders' decision
+   lists what a provider must be told: real people's photos, AI voice, human
+   check, WhatsApp. The desk's wording said "software" and "text-to-speech"
+   without the word AI.
+2. The sentence "the people shown may not know beforehand" is there on
+   purpose. The paperwork desk found that at least one provider's rules bar
+   content made from a person's likeness without that person's explicit
+   consent. A provider must hear this up front, not find it out later.
+3. The text names both ways of paying (UPI and card). A provider in India
+   that only handles UPI still gets the whole text.
+4. Stage 0, item 3 (account in a named person's own name, KYC done, Rs 1 paid
+   and refunded by day 7) uses this text. So does the card route for stage 2.
+   The card route opens in the kit only when a person sets card_route_live to
+   true in config.js, after a foreign card charge and a refund have both
+   worked and the provider has accepted this text in writing.
+5. No login, key or account number is ever written in this folder.

@@ -1,0 +1,164 @@
+VOICE TEST PROTOCOL (stage 0, item 2)
+Written 31 December 2026 by the runbook desk (AI agents), corrected by the
+build engineer where the reader found conflicts. Nobody has run it yet.
+Any Hindi or Hinglish test script written by AI: a native Hindi speaker on the team must read it before use.
+
+THE RULE (founders' decision, word for word)
+"Three Hindi speakers outside the team, one over 55, judge the voice. Two of
+three reject it: change the voice once. Rejected again: stop."
+
+PURPOSE
+Three people outside the team judge the narrator voice before any family
+hears it. This is a hurdle, not proof: three people cannot show that buyers
+will like the voice.
+
+WHAT WAS CORRECTED
+The desk's test covered Hindi only and said that Hinglish and English "do
+not score". The offer sells narration in Hindi and in Hinglish in India. The
+test now covers both, because a voice that reads Hindi well can read Hinglish
+badly. English is not sold while the English lock is closed; see "ENGLISH" at
+the end.
+
+BEFORE ANY SESSION
+Write the rules below on the day 1 page, so that nobody can shape them
+afterwards. Write there, too, what the team does if a voice passes in Hindi
+and fails in Hinglish (see "THE RULE, APPLIED").
+
+LISTENERS
+Hindi is their first language. They are not on the team. One is over 55.
+Best if none is a parent in the sample films, so that the voice verdict and
+the film reactions stay separate. They are not paid by result. The sheet
+holds no names: L1, L2, L3.
+
+WHAT THEY HEAR
+For each candidate stock voice (two or three voices):
+  1. a Hindi script of about 60 seconds about a made-up family;
+  2. a Hinglish script of about 30 seconds about the same made-up family;
+  3. a short names-only clip (eight common names, said one by one).
+Same words, same pauses, same loudness for every voice. Voice only: no
+music, no photos. A native Hindi speaker on the team writes or reads both
+scripts first, so that bad wording is not blamed on the voice. The family in
+the scripts is made up: no real family's words are sent to a voice service
+for this test.
+[TEAM: the two test scripts are not written yet. A native Hindi speaker on the team writes them, or reads and corrects a draft, before day 2.]
+
+CODES AND ORDER
+Label the voices K, M and T (not 1, 2, 3 or A, B, C, which suggest a rank).
+With three voices, the three listeners get K-M-T, M-T-K and T-K-M, so that
+each voice is first once. With two voices: K-M, M-K, and a coin toss for the
+third listener. Whoever makes the clips keeps the key to the codes until all
+three sheets are complete.
+
+BLIND RUNNING
+One person (B in the runbook) runs all three sessions. That person has not
+heard the voices before and does not know which code is which service.
+
+SETTING
+One listener at a time, never together. Played on a phone speaker, the way a
+family would hear it, at the same volume for all. In person, or on a call
+with the clips sent as WhatsApp audio. About 30 minutes.
+
+OPENING (read word for word from the card)
+"These are computer voices from different companies. We did not make them.
+We have to choose one, or none. There are no right answers. A no helps us as
+much as a yes."
+Say that they are computer voices: buyers are told the same, so hiding it
+would test the wrong thing.
+
+FOR EACH VOICE
+Play the Hindi script once, in full. Replay only if asked, and count it.
+Then ask:
+  (1) "How did this voice sound to you?" Write the words.
+  (2) "Was every word clear? If not, which?"
+  (3) The verdict question, read word for word, with the three choices read
+      in a different order to each listener:
+      "If your own family's film had this voice, would you: be happy to play
+      it in front of guests; accept it but not be happy; or not want this
+      voice."
+  (4) "Why?" Write the words.
+Play the Hinglish script once. Ask (1) to (4) again, for the Hinglish piece.
+That makes two rows on the sheet for each voice: one for Hindi, one for
+Hinglish.
+Then play the names clip. Stop after each name and ask them to say it back.
+Count how many they say back right. Write it on the Hindi row.
+
+AT THE END
+"Which one would you pick, if any? You may say none." Then stop. Thank them.
+Do not tell them what others said.
+
+WHAT COUNTS AS A REJECT
+The listener's own answer to the verdict question is "not want this voice".
+Nothing else counts. Not the runner's impression, not a frown, not a low
+names score, not "it is fine". A hedged answer is written word for word and
+is not a reject.
+
+THE RULE, APPLIED
+- A voice fails in a language if two or three of the three listeners reject
+  it in that language.
+- The founders' rule speaks of "the voice" and of Hindi speakers. This kit
+  reads item 2 of stage 0 on the Hindi piece, as the runbook desk did: if at
+  least one candidate voice does not fail in Hindi, the test passes.
+  Among the voices that do not fail, pick the one with the fewest rejects,
+  then the most "happy" answers, then the lower cost.
+- If every candidate fails in Hindi, that is the first rejection: change the
+  voice once and run the test again, with at least one listener over 55. If
+  the new voice also fails: stop.
+- Hinglish. The founders' decision does not say what happens when the chosen
+  voice passes in Hindi and fails in Hinglish. The reading used in this kit,
+  until the founders say otherwise: a language is sold only with a voice that
+  did not fail in it. So either another candidate that did not fail in both
+  languages is chosen, or Hinglish narration is taken off the page, the
+  message pack and the ads before stage 1. It is not sold on the hope that
+  buyers will not mind. The team writes its choice on the day 1 page before
+  the sessions.
+- Two "accept but not happy" answers are not a reject. Write them in the
+  day 10 notes as a warning. Do not turn them into a pass mark or a new gate.
+
+HOW NOT TO LEAD
+Read only from the card. Use no describing words of your own (natural,
+robotic, sweet). Do not nod, smile or wince. Do not say which voice the team
+likes, what the product costs or why the team needs a yes. Do not ask "it is
+good, isn't it?". Do not defend a voice or explain a mistake. Write what they
+say, not what you think they meant.
+
+THE SCORE SHEET
+docs/stage0/voice_score_sheet.csv has one column for each line below. One row
+for each listener, each voice and each language. No names anywhere.
+
+  round: 1, or 2 after the one allowed change
+  session_date: the date of the session
+  listener_code: L1, L2 or L3; no name
+  age_band: under 55 / 55 or over
+  first_language_hindi: yes / no
+  home_state: optional
+  how_played: in person on phone speaker / call with WhatsApp audio
+  session_run_by: initials
+  runner_knew_the_codes: yes / no
+  play_order: for example M-T-K
+  verdict_choices_read_in_order: for example not want / happy / accept
+  voice_code: K, M or T
+  language: hindi / hinglish (english only in the separate English test)
+  position_heard: 1st, 2nd or 3rd
+  replays_asked: count
+  first_words_word_for_word: what they said first
+  unclear_words_listed: the words they could not make out
+  names_played: how many names were in the clip (Hindi row only)
+  names_said_back_right: count (Hindi row only)
+  names_said_back_wrong: which ones (Hindi row only)
+  verdict: happy / accept but not happy / not want
+  reject: yes only if the verdict is "not want"
+  reason_word_for_word: their answer to "Why?"
+  pick_of_the_set: a code, or "none"; asked once, at the end
+  other_comments_word_for_word: anything else they said
+  runner_notes: noise, interruptions, anything said off the card
+  voice_service_and_voice_id: filled only after all sheets are in
+
+ENGLISH (not part of item 2; only if the team wants to sell English narration)
+English narration is locked in the kit: while english_voice_checked_by in
+config.js is empty, no page, message or ad mentions it. To open it, a person
+chooses an English voice and judges it by ear the same way: outside
+listeners who speak English at home or at work, an English script about a
+made-up Indian family with Indian names in it, the same verdict question, the
+same reject rule, rows on the same sheet with language "english". Only then
+does that person write their own name in english_voice_checked_by. Or the
+team decides that English is not offered, and leaves the lock closed.

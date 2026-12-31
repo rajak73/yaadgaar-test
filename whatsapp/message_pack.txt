@@ -631,7 +631,8 @@ Aapki photos, voice notes aur film ki files aaj hamare computer se aur is chat k
 Your photos, voice notes and film files were deleted from our computer and from our side of this chat today. The clean film we sent you stays with you. We cannot change it or send it again.
 
 === 17 | A CALL ABOUT THE PREVIEW | to a person who watched the preview and did not buy ===
-NOTE: Ask once. Call only after a yes, and keep to three minutes. Do not sell and do not offer a lower price.
+NOTE: Ask once. If the reply is NO, do not call: tracker nonbuyer-call LEAD --result declined. If there is no reply in a day, call, two tries at most. Keep to three minutes. Do not sell and do not offer a lower price.
+NOTE: Use the call script: docs/stage0/non_buyer_call_script.txt. Call before the lead's delete-by date.
 NOTE: Write the result with the person's own words and no names or numbers: tracker nonbuyer-call LEAD --result talked --text "..." (or declined, or not-reached).
 NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
