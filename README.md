@@ -139,8 +139,22 @@ put it live before all of this is true:
 6. Up to 6 licensed instrumental tracks are in `media/music/` and in
    `music_tracks`, and each licence covers paid films made for clients.
 7. The payment account works: a Rs 1 payment and a refund have been tested.
-8. A person has set the rupee amount for buyers abroad who pay by UPI. The plan
-   gives $29 and $39 but no rupee amount (see the note on message 07B).
+8. The wording on the page, in the message pack and in the policy drafts says
+   what the founders' decision of 31 December 2026 says. Today it does not.
+   It is being rewritten elsewhere; until that is done, nothing here goes in
+   front of a buyer. The lines that are out of date:
+   - the price abroad: the text says $29 and $39 and UPI from abroad; the
+     decision says $49 and $69 by card (messages 01 and 07B, the page, the
+     terms draft);
+   - the preview: the text says "a 15-second preview clip"; the buyer now
+     sees the whole film, small and marked (the page, messages 05A and 06,
+     the delivery and refund drafts);
+   - the files: the text promises a Full HD file, a WhatsApp copy and a
+     30-second status cut; the film maker makes one Full HD file (the page,
+     message 08A);
+   - deleting: the text says photos are deleted within 30 days; for a buyer
+     who does not pay it is now within 7 days (the page, message 04A, the
+     privacy draft).
 
 
 ## 5. The three stages, day by day
@@ -1225,11 +1239,13 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   with the lead number.
 - **Token use is printed, cost in rupees is not.** Log the tool cost by hand
   with `cost`.
-- **The prices abroad on the page and in the message pack are the first
-  plan's** ($29 and $39, and a rupee amount for UPI from abroad that was never
-  set). The founders' decision says $49 and $69 by card. That wording is being
-  rewritten elsewhere and was not changed here. Section 4, point 8 follows the
-  old wording until then.
+- **The page, the message pack and the policy drafts still carry the first
+  plan's wording** on four points: the price abroad ($29 and $39, not $49 and
+  $69 by card), a 15-second preview clip (not the whole film), three files
+  (the film maker makes one) and deletion within 30 days (7 days for a buyer
+  who does not pay). That wording is being rewritten elsewhere and was not
+  changed here. Section 4, point 8 lists the lines. The only wording removed
+  here is the offer of face movement, which the decision rules out.
 - **The tracker's India dates are the first plan's** (day 0 is 31 December
   2026) until a person runs `stage-start india DATE`. The decision puts stage
   0 before the India ads, so set the real date, or the India day-14 line is
