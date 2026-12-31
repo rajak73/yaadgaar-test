@@ -911,8 +911,12 @@ Measured on the build laptop (8 GB of memory) on 31 December 2026 with
 `python3 tools/film.py timing`: a made-up 60-second film from 12 generated
 pictures took about 6 seconds as a preview (1.8 MB) and about 47 seconds as
 the final film (7.3 MB), with ffmpeg using at most about 420 MB of memory.
-Real photos are busier than generated ones, so expect a real final film to
-take longer and be larger. Measure again with real photos.
+That was with the laptop doing nothing else. Measured again the same day
+while other programs were running: 9 to 20 seconds for the preview and 72 to
+98 seconds for the final film. A made-up 2-minute film (`--seconds 120`)
+took 15 seconds as a preview (3.7 MB) and 108 seconds as the final film
+(13 MB). Real photos are busier than generated ones, so expect a real final
+film to take longer and be larger. Measure again with real photos.
 
 Exit codes: `0` done, `2` the order's files or the command are wrong, `5`
 ffmpeg is missing or failed.
