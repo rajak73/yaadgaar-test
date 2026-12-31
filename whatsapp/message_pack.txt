@@ -630,7 +630,8 @@ Aapki photos, voice notes aur film ki files aaj hamare computer se aur is chat k
 Your photos, voice notes and film files were deleted from our computer and from our side of this chat today. The clean film we sent you stays with you. We cannot change it or send it again.
 
 === 17 | A CALL ABOUT THE PREVIEW | to a person who watched the preview and did not buy ===
-NOTE: Ask once. Call only after a yes, and keep to three minutes. Do not sell and do not offer a lower price. Write the result in the tracker, with the person's own words and no names or numbers.
+NOTE: Ask once. Call only after a yes, and keep to three minutes. Do not sell and do not offer a lower price.
+NOTE: Write the result with the person's own words and no names or numbers: tracker nonbuyer-call LEAD --result talked --text "..." (or declined, or not-reached).
 NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Kya preview ke baare mein teen minute ki call ho sakti hai? Yeh call kuch bechne ke liye nahi hai. Mann na ho to bas NAHI likh dijiye.
@@ -640,7 +641,7 @@ Kya preview ke baare mein teen minute ki call ho sakti hai? Yeh call kuch bechne
 May I call you for three minutes about the preview? I am not selling anything. If you would rather not, just reply NO.
 
 === 18 | PHOTOS FROM A BROTHER OR SISTER | the buyer says some photos are with someone else in the family ===
-NOTE: Do not open a second lead for the brother or sister: their photos belong to the buyer's lead.
+NOTE: Do not open a second lead for the brother or sister. Link them to the buyer's lead: tracker second-sender LEAD --relation sister
 NOTE: Send 04A to the second sender as well and wait for their own HAAN or YES before using their photos. This is the simplest safe reading until the lawyer rules. The days for deleting count from the day the first photos arrived.
 NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
@@ -654,7 +655,8 @@ Yes. Photos can come from more than one person. Please tell us the name of the p
 There is no rush: the next-morning time starts only when all photos and answers are in.
 
 === 19 | SOMEONE ELSE WILL PAY | the buyer says another person in the family will pay ===
-NOTE: India only (UPI). Mark in the tracker that the payer is someone else. Send 07A to the buyer, who forwards it. A refund goes back to the account that paid.
+NOTE: India only (UPI). Mark the lead: tracker payer-other LEAD
+NOTE: Send 07A to the buyer, who forwards it. A refund goes back to the account that paid.
 NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Bilkul theek hai. Pay parivaar ka koi aur bhi kar sakta hai. Woh pehle preview dekh sakte hain: unhe forward kar dijiye. Daam wahi rehta hai, aur pay karte samay dikhne wala naam bhi wahi: [PAYMENT NAME]. Koi aur naam dikhe to woh pay na karein.

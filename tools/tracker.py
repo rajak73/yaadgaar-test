@@ -30,6 +30,10 @@ Commands (python3 tools/tracker.py COMMAND --help shows the options):
     cost           add tool cost (rupees) to a lead
     photos-deleted the lead's photos, audio and renders were deleted
     note           log a tagged note (song, late-relative, led-wall ...)
+    second-sender  a brother or sister sends photos for this lead (no new lead)
+    payer-other    someone else in the family will pay for this lead
+    nonbuyer-call  the call to a person who saw a preview and did not buy:
+                   talked, declined or not-reached, with their words
     list           list leads
     show           show one lead with its history
     report         the numbers, and each stop rule with its count and whether it is hit
@@ -104,6 +108,10 @@ REFUND_REASONS = ("late", "not-happy", "other")
 # buyer asks for is recorded as "outside the fixed types" and no tool acts on it.
 CHANGE_TYPES = ("name", "fact", "photo", "track")
 OUTSIDE_FIXED_TYPES = "outside-fixed-types"
+# Stage 0, item 4 of the decision: the front person calls every person who saw
+# a preview and did not buy. One of three results is logged, with their words.
+CALL_RESULTS = ("talked", "declined", "not-reached")
+NO_BUY_TAG = "no-buy"
 CHANGE_STEPS = {
     "name": "Correct how the name is said in the order's say_as.json (or its spelling in the order file "
             "and the script). Make the names clip and the narration again, then the film.",
@@ -144,7 +152,10 @@ CREATE TABLE IF NOT EXISTS leads (
     delete_photos_by TEXT,
     deleted_on TEXT,
     script_edited INTEGER,
-    film_edited INTEGER
+    film_edited INTEGER,
+    second_senders INTEGER NOT NULL DEFAULT 0,
+    payer_is_other INTEGER NOT NULL DEFAULT 0,
+    nonbuyer_call TEXT
 );
 CREATE TABLE IF NOT EXISTS ad_days (
     day TEXT NOT NULL,
@@ -183,6 +194,9 @@ ADDED_LEAD_COLUMNS = (
     ("market", "TEXT NOT NULL DEFAULT 'india'"),
     ("script_edited", "INTEGER"),
     ("film_edited", "INTEGER"),
+    ("second_senders", "INTEGER NOT NULL DEFAULT 0"),
+    ("payer_is_other", "INTEGER NOT NULL DEFAULT 0"),
+    ("nonbuyer_call", "TEXT"),
 )
 
 
@@ -482,7 +496,7 @@ class Tracker:
             raise TrackerError("amount must be the money actually received, more than 0")
         method = str(method or "").strip().lower()
         if not method:
-            raise TrackerError("payment method is needed, for example upi-qr or razorpay-link")
+            raise TrackerError("payment method is needed, for example upi-qr or card-link")
         seconds = seconds or lead["film_seconds"]
         if seconds not in (60, 120):
             raise TrackerError("film length is needed: --seconds 60 or --seconds 120")
@@ -564,7 +578,9 @@ class Tracker:
         free = FREE_ROUNDS.get(lead["film_seconds"] or 60, 1)
         line = "Lead %d: change round %d at %s." % (lead_id, rounds, show_time(stamp(at)))
         if rounds > free:
-            line += "\nThe free rounds for this film (%d) are used. See message 09B." % free
+            line += ("\nThis is more than the first plan's free rounds for this film (%d). The founders' decision "
+                     "sets no number of rounds: it fixes four kinds of change. If the buyer asks for anything "
+                     "else, see message 09B; if they keep asking, ask the founder." % free)
         return line
 
     def change_request(self, lead_id, kind, text=None, at=None, minutes=None):
@@ -824,6 +840,71 @@ class Tracker:
         self.db.commit()
         return "Lead %d: note logged (%s)." % (lead_id, tag)
 
+    def second_sender(self, lead_id, relation=None, at=None):
+        """A brother or sister sends photos for this lead. They are linked to the lead; no new lead is made."""
+        at = at or now_ist()
+        lead = self.lead(lead_id)
+        self._not_before(at, lead["created_at"], "the chat started")
+        relation = re.sub(r"[^a-z -]", "", str(relation or "").strip().lower()) or "family member"
+        count = lead["second_senders"] + 1
+        self._set(lead_id, second_senders=count)
+        self._log(lead_id, at, "second-sender", text=relation)
+        self.db.commit()
+        lines = [
+            "Lead %d: a second sender (%s) is linked to this lead. Do not add a new lead for them." % (lead_id, relation),
+            "Send them message 04A too, and use their photos only after their own HAAN or YES.",
+        ]
+        if lead["delete_photos_by"]:
+            lines.append("The delete-by date stays %s: it counts from the day the first photos arrived."
+                         % lead["delete_photos_by"])
+        else:
+            lines.append("Mark 'photos' once, when all photos and answers are in. The delete-by date counts from that day.")
+        return "\n".join(lines)
+
+    def payer_other(self, lead_id, at=None):
+        """Someone else in the family will pay. The lead, the film and the count stay the buyer's."""
+        at = at or now_ist()
+        lead = self.lead(lead_id)
+        self._not_before(at, lead["created_at"], "the chat started")
+        self._set(lead_id, payer_is_other=1)
+        self._log(lead_id, at, "payer-other")
+        self.db.commit()
+        lines = ["Lead %d: the payer is someone else in the family." % lead_id]
+        if lead["market"] == "abroad":
+            lines.append("The payer can watch the preview first. The price and the name on the card statement are the same.")
+        else:
+            lines.append("Send message 19. The payer can watch the preview first. The price and the name on the "
+                         "payment screen are the same.")
+        lines.append("Match the payment to this lead before marking 'paid'. A refund goes back to the account that paid.")
+        return "\n".join(lines)
+
+    def nonbuyer_call(self, lead_id, result, text=None, at=None):
+        """The result of the call to a person who saw a preview and did not buy."""
+        at = at or now_ist()
+        lead = self.lead(lead_id)
+        result = re.sub(r"[\s_]+", "-", str(result or "").strip().lower())
+        if result not in CALL_RESULTS:
+            raise TrackerError("the result of the call is one of: %s" % ", ".join(CALL_RESULTS))
+        if not lead["preview_at"]:
+            raise TrackerError("lead %d was not sent a preview. This call is for a person who saw a preview "
+                               "and did not buy." % lead_id)
+        if lead["paid_at"]:
+            raise TrackerError("lead %d paid. This call is for a person who saw a preview and did not buy." % lead_id)
+        self._not_before(at, lead["preview_at"], "the preview was sent")
+        text = (text or "").strip()
+        guard_no_contact_details(text)
+        if result == "talked" and not text:
+            raise TrackerError("write what the person said, in their own words, without names or numbers: --text")
+        self._set(lead_id, nonbuyer_call=result)
+        self._log(lead_id, at, "nonbuyer-call", tag=NO_BUY_TAG, text=result + ((": " + text) if text else ""))
+        self.db.commit()
+        line = "Lead %d: call to a non-buyer logged (%s, tag %s)." % (lead_id, result, NO_BUY_TAG)
+        if result == "not-reached":
+            line += "\nTry once more at another time of day, then leave it. Log each try."
+        elif result == "declined":
+            line += "\nDo not ask again."
+        return line
+
     # -- lists --------------------------------------------------------------
     def stage(self, lead):
         if lead["refund_paid_at"]:
@@ -987,6 +1068,19 @@ class Tracker:
                     changes[event["tag"]] += 1
                 else:
                     changes_outside += 1
+        # The call to each person who saw a preview and did not buy: the last result logged.
+        calls = {}
+        for event in self.events():
+            if event["step"] == "nonbuyer-call" and event["at"] <= now:
+                result, _, words = (event["text"] or "").partition(": ")
+                calls[event["lead_id"]] = (result, words)
+        non_buyers = [l for l in vanished if not l["free_sample"]]
+        call_counts = {result: 0 for result in CALL_RESULTS}
+        for lead in non_buyers:
+            if lead["id"] in calls and calls[lead["id"]][0] in call_counts:
+                call_counts[calls[lead["id"]][0]] += 1
+        linked = {e["lead_id"] for e in self.events() if e["step"] == "second-sender" and e["at"] <= now}
+        other_payer = {e["lead_id"] for e in self.events() if e["step"] == "payer-other" and e["at"] <= now}
         delete_due = [
             l["id"] for l in leads
             if l["delete_photos_by"] and not l["deleted_on"] and l["delete_photos_by"] <= today
@@ -1059,6 +1153,13 @@ class Tracker:
             "change_requests_outside": changes_outside,
             "delete_due": delete_due,
             "holding_photos": len(holding),
+            "non_buyers": len(non_buyers),
+            "non_buyer_calls": call_counts,
+            "non_buyers_not_called": [l["id"] for l in non_buyers if l["id"] not in calls],
+            "non_buyer_words": [(l["id"], calls[l["id"]][1]) for l in non_buyers
+                                if l["id"] in calls and calls[l["id"]][1]],
+            "leads_with_second_sender": len(linked),
+            "leads_paid_by_someone_else": len(other_payer),
         }
 
     def stop_rules(self, n):
@@ -1305,6 +1406,20 @@ class Tracker:
             row("Orders that came without an ad", share(n["orders_without_ad"], n["orders_counted"])),
             row("Tagged notes", tags or "none so far"),
         ]
+        lines += [
+            row("Leads with a second sender", "%d (a brother or sister sent photos; still one lead)"
+                % n["leads_with_second_sender"]),
+            row("Leads where someone else pays", n["leads_paid_by_someone_else"]),
+            "",
+            "PEOPLE WHO SAW A PREVIEW AND DID NOT BUY (the decision: call every one of them)",
+            row("Saw a preview, did not buy", n["non_buyers"]),
+            row("Calls logged", ", ".join("%s %d" % (result.replace("-", " "), n["non_buyer_calls"][result])
+                                          for result in CALL_RESULTS)),
+            row("Not called yet", ("leads %s" % ", ".join(map(str, n["non_buyers_not_called"])))
+                if n["non_buyers_not_called"] else "none"),
+        ]
+        for lead_id, words in n["non_buyer_words"]:
+            lines.append("  Lead %d said: %s" % (lead_id, words))
         if n["ad_spend"] >= DAY9_AD_SPEND_INR and not n["test_over"]:
             state = "fewer than" if n["with_photos_strangers"] < DAY9_MIN_STRANGERS_WITH_PHOTOS else "at least"
             lines.append(row("Mid-test check", "%d strangers have sent photos after %s of India ads: %s %d. The "
@@ -1380,7 +1495,7 @@ def build_parser():
     step("preview", "free preview sent")
     pay = step("paid", "money seen in the account", work=False)
     pay.add_argument("--amount", required=True, help="rupees received, for example 999")
-    pay.add_argument("--method", required=True, help="upi-qr, razorpay-link ...")
+    pay.add_argument("--method", required=True, help="upi-qr, upi-id, card-link ...")
     pay.add_argument("--promised", default=None, help="delivery time written in the chat (default: payment + 24 hours)")
     pay.add_argument("--ref", default=None, help="payment reference")
     pay.add_argument("--seconds", type=int, choices=(60, 120), default=None, help="film length")
@@ -1426,6 +1541,13 @@ def build_parser():
     note = step("note", "log a tagged note; no names or numbers", work=False)
     note.add_argument("--tag", required=True, help="song, late-relative, celebrity, led-wall, human-narrator ...")
     note.add_argument("--text", default=None, help="the buyer's words, without names or numbers")
+    sender = step("second-sender", "a brother or sister sends photos for this lead; no new lead is added", work=False)
+    sender.add_argument("--relation", default=None, help="brother, sister, cousin ... (no names)")
+    step("payer-other", "someone else in the family will pay for this lead", work=False)
+    call = step("nonbuyer-call", "the call to a person who saw a preview and did not buy", work=False)
+    call.add_argument("--result", required=True, help="%s" % ", ".join(CALL_RESULTS))
+    call.add_argument("--text", default=None,
+                      help="what they said, in their own words, without names or numbers (needed with 'talked')")
 
     listing = sub.add_parser("list", help="list leads")
     listing.add_argument("--open", action="store_true", help="only leads with work or a refund waiting")
@@ -1480,6 +1602,12 @@ def run(args, tracker):
         return tracker.photos_deleted(args.lead, args.on, at)
     if command == "note":
         return tracker.note(args.lead, args.tag, args.text, at)
+    if command == "second-sender":
+        return tracker.second_sender(args.lead, args.relation, at)
+    if command == "payer-other":
+        return tracker.payer_other(args.lead, at)
+    if command == "nonbuyer-call":
+        return tracker.nonbuyer_call(args.lead, args.result, args.text, at)
     if command == "list":
         return tracker.list_text(only_open=args.open, delete_due=args.delete_due)
     if command == "show":

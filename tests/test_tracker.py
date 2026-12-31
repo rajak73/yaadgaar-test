@@ -800,7 +800,9 @@ class Steps(TrackerCase):
     def test_change_rounds_follow_the_film_length(self):
         short = self.buyer(day=5, seconds=60)
         self.assertNotIn("09B", self.t.change_round(short, at(7)))
-        self.assertIn("See message 09B", self.t.change_round(short, at(7, 13)))
+        said = self.t.change_round(short, at(7, 13))
+        self.assertIn("see message 09B", said)
+        self.assertIn("The founders' decision sets no number of rounds", said)
         long_film = self.buyer(day=5, seconds=120, amount=1499)
         self.t.change_round(long_film, at(7))
         self.assertNotIn("09B", self.t.change_round(long_film, at(7, 13)))
@@ -968,6 +970,125 @@ class ChangeRequests(TrackerCase):
             self.t.change_request(lead_id, "  ", None, at(5, 12))
 
 
+class FamilyAndNonBuyers(TrackerCase):
+    """From the reader's list: a second sender linked to one lead, a flag that the
+    payer is someone else, and the result of the call to a person who did not buy."""
+
+    def test_a_second_sender_is_linked_to_the_lead_and_makes_no_new_lead(self):
+        lead_id = self.lead()
+        said = self.t.second_sender(lead_id, "Sister", at(5, 9, 30))
+        self.assertIn("a second sender (sister) is linked to this lead. Do not add a new lead for them.", said)
+        self.assertIn("their own HAAN or YES", said)
+        self.assertEqual(len(self.t.leads()), 1)
+        self.assertEqual(self.t.lead(lead_id)["second_senders"], 1)
+        self.t.second_sender(lead_id, None, at(5, 9, 40))                # a second one, relation not given
+        self.assertEqual(self.t.lead(lead_id)["second_senders"], 2)
+        n = self.t.numbers(at(6))
+        self.assertEqual((n["chats"], n["leads_with_second_sender"]), (1, 1))
+        self.assertIn("second-sender sister", self.t.show_text(lead_id))
+        self.assertIn("Leads with a second sender ........... 1", self.t.report_text(at(6)))
+
+    def test_a_second_senders_photos_do_not_move_the_delete_by_date(self):
+        lead_id = self.lead()
+        self.t.photos(lead_id, at(5, 10))
+        first = self.t.lead(lead_id)["delete_photos_by"]
+        said = self.t.second_sender(lead_id, "brother", at(7, 10))
+        self.assertIn("The delete-by date stays %s" % first, said)
+        self.t.photos(lead_id, at(7, 11))                                # the brother's photos arrive
+        self.assertEqual(self.t.lead(lead_id)["delete_photos_by"], first)
+        self.assertEqual(first, "2027-01-12")                            # 7 days from the first photos
+
+    def test_the_payer_can_be_someone_else_and_the_order_still_counts_once(self):
+        lead_id = self.lead()
+        said = self.t.payer_other(lead_id, at(5, 9, 30))
+        self.assertIn("the payer is someone else in the family", said)
+        self.assertIn("Send message 19.", said)
+        self.assertIn("A refund goes back to the account that paid.", said)
+        self.t.photos(lead_id, at(5, 10))
+        self.t.preview(lead_id, at(5, 11))
+        self.t.paid(lead_id, 999, "upi-qr", None, None, None, at(5, 12))
+        n = self.t.numbers(at(6))
+        self.assertEqual((n["orders"], n["leads_paid_by_someone_else"], n["chats"]), (1, 1, 1))
+        self.assertEqual(self.t.lead(lead_id)["payer_is_other"], 1)
+        self.assertIn("Leads where someone else pays ........ 1", self.t.report_text(at(6)))
+        abroad = self.lead(market="abroad")
+        self.assertIn("card statement", self.t.payer_other(abroad, at(5, 9, 30)))
+        self.assertNotIn("message 19", self.t.payer_other(abroad, at(5, 9, 31)))
+
+    def test_the_call_to_a_non_buyer_has_three_results_and_keeps_their_words(self):
+        self.assertEqual(tracker.CALL_RESULTS, ("talked", "declined", "not-reached"))
+        talked, declined, missed, silent = (self.viewer(day=5) for _ in range(4))
+        said = self.t.nonbuyer_call(talked, "talked", "it was nice but the price is high for a slideshow", at(8, 18))
+        self.assertIn("call to a non-buyer logged (talked, tag no-buy)", said)
+        self.assertIn("Do not ask again.", self.t.nonbuyer_call(declined, "Declined", None, at(8, 18)))
+        self.assertIn("Try once more", self.t.nonbuyer_call(missed, "not reached", None, at(8, 18)))
+        n = self.t.numbers(at(9))
+        self.assertEqual(n["non_buyers"], 4)
+        self.assertEqual(n["non_buyer_calls"], {"talked": 1, "declined": 1, "not-reached": 1})
+        self.assertEqual(n["non_buyers_not_called"], [silent])
+        self.assertEqual(n["non_buyer_words"], [(talked, "it was nice but the price is high for a slideshow")])
+        text = self.t.report_text(at(9))
+        self.assertIn("Saw a preview, did not buy ........... 4", text)
+        self.assertIn("Calls logged ......................... talked 1, declined 1, not reached 1", text)
+        self.assertIn("Not called yet ....................... leads %d" % silent, text)
+        self.assertIn("Lead %d said: it was nice but the price is high for a slideshow" % talked, text)
+        event = [e for e in self.t.events(talked) if e["step"] == "nonbuyer-call"][0]
+        self.assertEqual(event["tag"], "no-buy")
+        self.assertEqual(self.t.lead(talked)["nonbuyer_call"], "talked")
+
+    def test_the_last_result_is_the_one_counted(self):
+        lead_id = self.viewer(day=5)
+        self.t.nonbuyer_call(lead_id, "not-reached", None, at(8, 11))
+        self.t.nonbuyer_call(lead_id, "talked", "we made one ourselves on the phone", at(8, 19))
+        n = self.t.numbers(at(9))
+        self.assertEqual(n["non_buyer_calls"], {"talked": 1, "declined": 0, "not-reached": 0})
+        self.assertEqual(self.t.numbers(at(8, 12))["non_buyer_calls"]["not-reached"], 1)   # as of that noon
+
+    def test_the_call_is_only_for_a_person_who_saw_a_preview_and_did_not_buy(self):
+        no_preview = self.lead()
+        with self.assertRaisesRegex(tracker.TrackerError, "was not sent a preview"):
+            self.t.nonbuyer_call(no_preview, "talked", "x", at(8))
+        buyer = self.buyer(day=5)
+        with self.assertRaisesRegex(tracker.TrackerError, "paid"):
+            self.t.nonbuyer_call(buyer, "talked", "x", at(8))
+        viewer = self.viewer(day=5)
+        with self.assertRaisesRegex(tracker.TrackerError, "one of: talked, declined, not-reached"):
+            self.t.nonbuyer_call(viewer, "maybe", None, at(8))
+        with self.assertRaisesRegex(tracker.TrackerError, "their own words"):
+            self.t.nonbuyer_call(viewer, "talked", "  ", at(8))
+        with self.assertRaisesRegex(tracker.TrackerError, "keeps no phone numbers"):
+            self.t.nonbuyer_call(viewer, "talked", "call my son on 9876543210", at(8))
+        with self.assertRaisesRegex(tracker.TrackerError, "before"):
+            self.t.nonbuyer_call(viewer, "declined", None, at(5, 10, 30))
+
+    def test_a_free_sample_family_is_not_a_non_buyer(self):
+        lead_id = self.lead(stranger=False)
+        self.t.photos(lead_id, at(5, 10))
+        self.t.preview(lead_id, at(5, 11))
+        self.t.delivered(lead_id, at(5, 15), free_sample=True)
+        self.assertEqual(self.t.numbers(at(9))["non_buyers"], 0)
+
+    def test_the_three_commands_work_from_the_command_line(self):
+        lead_id = self.viewer(day=5)
+        for argv in (
+            ["second-sender", str(lead_id), "--relation", "sister", "--at", "2027-01-05 12:00"],
+            ["payer-other", str(lead_id), "--at", "2027-01-05 12:05"],
+            ["nonbuyer-call", str(lead_id), "--result", "talked", "--text", "wanted a film song",
+             "--at", "2027-01-08 18:00"],
+        ):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = tracker.main(["--db", self.path] + argv)
+            self.assertEqual(code, 0, err.getvalue())
+            self.assertIn("Lead %d:" % lead_id, out.getvalue())
+
+    def test_an_older_data_file_gains_the_new_columns(self):
+        columns = [row[1] for row in self.t.db.execute("PRAGMA table_info(leads)")]
+        for column in ("second_senders", "payer_is_other", "nonbuyer_call"):
+            self.assertIn(column, columns)
+            self.assertIn(column, [name for name, _ in tracker.ADDED_LEAD_COLUMNS])
+
+
 class Privacy(TrackerCase):
     def test_no_column_for_a_name_or_a_phone_number(self):
         columns = [row[1] for row in self.t.db.execute("PRAGMA table_info(leads)")]
@@ -1008,7 +1129,7 @@ class CommandLine(TrackerCase):
              "--function-date", "2027-01-12", "--seconds", "120", "--at", "2027-01-05 14:00"),
             ("photos", "1", "--at", "2027-01-05 17:00", "--minutes", "5"),
             ("preview", "1", "--at", "2027-01-06 09:30", "--minutes", "30", "--tool-cost", "12.5"),
-            ("paid", "1", "--amount", "1,499", "--method", "razorpay-link", "--at", "2027-01-06 12:00"),
+            ("paid", "1", "--amount", "1,499", "--method", "upi-id", "--at", "2027-01-06 12:00"),
             ("delivered", "1", "--at", "2027-01-07 11:00", "--minutes", "40"),
             ("change-round", "1", "--at", "2027-01-07 15:00", "--minutes", "10"),
             ("change-request", "1", "--type", "fact", "--text", "the year was wrong", "--at", "2027-01-07 15:05"),

@@ -454,7 +454,8 @@ class ReadmeCommandsRun(unittest.TestCase):
                 self.assertEqual(code, 0, err.getvalue())
         every = {"add-lead", "photos", "preview", "paid", "delivered", "change-round", "change-request", "refund-asked",
                  "refund-paid", "ad-day", "minutes", "edited", "card-dispute", "payout-hold", "stage-start",
-                 "cost", "photos-deleted", "note", "list", "show", "report"}
+                 "cost", "photos-deleted", "note", "second-sender", "payer-other", "nonbuyer-call",
+                 "list", "show", "report"}
         parser = tracker.build_parser()
         for action in parser._subparsers._group_actions:
             self.assertEqual(set(action.choices), every)       # every command the tracker has is shown

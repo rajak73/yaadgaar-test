@@ -667,6 +667,27 @@ python3 tools/tracker.py payout-hold 2027-01-08
 python3 tools/tracker.py payout-hold 2027-01-08 --released 2027-01-12
 ```
 
+**Family, and people who did not buy.** Photos may come from a brother or
+sister: link that person to the buyer's lead and do not add a lead. Someone
+else in the family may pay: flag it, so the payment is matched to the right
+lead. The founders' decision says the front person calls every person who saw
+a preview and did not buy: log the result of each call, one of `talked`,
+`declined` or `not-reached`, with the person's own words and no names or
+numbers. `talked` needs the words. The event carries the tag `no-buy`.
+
+```
+python3 tools/tracker.py add-lead --source ad-meta1 --stranger yes --occasion retirement --language hindi --seconds 60 --at "2027-01-06 12:00"
+python3 tools/tracker.py second-sender 3 --relation sister --at "2027-01-06 12:30"
+python3 tools/tracker.py payer-other 3 --at "2027-01-06 12:35"
+python3 tools/tracker.py photos 3 --at "2027-01-06 16:00"
+python3 tools/tracker.py preview 3 --at "2027-01-07 09:30"
+python3 tools/tracker.py nonbuyer-call 3 --result not-reached --at "2027-01-09 11:00"
+python3 tools/tracker.py nonbuyer-call 3 --result talked --text "liked it, but the family wanted a film song" --at "2027-01-09 18:00"
+```
+
+The report counts the people who saw a preview and did not buy, the calls by
+result, who has not been called yet, and prints what each person said.
+
 Things to know:
 
 - `--stranger yes` only if nobody on the team knows the person. This one answer
