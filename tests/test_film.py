@@ -916,6 +916,25 @@ class MarkerInThePauses(unittest.TestCase):
                     self.assertLess(tone_level(sound, pitch, start, len(name) * each), 0.012,
                                     "the marker tone sounds while %s is said" % name)
 
+    def test_a_recorded_marker_is_placed_by_its_own_length(self):
+        need_ffmpeg(self)
+        work = tempfile.mkdtemp(prefix="kit_test_")
+        self.addCleanup(shutil.rmtree, work, ignore_errors=True)
+        recording = os.path.join(work, "made_up_spoken_preview.wav")
+        kitmedia.write_wav(recording, kitmedia.tone_frames(0.5, hertz=500.0, level=0.3))
+        self.settings["preview_marker"]["file"] = recording
+        self.assertAlmostEqual(film.marker_seconds(self.settings), 0.5, places=2)
+        timeline = made_up_narration(FAMILY_LINES, FAMILY_NAMES)
+        sound = kitmedia.wav_frames(film.marker_track(self.settings, timeline, os.path.join(work, "marker.wav"), work, 1))
+        places = film.marker_places(self.settings, timeline, 0.5)
+        self.assertTrue(places)
+        for place in places:
+            self.assertGreater(tone_level(sound, 500, place["at"] + 0.05, 0.4), 0.1)
+            self.assertNotEqual(place["where"], "in the pause after narration line 1", "Sunita ji ends that line")
+        self.settings["preview_marker"]["file"] = os.path.join(work, "not_there.wav")
+        with self.assertRaises(film.FilmError):
+            film.marker_seconds(self.settings)
+
     def test_the_timeline_carries_the_lines_and_names_the_marker_needs(self):
         base, order_dir = make_film_order(self, lead="6", voice_message_hertz=None,
                                           script="Namaste Papa aur Mummy. Yeh film aapke liye hai. Hamesha khush rahiye.")
