@@ -106,7 +106,7 @@ function link(stem) {
   }
   return links[stem];
 }
-function hush() { player.pause(); clearInterval(watcher); stopAt = null; player.onerror = null; }
+function hush() { player.pause(); clearInterval(watcher); stopAt = null; player.onerror = player.onended = null; }
 function play(stem, from, to, failed) {
   hush();
   player.onerror = function () { player.dataset.stem = ""; failed({name: "it cannot read the clip"}); };

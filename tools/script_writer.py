@@ -23,7 +23,8 @@ USE
         next to the order file.
     python3 tools/script_writer.py orders/7/order.json --reply reply.json
         Uses a saved reply in place of a call, for example after a person has
-        corrected the script by hand, and runs every check again.
+        corrected the script by hand, and runs every check again. script.json
+        itself works too: that keeps the script after the order was changed.
 
 ORDER FILE (JSON, written by hand from the chat)
     {
@@ -58,6 +59,7 @@ EXIT CODES
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -420,6 +422,12 @@ def load_order(path):
     return clean_order(raw)
 
 
+def order_mark(order):
+    """A short mark of everything in the order that a script depends on. Another order, or a changed one, has another."""
+    kept = {key: value for key, value in order.items() if key != "order_id"}
+    return hashlib.sha256(json.dumps(kept, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+
+
 def order_text(order):
     """Everything the buyer told us, as one text: the only source a fact may come from."""
     parts = []
@@ -470,6 +478,12 @@ def dead_person_request(order):
     Write one request per line in the order file.
     """
     return _dead_and_speaking(order, order["requests"])
+
+
+def dead_person_across_requests(order):
+    """All the wishes as one line, if only together they ask for that: one wish may have been cut in two."""
+    whole = " ".join(order["requests"])
+    return whole if not dead_person_request(order) and _dead_and_speaking(order, [whole]) else None
 
 
 def dead_person_in_answers(order):
@@ -740,6 +754,7 @@ def check_script(order, reply, limit):
     """Return the result dict for one reply. Nothing here uses the network."""
     result = {
         "order_id": order["order_id"],
+        "order_mark": order_mark(order),
         "occasion": order["occasion"],
         "language": order["language"],
         "seconds": order["seconds"],
@@ -773,6 +788,10 @@ def check_script(order, reply, limit):
         warnings.append('An answer mentions a person who has died together with speech, a voice or movement: '
                         '"%s". If the buyer is asking for that person to speak or move, refuse (message 12A).'
                         % sentence)
+    together = dead_person_across_requests(order)
+    if together:
+        warnings.append('Two wishes read together may ask for a person who has died to speak or move: "%s". '
+                        "If they do, refuse (message 12A)." % together)
     if not script:
         problems.append("the script is empty")
     if result["word_count"] > limit:
@@ -1037,6 +1056,11 @@ def load_reply_file(path):
         raise OrderError("could not read the reply file: %s" % err)
     except ValueError as err:
         raise OrderError("the reply file is not valid JSON: %s" % err)
+    if isinstance(raw, dict) and "facts" in raw and "refused" not in raw:
+        # script.json itself: keep the script and run every check again, for example after the order was changed.
+        raw = {"refused": raw.get("status") == "refused", "refusal_reason": raw.get("refusal_reason"), "script": raw.get("script"),
+               "facts_used": raw["facts"], "not_done": raw.get("not_done"),
+               "gaps": [gap for gap in raw.get("gaps") or [] if "say-it-like-this spelling" not in str(gap)]}
     try:
         return check_reply_shape(raw)
     except SchemaFailed as err:
@@ -1093,6 +1117,8 @@ def main(argv=None, environ=None, urlopen=None, sleep=time.sleep):
                 return EXIT_REFUSED
             print("CHECK ONLY. Nothing was sent to the AI service.")
             print("The order file is in the right shape. Word limit: %d." % limit)
+            if dead_person_across_requests(order):
+                print("READ THE WISHES: together they may ask for a person who has died to speak or move (message 12A).")
             missing = [person["name"] for person in order["people"] if not person["say_as"]]
             if missing:
                 print("No say-it-like-this spelling yet for: %s." % ", ".join(missing))

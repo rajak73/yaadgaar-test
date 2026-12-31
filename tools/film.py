@@ -563,7 +563,7 @@ def build_timeline(order_dir, settings, config=None):
         "total_seconds": round(total, 3),
         "warnings": warnings,
     }
-    timeline["id"] = timeline_id(timeline, settings)
+    timeline["content_id"], timeline["id"] = timeline_ids(timeline, settings)
     return timeline
 
 
@@ -584,8 +584,9 @@ def names_in_order(record, manifest):
     return names
 
 
-def timeline_id(timeline, settings):
-    """A short hash of everything that changes the film: files' contents, times, words."""
+def timeline_ids(timeline, settings):
+    """(what the order puts in the film, everything that changes the film): two short hashes of files' contents,
+    times and words. The end card and the kit's settings are only in the second."""
     parts = []
     for segment in timeline["segments"]:
         parts.append([segment["kind"], _file_hash(segment["file"]) if segment["file"] else "",
@@ -597,9 +598,10 @@ def timeline_id(timeline, settings):
     if timeline["voice_message"]:
         parts.append(["voice_message", _file_hash(timeline["voice_message"]["file"]),
                       timeline["voice_message"]["start"]])
-    parts.append(["end_card", timeline["end_card"]["lines"], settings["ai_line"]["text"],
-                  settings["fade_seconds"], settings["blurred_surround"]])
-    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    look = ["end_card", timeline["end_card"]["lines"], settings["ai_line"]["text"],
+            settings["fade_seconds"], settings["blurred_surround"]]
+    return tuple(hashlib.sha256(json.dumps(part, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+                 for part in (parts, parts + [look]))
 
 
 def timeline_text(timeline, settings=None):
@@ -1103,7 +1105,8 @@ def render(timeline, kind, settings, out_path, threads=None):
     return {"kind": kind, "file": out_path, "seconds": round(made["duration"], 2),
             "size_bytes": os.path.getsize(out_path), "width": picture["width"], "height": picture["height"],
             "fps": picture["fps"], "audio_channels": sound["channels"],
-            "render_seconds": round(time.time() - started, 1), "timeline_id": timeline["id"]}
+            "render_seconds": round(time.time() - started, 1), "timeline_id": timeline["id"],
+            "content_id": timeline["content_id"]}
 
 
 # ---------------------------------------------------------------------------

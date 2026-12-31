@@ -48,6 +48,7 @@ PAGES = os.path.join(ROOT, "tools", "voice_test_pages")
 CARD = ("opening", "sound", "clear", "verdict", "happy", "accept", "not want", "why", "names", "end")
 CHOICES = ("happy", "accept", "not want")
 HAPPY, ACCEPT, NOT_WANT, HEDGED = SCORED = ("happy", "accept but not happy", "not want", "hedged")
+LANGUAGES = ("hindi", "hinglish")
 NEEDED = ("session_date", "how_played", "session_run_by", "first_words_word_for_word", "reason_word_for_word", "pick_of_the_set")
 AGES = ("under 55", "55 or over")
 SIGNED_NOTE = ("Drafted by an AI assistant, then read aloud and corrected by the person who signed below. The family is made up. "
@@ -140,11 +141,17 @@ def make_reader(out, scripts=None):
     return out
 
 
+DANDA = re.compile(r"\s*\|+")
 ENDING = re.compile(r"[.!?\u0964:]+[\"')\]\u201d\u2019]*$")
 
 
 def keep_ending(new, old):
-    """A corrected line that lost its full stop gets the old one back: the stop is what ends a line for the voice."""
+    """A corrected line that lost its full stop gets the old one back: the stop is what ends a line for the voice.
+    A line that ends in a comma was joined to the next one, so it gets none. "|" is how many people type the danda."""
+    if voice.is_devanagari(new):
+        new = DANDA.sub("\u0964", new)
+    if re.search(r"[,;]$", new):
+        return new
     end = ENDING.search(old)
     return new if ENDING.search(new) or not end else new + end.group(0)
 
@@ -201,10 +208,11 @@ def take_answer(text, scripts=None):
             data["names_clip"][int(place[0])] = new
         else:
             row = rows[int(place[0])][int(place[1])]
+            new = keep_ending(new, row[1 if kind == "voice" else 0])
             if kind != "voice":
-                row[0] = keep_ending(new, row[0])
+                row[0] = new
             if kind != "text":
-                row[1] = keep_ending(new, row[1])
+                row[1] = new
         clips = clips or kind in ("both", "voice", "name")
         told.append((at, known[at], new))
     for piece, lines in zip(data["pieces"], rows):
@@ -230,9 +238,15 @@ def take_answer(text, scripts=None):
 # The session page
 # ---------------------------------------------------------------------------
 def read_csv(path):
+    """The rows of a score sheet. Some spreadsheets write ; or a tab between the cells: that is read too."""
     try:
         with open(path, encoding="utf-8-sig", newline="") as handle:
-            return list(csv.DictReader(handle))
+            first = handle.readline()
+            handle.seek(0)
+            rows = csv.DictReader(handle, delimiter=max(",;\t", key=first.count))
+            if not {"listener_code", "voice_code", "language", "round", "play_order"} <= set(rows.fieldnames or ()):
+                raise RunError("%s is not a score sheet: its first line does not name the columns" % path)
+            return list(rows)
     except UnicodeDecodeError:
         raise RunError("%s is not saved as UTF-8, so its Hindi cannot be read. In Excel choose \"CSV UTF-8\" and save it again." % path)
     except (OSError, csv.Error) as err:
@@ -240,13 +254,16 @@ def read_csv(path):
 
 
 def pack_orders(folder):
-    """[(listener, [codes in the order heard], [choices in the order read])] from the pack's empty sheet."""
-    listeners = {}
-    for row in read_csv(os.path.join(folder, "score_sheet.csv")):
+    """[(listener, [codes in the order heard], [choices in the order read])] from the pack's own sheet, which must be whole."""
+    listeners, there = {}, []
+    for row in map(tidy, read_csv(os.path.join(folder, "score_sheet.csv"))):
         listeners[row["listener_code"]] = (row["play_order"].split("-"),
-                                           [part.strip() for part in row["verdict_choices_read_in_order"].split("/")])
-    if tuple(listeners) != pack.LISTENERS or any(sorted(choices) != sorted(CHOICES) for _, choices in listeners.values()):
-        raise RunError("score_sheet.csv in %s is not the empty sheet the pack tool made" % folder)
+                                           [part.strip() for part in row.get("verdict_choices_read_in_order", "").split("/")])
+        there.append((row["listener_code"], row["voice_code"], row["language"]))
+    codes = {code for order, _ in listeners.values() for code in order}
+    if (tuple(listeners) != pack.LISTENERS or any(sorted(choices) != sorted(CHOICES) for _, choices in listeners.values())
+            or sorted(there) != sorted((listener, code, language) for listener in pack.LISTENERS for code in codes for language in LANGUAGES)):
+        raise RunError("score_sheet.csv in %s is not the whole sheet the pack tool made: a row is missing or changed" % folder)
     return [(listener, order, choices) for listener, (order, choices) in listeners.items()]
 
 
@@ -317,7 +334,7 @@ def pack_round(folder):
 def read_sheets(folder, files=()):
     """Every filled row of the three listeners, checked. Raises NotComplete with all that is missing."""
     if not files:
-        files = sorted(glob.glob(os.path.join(folder, "L[123]_scores*.csv")))
+        files = [path for path in sorted(glob.glob(os.path.join(folder, "L[123]_scores*.csv"))) if "PRACTICE" not in path]
         for listener in pack.LISTENERS:
             mine = [os.path.basename(path) for path in files if os.path.basename(path).startswith(listener)]
             if len(mine) > 1:
@@ -325,7 +342,8 @@ def read_sheets(folder, files=()):
                                   % (len(mine), listener, ", ".join(mine)))
     if not files:
         raise NotComplete("there is no L1_scores.csv, L2_scores.csv or L3_scores.csv in %s yet" % folder)
-    empty = read_csv(os.path.join(folder, "score_sheet.csv"))
+    pack_orders(folder)                                     # refuses a sheet with rows missing
+    empty = map(tidy, read_csv(os.path.join(folder, "score_sheet.csv")))
     wanted = {(row["listener_code"], row["voice_code"], row["language"]): row for row in empty}
     rows, problems = {}, []
     for path in files:
@@ -377,6 +395,8 @@ def tidy(row):
     row = {name: " ".join(str(value or "").split()) for name, value in row.items() if name}
     for name in ("verdict", "reject", "first_language_hindi", "runner_knew_the_codes", "age_band", "language"):
         row[name] = row.get(name, "").casefold()
+    for name in ("listener_code", "voice_code", "play_order"):
+        row[name] = row.get(name, "").upper()
     row["verdict"] = {"accept": ACCEPT, "not want this voice": NOT_WANT}.get(row["verdict"], row["verdict"])
     if row["verdict"] in SCORED and not row["reject"]:
         row["reject"] = "yes" if row["verdict"] == NOT_WANT else "no"

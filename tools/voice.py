@@ -15,7 +15,7 @@ as a STAND-IN, and nothing made with a stand-in may be sent to a buyer:
     tone      a plain beep as long as the text. For tests. It is not a voice at all.
 A fourth provider, "http", is a TEMPLATE for an outside service. It reads the
 service's address and key from environment variables and has never been run
-against a real service. See HttpTemplate below.
+against a real service. It is a stand-in too until listeners pass its voice. See HttpTemplate below.
 
 WHICH LETTERS THE VOICE READS
 A Hindi voice reads Latin letters as English and says 1987 as a counting number.
@@ -27,7 +27,7 @@ tool stops instead of saying it wrongly.
 WHAT GOES TO AN OUTSIDE VOICE SERVICE (http provider only)
 The script text with the names in it, and the voice's id. Never photos, never a
 phone number, never the order number. Nothing is sent unless the order file
-records the buyer's HAAN or YES to the consent message (04A). The stand-ins run
+records the buyer's HAAN or YES to the consent message (04A). The other three run
 on this laptop and send nothing anywhere.
 
 USE
@@ -134,7 +134,7 @@ DEFAULT_SETTINGS = {
                     "say_as_style": "plain", "cost_per_1000_chars_inr": 0},
         "tone": {"stand_in": True, "seconds_per_character": 0.06,
                  "say_as_style": "plain", "cost_per_1000_chars_inr": 0},
-        "http": {"stand_in": False, "url_env": "VOICE_API_URL", "key_env": "VOICE_API_KEY",
+        "http": {"voice_test_passed_by": "", "voice_test_passed_voice": "", "url_env": "VOICE_API_URL", "key_env": "VOICE_API_KEY",
                  "key_header": "Authorization", "key_prefix": "Bearer ", "voice": "[VOICE ID]",
                  "stock_voice_confirmed_by": "", "stock_voices_confirmed": [], "body": {"text": "{text}", "voice": "{voice}"},
                  "reply_is": "audio", "reply_json_field": "", "reads": "devanagari", "say_as_style": "as_written",
@@ -544,6 +544,11 @@ class Provider:
         raise NotImplementedError
 
 
+def listeners_passed(options, voice):
+    """True if the settings name a person who ran the voice test, and the voice that passed it is this one."""
+    return is_signed(options.get("voice_test_passed_by")) and str(options.get("voice_test_passed_voice") or "") == voice != ""
+
+
 class LocalVoice(Provider):
     """A free Hindi voice model that runs on this laptop. Nothing is sent anywhere.
 
@@ -558,8 +563,7 @@ class LocalVoice(Provider):
     def __init__(self, options, environ=None, urlopen=None):
         super().__init__(options, environ=environ, urlopen=urlopen)
         # A pass is for the voice and the speed the listeners heard, and for no other.
-        self.stand_in = not (is_signed(options.get("voice_test_passed_by"))
-                             and str(options.get("voice_test_passed_voice") or "") == self.voice != ""
+        self.stand_in = not (listeners_passed(options, self.voice)
                              and options.get("voice_test_passed_speed") == options.get("speed"))
         self.process, self.log = None, None
 
@@ -767,6 +771,11 @@ class HttpTemplate(Provider):
 
     name = "http"
     local = False
+
+    def __init__(self, options, environ=None, urlopen=None):
+        super().__init__(options, environ=environ, urlopen=urlopen)
+        # "stock_voice_confirmed_by" says whose voice it is not. That listeners passed it is another matter.
+        self.stand_in = not listeners_passed(options, self.voice)
 
     def describe(self):
         return "the outside voice service set in the environment, voice %s" % (self.voice or "(not set)")

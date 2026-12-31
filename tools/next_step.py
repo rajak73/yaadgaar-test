@@ -27,6 +27,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import sqlite3
 import sys
 
 import film
@@ -124,6 +125,10 @@ def new_order(own_parents=False, lead=None, language=None, folder=None, db=None,
     if own_parents:
         book = tracker.Tracker(db)
         try:
+            coming = os.path.join(orders_dir(folder), str(max([row["id"] for row in book.leads()] or [0]) + 1))
+            if any(os.path.exists(os.path.join(coming, name)) for name in (order_form.NAME, "order.json")):
+                raise StepError("%s holds an order already, but the tracker has no such lead. Is it the right tracker file? "
+                                "Nothing was written." % shown(coming))
             tell(book.add_lead("team", False, occasion, None, language, seconds))
             lead = book.last_id
         finally:
@@ -160,15 +165,6 @@ def _age(path):
     return os.path.getmtime(path) if os.path.exists(path) else 0
 
 
-def voice_passed(provider):
-    """True if this voice, at this speed, may be heard by a family."""
-    if provider.stand_in:
-        return False
-    options = provider.options
-    return provider.local or (voice.is_signed(options.get("stock_voice_confirmed_by"))
-                              and provider.voice in (options.get("stock_voices_confirmed") or []))
-
-
 def said_by(info, provider):
     """True if this names clip or narration was made with the voice that is set now, and with the same standing."""
     return (info.get("provider"), info.get("voice"), bool(info.get("stand_in"))) == (provider.name, provider.voice, provider.stand_in)
@@ -179,8 +175,9 @@ def piece_name(provider, text):
     return voice.Session.key(argparse.Namespace(provider=provider), " ".join(str(text).split())) + ".wav"
 
 
-def names_clip_is_current(order_dir, record, provider, min_words):
-    """True if the clip says every name the way this voice would be given it now, or if there is no name to hear."""
+def names_clip_is_current(order_dir, record, provider, min_words, any_voice=False):
+    """True if the clip says every name the way this voice would be given it now, or if there is no name to hear.
+    any_voice: the film was agreed with the voice it has, so a later choice of another voice does not matter."""
     info, overrides = _read(os.path.join(order_dir, "audio", "names_only.json")), voice.load_overrides(order_dir)
     rows, missing = voice.name_table(record, overrides, provider.say_as_style)
     if provider.reads == "devanagari":
@@ -189,14 +186,20 @@ def names_clip_is_current(order_dir, record, provider, min_words):
     if missing or not wanted:
         return not missing
     audio = os.path.join(order_dir, "audio")
-    return (said_by(info, provider)
+    return ((any_voice or said_by(info, provider))
             and [[row.get("written"), row.get("sent_to_voice")] for row in info.get("names") or []] == wanted
             and os.path.isfile(os.path.join(audio, str(info.get("audio_file"))))
-            and all(os.path.isfile(os.path.join(audio, "cache", piece_name(provider, sent))) for _, sent in wanted))
+            and (any_voice or all(os.path.isfile(os.path.join(audio, "cache", piece_name(provider, sent))) for _, sent in wanted)))
 
 
-def first_made(order_dir, kind, timeline, settings):
-    """When the film of this kind was first made from the order as it is now (India time), or "" if it is not there."""
+def in_india(made_at):
+    """A time from the render log (this computer's clock) as the tracker writes times."""
+    return tracker.stamp(dt.datetime.fromisoformat(made_at).astimezone(tracker.IST)) if made_at else ""
+
+
+def first_made(order_dir, kind, timeline, settings, went_out=False):
+    """When the film of this kind was first made from the order as it is now (India time), or "" if it is not there.
+    went_out: the family has its film, so a new end card or setting of the kit does not make it another film."""
     if not timeline:
         return ""
     out, first = film.renders_dir_for(order_dir), ""
@@ -204,20 +207,22 @@ def first_made(order_dir, kind, timeline, settings):
     if not log or not os.path.isfile(os.path.join(out, str(log[-1].get("file")))):
         return ""
     for row in reversed(log):
-        if (row.get("timeline_id"), row.get("file")) != (timeline["id"], film.output_name(timeline, settings, kind)):
+        same = (row.get("content_id") == timeline["content_id"] if went_out and row.get("content_id")
+                else row.get("timeline_id") == timeline["id"])
+        if not same or row.get("file") != film.output_name(timeline, settings, kind):
             break
         if kind == "preview" and row.get("marker", "") != str(settings["preview_marker"].get("file") or ""):
             break
         first = row.get("made_at") or first
-    return tracker.stamp(dt.datetime.fromisoformat(first).astimezone(tracker.IST)) if first else ""
+    return in_india(first)
 
 
 def last_sent(lead, db=None):
-    """When the clean film last went out: the delivery, or a later round of changes or note that says so."""
+    """When the clean film last went out: the delivery, or a later note that says so. A round of changes in the
+    tracker is not one: it says that the buyer asked."""
     book = tracker.Tracker(db)
     try:
-        again = [row["at"] for row in book.events(lead["id"])
-                 if row["step"] == "change-round" or (row["step"], row["tag"]) == ("note", SENT_AGAIN)]
+        again = [row["at"] for row in book.events(lead["id"]) if (row["step"], row["tag"]) == ("note", SENT_AGAIN)]
     finally:
         book.close()
     return max([lead["delivered_at"]] + again) if lead["delivered_at"] else ""
@@ -229,15 +234,20 @@ def order_steps(order_dir, db=None, environ=None):
     where, lead_no = shown(order_dir), os.path.basename(os.path.abspath(order_dir))
     settings, notes, steps = voice.load_settings(), [], []
     provider = voice.make_provider(settings, environ=environ)
-    lead = film.tracker_lead(lead_no, db)
-    run = "python3 tools/tracker.py "
+    lead, run = film.tracker_lead(lead_no, db), "python3 tools/tracker.py "
+    # After the payment, or after a known family has its film, a changed film goes out clean and needs no new preview.
+    agreed = lead is not None and lead["preview_at"] and (lead["paid_at"] or lead["delivered_at"])
 
     def step(ok, what, todo):
         steps.append((ok, what, todo))
 
     # 1. the order file
+    if lead is None and lead_no.isdigit():
+        step(False, "In the tracker", "The tracker has no lead %s, so nothing here can say what is sent or paid. If another tracker file "
+             "holds it, add --db FILE\nor set KIT_TRACKER_DB. If the chat was never added: python3 tools/tracker.py add-lead ...\n"
+             "A film from made-up material is nobody's order: give its folder a name, not a number." % lead_no)
     order, problem = None, ""
-    wrong, written = order_form.to_order(order_dir)
+    wrong, told = order_form.to_order(order_dir)
     if wrong:
         problem = "Fill %s/%s in a text editor (on a Mac: open -e %s/%s), save it, and run this again.\n- %s" % (
             where, order_form.NAME, where, order_form.NAME, "\n- ".join(wrong))
@@ -245,11 +255,14 @@ def order_steps(order_dir, db=None, environ=None):
         try:
             order = script_writer.load_order(os.path.join(order_dir, "order.json"))
             if script_writer.dead_person_request(order):
-                problem = "a wish asks for a person who has died to speak or move. Send message 12A and take that wish out."
+                problem = ("a wish asks for a person who has died to speak or move. Send message 12A and take that wish out. "
+                           "If these are two separate wishes, leave an empty line between them in the form.")
+            elif script_writer.dead_person_across_requests(order):
+                notes.append("READ THE WISHES: together they may ask for a person who has died to speak or move (message 12A).")
         except script_writer.OrderError as err:
             problem = str(err)
-    if written:
-        notes.append("order.json was written from the form just now.")
+    if told:
+        notes.append(told)
     step(not problem, "Order file", problem)
     # 2. photos, in the tracker and in the folder
     try:
@@ -276,9 +289,13 @@ def order_steps(order_dir, db=None, environ=None):
     write = "python3 tools/script_writer.py %s/order.json --save" % where
     if not environ.get(script_writer.KEY_ENV):
         write = "read -s %s && export %s      (paste the key, press Enter)\n%s" % (script_writer.KEY_ENV, script_writer.KEY_ENV, write)
-    step(record, "Script", (problem + "\n" if problem else "") + write +
+    stale = bool(record and order and record.get("order_mark")) and record["order_mark"] != script_writer.order_mark(order)
+    if stale:
+        problem = ("The order was changed after the script was written. If the script is still right, keep it and run every check again:\n"
+                   "python3 tools/script_writer.py %s/order.json --reply %s/script.json --save\nIf not, write it again:" % (where, where))
+    step(record and not stale, "Script", (problem + "\n" if problem else "") + write +
          "\nThen a person reads it against the answers, line by line, and asks about every gap.")
-    if record and _age(os.path.join(order_dir, "order.json")) > _age(os.path.join(order_dir, "script.json")) + 1:
+    if record and not record.get("order_mark") and _age(os.path.join(order_dir, "order.json")) > _age(os.path.join(order_dir, "script.json")) + 1:
         notes.append("order.json was changed after the script was written. If a fact changed, write the script again.")
     if record and record.get("gaps"):
         notes.append("The script writer left %d gap(s) to ask about: see %s/script.txt." % (len(record["gaps"]), where))
@@ -294,24 +311,28 @@ def order_steps(order_dir, db=None, environ=None):
              "python3 tools/voice_text.py %s --save\nThen a person reads each pair aloud.%s"
              % (where, "\n(%s)" % problem if problem and os.path.exists(os.path.join(order_dir, voice.VOICE_TEXT_NAME)) else ""))
     # 5. a voice people have passed, the names clip and the narration
-    if lead is not None:
-        step(voice_passed(provider), "A voice that listeners have passed",
+    manifest, problem, kept = {}, "", False
+    try:
+        manifest = voice.load_narration(order_dir)
+        first, said = manifest["lines"][0], manifest.get("complete")
+        kept = bool(agreed and said and not manifest.get("stand_in"))
+        if not said:
+            problem = "only the first lines are made"
+        elif not kept and (not said_by(manifest, provider)
+                           or os.path.basename(first["file"]) != piece_name(provider, first.get("sent_to_voice") or "")):
+            problem = "it was made with another voice, or before the voice was passed"
+    except voice.VoiceError as err:
+        problem = str(err).split(" Run: ")[0]
+    if lead is not None or lead_no.isdigit():
+        step(kept or not provider.stand_in, "A voice that listeners have passed",
              "The voice in tools/voice_settings.json is still a stand-in, and no family hears that one. Finish the voice test:\n"
              "python3 tools/next_step.py\nThe later steps can be tried out before that, for the team only.")
     try:
-        clip = bool(record) and names_clip_is_current(order_dir, record, provider, settings["min_words_per_line"])
+        clip = bool(record) and names_clip_is_current(order_dir, record, provider, settings["min_words_per_line"], kept)
     except voice.VoiceError:
         clip = False                                    # the step before says why
     step(clip, "Names clip", "python3 tools/voice.py names %s\nListen to every name against the voice note. A wrong one: "
          "write the right spelling in %s/say_as.json and run it again." % (where, where))
-    manifest, problem = {}, ""
-    try:
-        manifest = voice.load_narration(order_dir)
-        problem = ("only the first lines are made" if not manifest.get("complete") else
-                   "it was made with another voice, or before the voice was passed" if not said_by(manifest, provider) or
-                   os.path.basename(manifest["lines"][0]["file"]) != piece_name(provider, manifest["lines"][0]["sent_to_voice"]) else "")
-    except voice.VoiceError as err:
-        problem = str(err).split(" Run: ")[0]
     step(not problem, "Narration", "python3 tools/voice.py narration %s --checked-by \"YOUR NAME\"%s"
          % (where, "\n(%s)" % problem if manifest else ""))
     # 6. the preview, from the order as it is now
@@ -324,12 +345,11 @@ def order_steps(order_dir, db=None, environ=None):
         except film.FilmError as err:
             notes.append(str(err))
     out = shown(film.renders_dir_for(order_dir))
-    # After the payment, or after a known family has its film, a changed film goes out clean and needs no new preview.
-    agreed = lead is not None and lead["preview_at"] and (lead["paid_at"] or lead["delivered_at"])
-    if lead is not None and lead["stranger"]:
-        step(agreed or (film.marker_sound_note(look) is None and not film.stand_in_marker(look)),
-             "The spoken word in the preview's sound marker",
-             "The page tells buyers that a soft voice says \"preview\". Now it is a chime or a stand-in voice.\n"
+    chime, trial = lead is not None and lead["stranger"] and film.marker_sound_note(look), film.stand_in_marker(look)
+    if lead is not None and (lead["stranger"] or trial):
+        step(agreed or not (chime or trial), "The spoken word in the preview's sound marker",
+             ("The page tells buyers that a soft voice says \"preview\". Now it is a chime.\n" if chime else
+              "The word in the preview is said by a stand-in voice, and no family hears that one.\n") +
              "python3 tools/voice.py marker\nThen write the file it made into tools/film_settings.json, preview_marker.file.")
     preview = first_made(order_dir, "preview", timeline, look)
     step(agreed or preview, "Preview made",
@@ -342,9 +362,9 @@ def order_steps(order_dir, db=None, environ=None):
         if lead["stranger"]:
             step(lead["paid_at"], "Paid", "When the money is in the account:\n" + run + "paid %s --amount AMOUNT --method METHOD" % lead_no)
     # 7. the clean film
-    final = first_made(order_dir, "final", timeline, look)
+    final = first_made(order_dir, "final", timeline, look, went_out=lead is not None and bool(lead["delivered_at"]))
     step(final, "Clean film made",
-         "python3 tools/film.py final %s%s\nWatch it once to the end." % (where, "" if lead is not None else " --sample"))
+         "python3 tools/film.py final %s%s\nWatch it once to the end." % (where, "" if lead is not None or lead_no.isdigit() else " --sample"))
     if lead is not None:
         step(final and last_sent(lead, db) >= final, "Clean film sent",
              "The film changed after the last one went out. Send the new one as a document, then:\n" + run +
@@ -357,7 +377,7 @@ def order_steps(order_dir, db=None, environ=None):
             notes.append("Delete the photos by %s: python3 tools/delete_media.py order %s" % (lead["delete_photos_by"], lead_no))
     else:
         notes.append("The tracker has no lead %s, so nothing about sending, paying or minutes is shown." % lead_no)
-    if provider.stand_in or manifest.get("stand_in"):
+    if not kept and (provider.stand_in or manifest.get("stand_in")):
         notes.append("STAND-IN VOICE: no listener has passed it yet. A film made with it is for the team only.")
     return lane(*steps), notes
 
@@ -422,29 +442,30 @@ def voice_lane(folder, settings, scripts):
         (outcome, "Three listeners heard the voices",
          "python3 tools/voice_test_run.py session%s\nOne person who does not know the codes runs it with three listeners, one of them "
          "55 or over.\nThen: python3 tools/voice_test_run.py result%s%s" % (extra, extra, why)),
-        (outcome not in ("change", "stop") and voice_passed(voice.make_provider(settings)), "Chosen voice written in the settings",
+        (outcome not in ("change", "stop") and not voice.make_provider(settings).stand_in, "Chosen voice written in the settings",
          {"change": "Every candidate failed in Hindi. Change the voice once and run round 2.",
           "stop": "Every candidate failed for the second time: the founders' rule stops the test."}.get(
               outcome, "python3 tools/voice_test_run.py result --open-key%s\nThen a person fills tools/voice_settings.json." % extra)))
 
 
-def with_stand_in(orders, lead):
-    """True if the render log is still there and says the last clean film had a voice no listener has passed."""
-    log = [row for row in film.read_render_log(film.renders_dir_for(os.path.join(orders, str(lead)))) if row.get("kind") == "final"]
-    return bool(log) and bool(log[-1].get("stand_in_voice"))
+def with_stand_in(orders, lead, db):
+    """True or False: the film that went out had a voice no listener has passed. None: its render log is not there."""
+    log, sent = film.read_render_log(film.renders_dir_for(os.path.join(orders, str(lead["id"])))), last_sent(lead, db)
+    log = [row for row in log if row.get("kind") == "final" and in_india(row.get("made_at")) <= sent]
+    return bool(log[-1].get("stand_in_voice")) if log else None
 
 
 def stage_lanes(folder=None, db=None, config=None, settings=None, scripts=None):
     config = kitconfig.load_config() if config is None else config
     settings = voice.load_settings() if settings is None else settings
-    path, made, begun, trial = db or os.environ.get("KIT_TRACKER_DB") or tracker.DEFAULT_DB, [], [], []
+    path, made, begun, heard = db or os.environ.get("KIT_TRACKER_DB") or tracker.DEFAULT_DB, [], [], {}
     if os.path.isfile(path):
         book = tracker.Tracker(path)
         try:
             own = [row for row in book.leads() if row["source"] == "team" and not row["stranger"]]
-            trial = [row["id"] for row in own if row["free_sample"] and with_stand_in(orders_dir(folder), row["id"])]
+            heard = {row["id"]: with_stand_in(orders_dir(folder), row, path) for row in own if row["free_sample"]}
             made = [(row["id"], sum(book.step_minutes(row["id"]).values())) for row in own
-                    if row["free_sample"] and row["id"] not in trial]
+                    if row["free_sample"] and not heard[row["id"]]]
             begun = [row["id"] for row in own if not row["delivered_at"] and not row["deleted_on"]]
         finally:
             book.close()
@@ -465,7 +486,9 @@ def stage_lanes(folder=None, db=None, config=None, settings=None, scripts=None):
     ]
     notes = ["Sample film of lead %d: %s." % (one, "no minutes are logged" if not minutes else "%d minutes of a person's time%s" % (
         minutes, "" if minutes < tracker.MINUTES_PER_FILM_LIMIT else ", which is not under 2 hours")) for one, minutes in made]
-    notes += ["The film of lead %d was sent with a stand-in voice, so it does not count as one of the three." % one for one in trial]
+    notes += ["The film of lead %d was sent with a stand-in voice, so it does not count as one of the three." % one for one in heard if heard[one]]
+    notes += ["The film of lead %d is not on this computer, so nothing here shows that its voice was a passed one." % one
+              for one in heard if heard[one] is None]
     notes.append("The kit cannot see these, so a person checks them: the day 1 page, each parent's written yes, the refund of the "
                  "Rs 1, the lawyer's hour, the accountant's hour, what the parents said.")
     return lanes, notes
@@ -504,7 +527,8 @@ def main(argv=None, ask=input):
         print("\nnext_step: stopped. Nothing was written.", file=sys.stderr)
         return 2
     except (StepError, script_writer.OrderError, voice.VoiceError, film.FilmError, tracker.TrackerError,
-            voice_test_run.RunError, kitconfig.ConfigError, kitmedia.MediaError, fill_pack.PackError) as err:
+            voice_test_run.RunError, kitconfig.ConfigError, kitmedia.MediaError, fill_pack.PackError,
+            sqlite3.Error, OSError) as err:
         print("next_step: %s" % err, file=sys.stderr)
         return 2
 

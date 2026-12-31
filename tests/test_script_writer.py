@@ -845,9 +845,26 @@ class NoSecrets(unittest.TestCase):
             self.assertNotRegex(text, r"(?i)api[_-]?key\s*[=:]\s*[\"'][A-Za-z0-9-]{12,}")
         self.assertIn('KEY_ENV = "ANTHROPIC_API_KEY"', read("tools", "script_writer.py"))
 
+    def test_a_saved_script_can_be_checked_against_a_changed_order(self):
+        order = sw.load_order(os.path.join(sw.MADE_UP_ORDERS, "anniversary.json"))
+        first = sw.check_script(
+            order, sw.load_reply_file(os.path.join(sw.MADE_UP_REPLIES, "anniversary.json")), 140)
+        first.update(source="ai-service", model="m", calls=1, usage={})
+        with tempfile.TemporaryDirectory(prefix="kit_test_") as folder:
+            sw.save(first, "text", folder)
+            reply = sw.load_reply_file(os.path.join(folder, "script.json"))
+        again = sw.check_script(order, reply, 140)
+        for name in ("script", "status", "facts", "gaps", "names", "order_mark"):
+            self.assertEqual(again[name], first[name], name)
+        changed = json.loads(json.dumps(order))
+        changed["people"][0]["say_as"] = "RAA-mesh"
+        self.assertNotEqual(sw.order_mark(changed), first["order_mark"])
+        self.assertEqual(sw.check_script(changed, reply, 140)["names"][0]["say_as"], "RAA-mesh")
+        self.assertEqual(sw.order_mark(dict(order, order_id="9")), first["order_mark"], "the number alone is no change")
+
     def test_only_the_standard_library_is_imported(self):
         allowed = {
-            "argparse", "datetime", "json", "os", "re", "sys", "time", "unicodedata",
+            "argparse", "datetime", "hashlib", "json", "os", "re", "sys", "time", "unicodedata",
             "urllib.error", "urllib.request",
         }
         imports = set()

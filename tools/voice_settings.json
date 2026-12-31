@@ -1,5 +1,5 @@
 {
-  "_note": "Settings for tools/voice.py. NO VOICE HAS BEEN PASSED BY LISTENERS YET. 'local' is a free Hindi voice that runs on this laptop (set up: tools/local_voice/setup.sh); it stays a stand-in until the voice test in docs/stage0/ is done and a person fills the three 'voice_test_passed_' fields: their name, and the voice and speed the listeners passed. A change of voice or speed makes it a stand-in again. 'mac_say' and 'tone' are for testing only. For an outside service, fill the 'http' block after reading its licence and put its name in voice_service in config.js; address and key come from environment variables only, never from this file. 'reads': 'devanagari' means the voice is given the voice text made by tools/voice_text.py, never the script.",
+  "_note": "Settings for tools/voice.py. NO VOICE HAS BEEN PASSED BY LISTENERS YET. 'local' is a free Hindi voice that runs on this laptop (set up: tools/local_voice/setup.sh); it stays a stand-in until the voice test in docs/stage0/ is done and a person fills the three 'voice_test_passed_' fields: their name, and the voice and speed the listeners passed. A change of voice or speed makes it a stand-in again. The same goes for an outside service, by its own 'voice_test_passed_' fields. 'mac_say' and 'tone' are for testing only. For an outside service, fill the 'http' block after reading its licence and put its name in voice_service in config.js; address and key come from environment variables only, never from this file. 'reads': 'devanagari' means the voice is given the voice text made by tools/voice_text.py, never the script.",
   "provider": "local",
   "min_words_per_line": 3,
   "pause_between_lines_seconds": 0.35,
@@ -32,7 +32,8 @@
       "cost_per_1000_chars_inr": 0
     },
     "http": {
-      "stand_in": false,
+      "voice_test_passed_by": "",
+      "voice_test_passed_voice": "",
       "url_env": "VOICE_API_URL",
       "key_env": "VOICE_API_KEY",
       "key_header": "Authorization",

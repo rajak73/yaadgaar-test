@@ -92,7 +92,8 @@ def http_settings(**options):
     data = voice.load_settings()
     data["provider"] = "http"
     data["providers"]["http"].update({"voice": "stock-voice-1", "stock_voice_confirmed_by": "Test Person",
-                                      "stock_voices_confirmed": ["stock-voice-1"]})
+                                      "stock_voices_confirmed": ["stock-voice-1"],
+                                      "voice_test_passed_by": "Test Person", "voice_test_passed_voice": "stock-voice-1"})
     data["providers"]["http"].update(options)
     return data
 
@@ -210,7 +211,11 @@ class Providers(unittest.TestCase):
         self.assertEqual(shipped["provider"], "local")
         for name in ("local", "mac_say", "tone"):
             self.assertIs(voice.make_provider(shipped, name).stand_in, True)
-        self.assertIs(voice.make_provider(shipped, "http").stand_in, False)
+        self.assertIs(voice.make_provider(shipped, "http").stand_in, True, "no listener has passed an outside voice either")
+        confirmed = http_settings(voice_test_passed_by="", voice_test_passed_voice="")
+        self.assertIs(voice.make_provider(confirmed, "http").stand_in, True, "a stock voice is not yet a passed voice")
+        self.assertIs(voice.make_provider(http_settings(), "http").stand_in, False)
+        self.assertIs(voice.make_provider(http_settings(voice="another"), "http").stand_in, True)
         note = json.loads(read("tools", "voice_settings.json"))["_note"]
         self.assertIn("NO VOICE HAS BEEN PASSED BY LISTENERS YET", note)
         self.assertIn("for testing only", note)

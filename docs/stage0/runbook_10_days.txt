@@ -227,9 +227,9 @@ People
   on day 6. The films then move to days 7 and 8, with no slack left.
 - C, 60 min: put the chosen stock voice in tools/voice_settings.json and write
   C's own name, the voice and its speed in the three "voice_test_passed_"
-  fields (the local voice), or C's own name in "stock_voice_confirmed_by" and
-  the voice in "stock_voices_confirmed" (an outside service, whose name also
-  goes in voice_service in config.js). Run one made-up order end to end. Watch the
+  fields (an outside service has two, without the speed; there also C's own
+  name in "stock_voice_confirmed_by", the voice in "stock_voices_confirmed",
+  and the service's name in voice_service in config.js). Run one made-up order end to end. Watch the
   marked preview and the clean film once each.
 - B, 90 min: pick the instrumental tracks, at least one quiet one. Read each
   licence for four uses: paid films made for clients, playing at a function,

@@ -749,10 +749,12 @@ python3 tools/next_step.py 7
   the form and names each line to put right; when all is well it writes
   `order.json` from it. Later changes go into the form too. If somebody changed
   `order.json` by hand, it is never written over: the tool says so.
-- A step counts as done only if it still fits. After a change to the script, a
-  name, a photo or the voice, the later steps open again, and a film that went
-  out before the change has to go out once more. After the clean film was
-  delivered, that is marked with `tracker.py note 7 --tag film-again`.
+- A step counts as done only if it still fits. After a change to the order, the
+  script, a name, a photo or the voice, the later steps open again, and a film
+  that went out before the change has to go out once more. After the clean film
+  was delivered, that is marked with `tracker.py note 7 --tag film-again`; a
+  `change-round` only says that the family asked. A film that a family has
+  agreed to keeps its voice and its end card when the kit's settings change.
 - No family hears a voice that listeners have not passed, and no buyer gets a
   preview with a chime where the page promises a spoken word: both are steps.
 
@@ -1093,7 +1095,9 @@ python3 tools/script_writer.py orders/7/order.json --reply orders/7/corrected.js
 - `--save` calls the service and writes `script.json` and `script.txt` next to
   the order file. Without `--save` the result is only printed.
 - `--reply FILE` runs every check on a reply file in place of a call, for
-  example after a person has corrected the script by hand.
+  example after a person has corrected the script by hand. `script.json` works
+  as FILE too. That keeps the script and checks it against the order as it is
+  now: do it when a spelling, or a fact the script does not use, was changed.
 - `--max-words N` changes the word limit for one run.
 
 The key. The tool calls the service only when `ANTHROPIC_API_KEY` is set in
@@ -1259,7 +1263,7 @@ file a stand-in makes has `STAND_IN_` at the front of its name:
 | `local` | The first real candidate, and the default. Kokoro-82M, a free Hindi voice model that runs on the laptop and sends nothing anywhere. A STAND-IN until a person fills the three `voice_test_passed_` settings, and again if the voice or its speed is changed. Voices: `hf_alpha`, `hf_beta` (female), `hm_omega`, `hm_psi` (male). |
 | `mac_say` | STAND-IN. The Mac's built-in `say` command with the Hindi voice Lekha. Offline, free. See the installed voices with `say -v "?"`. |
 | `tone` | STAND-IN. A beep as long as the text. For tests, and for shells where `say` cannot make sound. Not a voice at all. |
-| `http` | TEMPLATE for the service the team picks. It has never been run against a real service. Expect to edit it. |
+| `http` | TEMPLATE for the service the team picks. It has never been run against a real service. Expect to edit it. A STAND-IN, like `local`, until listeners have passed its voice and a person writes that down. |
 
 ```
 python3 tools/voice.py providers
@@ -1349,7 +1353,10 @@ When an outside service is chosen instead. One person does this, once:
    a stock voice from the service's own list, list the same id in
    `stock_voices_confirmed` and write your name in `stock_voice_confirmed_by`
    (it confirms the voice is not a copy of any person's voice), set `body` and `reply_is` to match the service's documents,
-   and set `cost_per_1000_chars_inr` from its price page.
+   and set `cost_per_1000_chars_inr` from its price page. When listeners have
+   passed this voice, write who ran the test in `voice_test_passed_by` and the
+   voice in `voice_test_passed_voice`. Until then its files are stand-ins: a
+   stock voice is not yet a voice that a family likes.
 3. Set `provider` to `http`.
 4. Give the address and the key in the shell, never in a file:
 
@@ -1364,8 +1371,8 @@ export VOICE_API_URL="[ADDRESS FROM THE SERVICE'S DOCUMENTS]"
 
 What is sent to an outside voice service: the script lines with the names in
 them, and the voice's id. Never photos, phone numbers or the order number.
-Nothing is sent unless `order.json` records the buyer's HAAN or YES. The
-stand-ins run on the laptop and send nothing anywhere.
+Nothing is sent unless `order.json` records the buyer's HAAN or YES. The other
+three run on the laptop and send nothing anywhere.
 
 Exit codes: `0` done, `2` the order's files or the command are wrong, `5` the
 voice could not be used.
@@ -1932,7 +1939,8 @@ start, length and text), `pause` and `names` for the placing.
 `film.final_allowed(order_id, db_path, sample)` is the paid check; `film.make`
 calls it before it renders a final film.
 
-**`script.json`.** Fields: `order_id`, `occasion`, `language`, `seconds`,
+**`script.json`.** Fields: `order_id`, `order_mark` (which state of the order the
+script was written for), `occasion`, `language`, `seconds`,
 `ai_assisted` (always true), `status` (`ready`, `refused` or `not_ready`),
 `script`, `word_count`, `word_limit`, `names` (a list of `name`, `say_as`,
 `called`, `called_say_as`, `address`, `address_say_as`, `in_script`), `facts`, `gaps`, `not_done`,

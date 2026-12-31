@@ -150,7 +150,8 @@ class ReaderPage(Base):
         run.take_answer(self.answer([("both|0|2", "एक छोटी सी बारात निकली थी, और रास्ते में बरसात आ गई")]), self.scripts)
         self.assertIn("बरसात आ गई।", json.loads(read(self.scripts))["pieces"][0]["script"])
         for new, old, wanted in (("Theek hai", "Accha.", "Theek hai."), ("Theek hai!", "Accha.", "Theek hai!"), ("Sharma", "Gupta", "Sharma"),
-                                 ("Kyun", 'Accha?"', 'Kyun?"')):
+                                 ("Kyun", 'Accha?"', 'Kyun?"'), ("Kailash ji ki,", "Kailash ji ki baat.", "Kailash ji ki,"),
+                                 ("बारात निकली |", "बारात।", "बारात निकली।"), ("एक बात | दो बात||", "बात।", "एक बात। दो बात।")):
             self.assertEqual(run.keep_ending(new, old), wanted)
 
     def test_a_sentence_split_or_joined_by_the_reader_still_fits_the_voice(self):
@@ -158,6 +159,11 @@ class ReaderPage(Base):
         self.assertEqual([row[1] for row in run.fit_lines(both, 3)], ["एक छोटी बारात निकली थी।", "रास्ते में बारिश आ गई थी।"])
         with self.assertRaises(run.RunError):
             run.fit_lines([[both[0][0], "एक छोटी बारात निकली थी, और रास्ते में बारिश आ गई थी।"]], 3)
+
+    def test_the_reader_is_shown_what_was_saved(self):
+        told, _, _ = run.take_answer(self.answer([("both|0|2", "एक छोटी सी बारात निकली थी, और रास्ते में बरसात आ गई|")]), self.scripts)
+        self.assertEqual(told[0][2], "एक छोटी सी बारात निकली थी, और रास्ते में बरसात आ गई।")
+        self.assertIn(told[0][2], json.loads(read(self.scripts))["pieces"][0]["script"])
 
     def test_a_long_answer_is_not_pasted_into_a_terminal(self):
         class Terminal(io.StringIO):
@@ -332,6 +338,34 @@ class TheCount(Base):
             handle.write(text)
         code, _, err = run_main("result", "--pack", folder)
         self.assertEqual((code, "CSV UTF-8" in err), (2, True))
+
+    def test_a_pack_sheet_with_rows_taken_out_is_not_a_whole_test(self):
+        folder, empty = self.make_pack()
+        self.filled(folder, empty, {})
+        two = [row for name in ("L1", "L2") for row in run.read_csv(os.path.join(folder, name + "_scores.csv"))]
+        path = os.path.join(folder, "score_sheet.csv")
+        for rows in (two, [row for row in empty if row["voice_code"] != "T"], [row for row in empty if row["language"] == "hindi"]):
+            self.write_rows(path, rows)
+            code, out, err = run_main("result", path, "--pack", folder, "--open-key")
+            self.assertEqual((code, out, "a row is missing" in err), (2, "", True))
+
+    def test_the_paper_way_all_rows_in_the_packs_own_sheet_with_semicolons(self):
+        folder, empty = self.make_pack()
+        self.filled(folder, empty, {})
+        rows = [row for name in pack.LISTENERS for row in run.read_csv(os.path.join(folder, name + "_scores.csv"))]
+        path = os.path.join(folder, "score_sheet.csv")
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=self.header, delimiter=";")
+            writer.writeheader()
+            writer.writerows(dict(row, listener_code=row["listener_code"].lower(), play_order=row["play_order"].lower()) for row in rows)
+        code, out, err = run_main("result", path, "--pack", folder)
+        self.assertEqual((code, "THE TEST PASSES" in out), (0, True), err)
+
+    def test_a_practice_sheet_next_to_the_real_one_is_left_alone(self):
+        folder, empty = self.make_pack()
+        self.filled(folder, empty, {})
+        shutil.copy(os.path.join(folder, "L1_scores.csv"), os.path.join(folder, "L1_scores_PRACTICE.csv"))
+        self.assertEqual(run_main("result", "--pack", folder)[0], 0)
 
     def test_nothing_filled_yet(self):
         folder, _ = self.make_pack()

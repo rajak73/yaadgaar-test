@@ -14,6 +14,9 @@ import script_writer
 PERSON = "name: Ramesh Gupta\nrelation: Papa\ncalled: Papa\naddress: Shri Ramesh Gupta ji\nsay_as: ra-MESH GUP-taa\ndied: no\n"
 
 
+SPLIT = "Dadi passed away last year.\nCan she say a few words in the film?\n"
+
+
 def filled(language="hinglish", people=PERSON, answers=("Ramesh Gupta aur Sunita Gupta", "Kanpur, 1987"), order="", wishes=""):
     """The blank form with a made-up family typed into it, the way an editor leaves it."""
     text = order_form.blank("7", "anniversary", language, 60, "HAAN")
@@ -21,7 +24,7 @@ def filled(language="hinglish", people=PERSON, answers=("Ramesh Gupta aur Sunita
         text = text.replace("A: \n", "A: %s\n" % answer, 1)
     text = text.replace("name: \n", people + "\nname: \n", 1)
     text = text.replace("one name a line, as above.\n", "one name a line, as above.\n" + order, 1)
-    return text.replace("one wish a line.\n", "one wish a line.\n" + wishes, 1)
+    return text.replace("between two wishes.\n", "between two wishes.\n" + wishes, 1)
 
 
 class TheForm(unittest.TestCase):
@@ -30,13 +33,13 @@ class TheForm(unittest.TestCase):
 
     def test_a_filled_form_is_an_order(self):
         two = PERSON + "\nname: Neha\nrelation: beti\ndied: No\n"
-        raw, wrong = order_form.read(filled(people=two, order="2. Neha\nRamesh Gupta\n", wishes="music dheema ho\nlal rang\n"))
+        raw, wrong = order_form.read(filled(people=two, order="2. Neha\nRamesh Gupta\n", wishes="music dheema ho\n\nlal rang\naur phool\n"))
         self.assertEqual(wrong, [])
         order = script_writer.clean_order(raw)
         self.assertEqual((order["occasion"], order["language"], order["seconds"], raw["consent_reply"]), ("anniversary", "hinglish", 60, "haan"))
         self.assertEqual([(one["name"], one["deceased"]) for one in order["people"]], [("Ramesh Gupta", False), ("Neha", False)])
         self.assertEqual(order["people"][0]["address"], "Shri Ramesh Gupta ji")
-        self.assertEqual((order["name_order"], order["requests"]), (["Neha", "Ramesh Gupta"], ["music dheema ho", "lal rang"]))
+        self.assertEqual((order["name_order"], order["requests"]), (["Neha", "Ramesh Gupta"], ["music dheema ho", "lal rang aur phool"]))
         self.assertEqual(len(order["answers"]), 2, "a question left out is not an answer")
 
     def test_the_questions_are_the_ones_the_family_was_sent(self):
@@ -65,6 +68,11 @@ class TheForm(unittest.TestCase):
                 (filled().replace("A: Ramesh", "Ramesh"), "not after an A:"),
                 (filled(people=PERSON + "Papa ke bhai\n"), "has none of these in front"),
                 (filled(people=PERSON + "relation: chacha\n"), "twice for this person"),
+                (filled(people="name: Ramesh Gupta\nrelation: Papa\ndied: no\n\ncalled: Nani\naddress: Shanti Devi ji\n"), "has no empty line in it"),
+                (filled(answers=()).replace("Q: " + question, "Q: Shaadi 1987 Kanpur mein hui thi"), "not one of the questions"),
+                (filled(answers=()).replace("Q: " + question, "Q: %s: Shaadi 1987" % question[:-1]), "not one of the questions"),
+                (filled(answers=()).replace("Q: " + question, "Q: " + question + " 1987").replace("language: hinglish", "language: hindi"),
+                 "Write it after A:"),
                 (filled(people="relation: chacha\n"), "starts with name:"),
                 (filled(people="name:\nrelation: chacha\n"), "no name"),
                 (filled().replace("== WISHES ==", "== WISH ==", 1), 'no part "WISH"'),
@@ -85,9 +93,17 @@ class TheForm(unittest.TestCase):
         self.assertEqual(len(self.wrong(filled("hindi"))), 3)
 
     def test_the_script_writers_own_checks_apply(self):
-        for text, why in ((filled().replace("seconds: 60", "seconds: 90"), "60 or 120"), (filled().replace("consent: HAAN", "consent: ok"), "HAAN or YES"),
+        for text, why in ((filled().replace("seconds: 60", "seconds: 90"), "60 or 120"), (filled().replace("seconds: 60", "seconds: 6\u00b2"), "60 or 120"), (filled().replace("consent: HAAN", "consent: ok"), "HAAN or YES"),
                           (filled(order="Rohit\n"), "Rohit"), (filled(answers=()), "no answer text")):
             self.assertIn(why, " ".join(self.wrong(text)))
+
+
+    def test_a_wish_pasted_over_two_lines_is_read_as_one(self):
+        order = script_writer.clean_order(order_form.read(filled(wishes=SPLIT))[0])
+        self.assertIn("a few words", script_writer.dead_person_request(order))
+        order = script_writer.clean_order(order_form.read(filled(wishes=SPLIT.replace("\n", "\n\n")))[0])
+        self.assertEqual((script_writer.dead_person_request(order), len(order["requests"])), (None, 2))
+        self.assertIn("a few words", script_writer.dead_person_across_requests(order))
 
 
 class ToOrder(unittest.TestCase):
@@ -106,34 +122,34 @@ class ToOrder(unittest.TestCase):
             return json.load(handle)
 
     def test_order_json_follows_the_form(self):
-        self.assertEqual(order_form.to_order(self.order), ([], False), "an order without a form is left alone")
+        self.assertEqual(order_form.to_order(self.order), ([], ""), "an order without a form is left alone")
         self.save(filled())
-        self.assertEqual(order_form.to_order(self.order), ([], True))
+        self.assertEqual(order_form.to_order(self.order), ([], order_form.WRITTEN))
         self.assertEqual((self.load()["order_id"], script_writer.load_order(os.path.join(self.order, "order.json"))["seconds"]), ("7", 60))
-        self.assertEqual(order_form.to_order(self.order), ([], False), "nothing changed, nothing written")
+        self.assertEqual(order_form.to_order(self.order), ([], ""), "nothing changed, nothing written")
         self.save(filled(wishes="music dheema ho\n"))
-        self.assertEqual(order_form.to_order(self.order), ([], True))
+        self.assertEqual(order_form.to_order(self.order), ([], order_form.WRITTEN))
         self.assertEqual(self.load()["requests"], ["music dheema ho"])
         before = self.load()
         self.save(filled(people="Papa\n"))
-        wrong, written = order_form.to_order(self.order)
-        self.assertEqual((bool(wrong), written, self.load()), (True, False, before))
+        wrong, told = order_form.to_order(self.order)
+        self.assertEqual((bool(wrong), told, self.load()), (True, "", before))
 
     def test_a_change_by_hand_is_never_written_over(self):
         self.save(filled())
         order_form.to_order(self.order)
         by_hand = dict(self.load(), requests=["added by hand"])
         self.save(json.dumps(by_hand), "order.json")
-        self.assertEqual(order_form.to_order(self.order), ([], False))
+        self.assertEqual(order_form.to_order(self.order), ([], order_form.BY_HAND))
         self.save(filled(wishes="music dheema ho\n"))
-        wrong, written = order_form.to_order(self.order)
-        self.assertEqual((written, "changed by hand" in wrong[0], self.load()), (False, True, by_hand))
+        wrong, told = order_form.to_order(self.order)
+        self.assertEqual((told, "changed by hand" in wrong[0], self.load()), ("", True, by_hand))
 
     def test_a_form_in_another_text_code(self):
         self.save(filled(), encoding="utf-16")
         self.assertIn("UTF-8", order_form.to_order(self.order)[0][0])
         self.save(filled(), encoding="utf-8-sig")
-        self.assertEqual(order_form.to_order(self.order), ([], True))
+        self.assertEqual(order_form.to_order(self.order), ([], order_form.WRITTEN))
 
 
 if __name__ == "__main__":

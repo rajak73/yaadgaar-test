@@ -102,6 +102,21 @@ class NewOrder(Base):
         with self.assertRaises(next_step.StepError):
             self.new([], lead=5)
 
+    def test_another_tracker_file_is_noticed_before_a_lead_is_added(self):
+        os.makedirs(os.path.join(self.orders, "1"))
+        with open(os.path.join(self.orders, "1", "form.txt"), "w", encoding="utf-8") as handle:
+            handle.write("somebody's answers")
+        with self.assertRaises(next_step.StepError) as caught:
+            self.new(["1", "hinglish", "60", "yes"], own_parents=True)
+        self.assertIn("right tracker file", str(caught.exception))
+        self.assertEqual((len(self.lanes_leads()), read(self.orders, "1", "form.txt")), (0, "somebody's answers"))
+
+    def test_a_damaged_tracker_file_is_said_in_one_line(self):
+        with open(self.db, "w", encoding="utf-8") as handle:
+            handle.write("not a tracker" * 200)
+        code, _, err = self.main()
+        self.assertEqual((code, err.count("\n"), "Traceback" in err), (2, 1, False))
+
     def test_a_language_that_is_not_ready_points_to_message_11(self):
         self.lead(language="tamil")
         with self.assertRaises(next_step.StepError) as caught:
@@ -125,7 +140,7 @@ class OneOrder(Base):
         return next(((what, todo) for state, what, todo in steps if state == next_step.NEXT), (None, "")), notes
 
     def test_script_then_voice_text_then_names(self):
-        base, order_dir = make_order_folder(self, "anniversary")
+        base, order_dir = make_order_folder(self, "anniversary", lead="made-up")
         self.assertEqual(self.next_of(order_dir)[0][0], "Photos")
         os.makedirs(os.path.join(order_dir, "photos"))
         with open(os.path.join(order_dir, "photos", "1.jpg"), "wb") as handle:
@@ -213,7 +228,7 @@ class OneOrder(Base):
         os.makedirs(out, exist_ok=True)
         timeline, log = film.build_timeline(order_dir, self.look), film.read_render_log(out)
         name, here = film.output_name(timeline, self.look, kind), self.tick().replace(tzinfo=tracker.IST).astimezone()
-        log.append({"kind": kind, "file": name, "timeline_id": timeline["id"], "made_at": here.strftime("%Y-%m-%dT%H:%M"),
+        log.append({"kind": kind, "file": name, "timeline_id": timeline["id"], "content_id": timeline["content_id"], "made_at": here.strftime("%Y-%m-%dT%H:%M"),
                     "stand_in_voice": timeline["stand_in_voice"], "marker": str(self.look["preview_marker"].get("file") or "")})
         with open(os.path.join(out, film.RENDER_LOG_NAME), "w", encoding="utf-8") as handle:
             json.dump(log, handle)
@@ -276,11 +291,64 @@ class OneOrder(Base):
         self.passed.options["seconds_per_character"] = 0.05
         (what, todo), _ = self.next_of(order_dir)
         self.assertEqual((what, "another voice" in todo), ("Narration", True))
-        settings = voice.load_settings()["providers"]["http"]
-        outside = voice.HttpTemplate(dict(settings, voice="v1", stock_voices_confirmed=["v1"]))
-        self.assertFalse(next_step.voice_passed(outside))
-        outside.options["stock_voice_confirmed_by"] = "A B"
-        self.assertTrue(next_step.voice_passed(outside))
+        self.passed.options["seconds_per_character"] = 0.04
+        self.look["preview_marker"]["file"] = "media/STAND_IN_preview_word.wav"
+        (what, todo), _ = self.next_of(order_dir)
+        self.assertEqual((what, "said by a stand-in voice" in todo), ("The spoken word in the preview's sound marker", True))
+
+    def finished(self, order_dir):
+        """The order of a paying buyer, up to the delivered film."""
+        self.look["preview_marker"]["file"] = "media/preview_marker.wav"
+        self.book.photos(1, at=self.tick())
+        self.pretend(order_dir, "preview")
+        self.book.preview(1, at=self.tick())
+        self.book.paid(1, "1499", "upi-qr", at=self.tick())
+        self.pretend(order_dir, "final")
+        self.book.delivered(1, at=self.tick())
+        for name in tracker.MINUTE_STEPS:
+            self.book.add_minutes(1, 5, None, name)
+        self.book.edited(1, False, False)
+        self.assertEqual(self.next_of(order_dir)[0][0], None)
+
+    def test_a_delivered_film_is_not_opened_again_by_the_kits_own_changes(self):
+        order_dir = self.ready_to_render(stranger=True)
+        self.finished(order_dir)
+        self.look["ai_line"]["text"] = "AI-assisted film"
+        self.assertEqual(self.next_of(order_dir)[0][0], None, "a new line on every film from now on")
+        self.passed.options["voice"] = "another"
+        self.passed.stand_in = True
+        (what, _), notes = self.next_of(order_dir)
+        self.assertEqual((what, any("STAND-IN" in note for note in notes)), (None, False), "another voice was chosen for later films")
+
+    def test_a_round_of_changes_is_not_a_film_that_went_out(self):
+        order_dir = self.ready_to_render(stranger=True)
+        self.finished(order_dir)
+        self.another_film(order_dir, "02.png")
+        self.pretend(order_dir, "final")
+        self.book.change_round(1, at=self.tick(), minutes=15)
+        self.assertEqual(self.next_of(order_dir)[0][0], "Clean film sent")
+
+    def test_a_changed_order_opens_the_script_again(self):
+        order_dir = self.ready_to_render(stranger=True)
+        path, script = os.path.join(order_dir, "order.json"), os.path.join(order_dir, "script.json")
+        order = json.loads(read(path))
+        record = dict(json.loads(read(script)), order_mark=script_writer.order_mark(script_writer.clean_order(order)))
+        with open(script, "w", encoding="utf-8") as handle:
+            json.dump(record, handle)
+        self.finished(order_dir)
+        order["people"][0]["deceased"] = True
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(order, handle)
+        (what, todo), _ = self.next_of(order_dir)
+        self.assertEqual((what, "--reply" in todo), ("Script", True))
+
+    def test_without_the_tracker_nobody_is_shown_a_way_around_the_payment(self):
+        order_dir = self.ready_to_render(stranger=True)
+        self.pretend(order_dir, "preview")
+        self.db = os.path.join(self.base, "another.sqlite")
+        steps, _ = next_step.order_steps(order_dir, self.db, {})
+        self.assertEqual([what for state, what, _ in steps if state == next_step.NEXT], ["In the tracker"])
+        self.assertFalse(any("--sample" in str(todo) for _, _, todo in steps))
 
     def test_an_order_nobody_started(self):
         code, _, err = self.main("99")
@@ -316,7 +384,7 @@ class StageZero(Base):
     def test_a_pack_with_old_words_or_a_broken_sheet_does_not_stop_the_view(self):
         folder = os.path.join(self.orders, "voice_test_round_1")
         os.makedirs(folder)
-        for name, text in (("score_sheet.csv", "listener_code\n"), ("play_sheet.txt", "other words"), ("L1_scores.csv", "x\n")):
+        for name, text in (("score_sheet.csv", "a;b\n"), ("play_sheet.txt", "other words"), ("L1_scores.csv", "x\n")):
             with open(os.path.join(folder, name), "w", encoding="utf-16" if name == "L1_scores.csv" else "utf-8") as handle:
                 handle.write(text)
         code, out, _ = self.main()
@@ -332,16 +400,21 @@ class StageZero(Base):
             if lead < 4:
                 book.delivered(lead, free_sample=True)
         book.photos(4)
-        out = film.renders_dir_for(os.path.join(self.orders, "2"))
-        os.makedirs(out)
-        with open(os.path.join(out, film.RENDER_LOG_NAME), "w", encoding="utf-8") as handle:
-            json.dump([{"kind": "final", "stand_in_voice": True}], handle)
+        out_dir = film.renders_dir_for(os.path.join(self.orders, "2"))
+        os.makedirs(out_dir)
+        with open(os.path.join(out_dir, film.RENDER_LOG_NAME), "w", encoding="utf-8") as handle:
+            json.dump([{"kind": "final", "stand_in_voice": True, "made_at": "2020-01-01T10:00"}], handle)
         code, out, _ = self.main()
         self.assertIn("1 of 3 delivered", out)
         self.assertIn("lead 2 was sent with a stand-in voice", out)
         self.assertIn("next_step.py 4      (already begun)", out)
         book.photos_deleted(4)
         self.assertNotIn("already begun", self.main()[1])
+        with open(os.path.join(out_dir, film.RENDER_LOG_NAME), "w", encoding="utf-8") as handle:
+            json.dump([{"kind": "final", "stand_in_voice": True, "made_at": "2020-01-01T10:00"},
+                       {"kind": "final", "stand_in_voice": False, "made_at": "2099-01-01T10:00"}], handle)
+        self.assertIn("lead 2 was sent with a stand-in voice", self.main()[1], "the better film was made and not sent")
+        self.assertIn("The film of lead 3 is not on this computer", self.main()[1])
 
     def test_three_delivered_sample_films_and_their_minutes(self):
         book = tracker.Tracker(self.db)
