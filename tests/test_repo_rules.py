@@ -340,9 +340,18 @@ class ReadmeForTheTeam(unittest.TestCase):
 
     def test_the_dates_and_the_day_9_check_are_the_trackers(self):
         section = " ".join(readme_section(5).split())
-        day0 = "%d %s" % (tracker.TEST_DAY0.day, tracker.TEST_DAY0.strftime("%B %Y"))
-        end = "%d %s" % (tracker.TEST_END.day, tracker.TEST_END.strftime("%B %Y"))
-        self.assertIn("Day 0 is %s. Day 14 is %s." % (day0, end), section)
+        # No stage has a built-in day 0: the README says so, and the tracker agrees.
+        self.assertIn("No stage has a day 0 until a person sets it.", section)
+        self.assertIn('the tracker\'s report says "The India stage has not started" and prints no STOP for it',
+                      section)
+        self.assertIn("python3 tools/tracker.py stage-start india 2027-01-05", readme_section(5))
+        with tempfile.TemporaryDirectory() as folder:
+            fresh = tracker.Tracker(os.path.join(folder, "t.sqlite"))
+            try:
+                self.assertIn("The India stage has not started", fresh.report_text())
+                self.assertNotIn("RESULT: STOP", fresh.report_text())
+            finally:
+                fresh.close()
         self.assertIn("after Rs {:,} of ads: if fewer than {} strangers have sent photos".format(
             tracker.DAY9_AD_SPEND_INR, tracker.DAY9_MIN_STRANGERS_WITH_PHOTOS), section)
 

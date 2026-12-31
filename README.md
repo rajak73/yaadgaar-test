@@ -169,9 +169,11 @@ The points a program cannot check stay with people:
 
 The founders' decision of 31 December 2026 replaced the first two-week plan
 with a test in three stages and a hard cap of Rs 65,000. Where the two differ,
-the decision wins. The tracker starts with the first plan's dates for the India
-stage: Day 0 is 31 December 2026. Day 14 is 14 January 2027. Set the real day 0
-of each stage on the day its ads begin; day 14 follows from it:
+the decision wins. No stage has a day 0 until a person sets it. Stage 0 comes
+first and has no ads, so until day 0 is set the tracker's report says "The
+India stage has not started" and prints no STOP for it. Set day 0 of each
+stage on the day its ads begin; day 14 follows from it. Only this command
+sets it:
 
 ```
 python3 tools/tracker.py stage-start india 2027-01-05
@@ -676,8 +678,9 @@ Things to know:
 - `add-lead --market abroad` for a buyer who pays by card in dollars. `paid
   --amount` is then the rupees that reached the account. India is the default.
 - `stage-start india DATE` and `stage-start abroad DATE` set day 0 of a stage.
-  Day 14 follows. Until India's is set, the first plan's dates are used and
-  the report says so.
+  Day 14 follows. Nothing else sets it: not a lead, not a payment, not an ad
+  day. Until India's is set, the report says the India stage has not started,
+  and its day-14 rule prints NOT STARTED, never STOP.
 - A language other than Hindi or Hinglish is only counted ("asked for but not
   ready"). Send message 11 and take no order in it.
 - `refund-asked --reason late` when the team missed the written time. The buyer
@@ -1422,10 +1425,10 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   buyer who buys. The kit keeps 30 days from the day the clean film is sent
   (`paid_delete_days`) until the lawyer sets it. The decision also does not
   say when the 7 days start; the kit counts from the day the photos arrive.
-- **The tracker's India dates are the first plan's** (day 0 is 31 December
-  2026) until a person runs `stage-start india DATE`. The decision puts stage
-  0 before the India ads, so set the real date, or the India day-14 line is
-  judged too early.
+- **A stage starts only when a person says so.** Run `stage-start india DATE`
+  on the day the India ads begin. If nobody does, the India day-14 rule is
+  never judged; the report says "The India stage has not started" every day
+  until then.
 - **Stop rule 2 has no smallest number of buyers.** One buyer asking for money
   back, out of one or two, prints HIT. The decision writes no minimum, so the
   tracker does not add one.

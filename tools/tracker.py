@@ -55,8 +55,10 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 # ---------------------------------------------------------------------------
 MARKETS = ("india", "abroad")             # stage 1 is India by UPI, stage 2 is abroad in dollars
 STAGE_DAYS = 14                           # each stage is judged at the end of its day 14
-TEST_DAY0 = dt.date(2026, 12, 31)         # India's day 0 until 'stage-start india DATE' sets the real one
-TEST_END = TEST_DAY0 + dt.timedelta(days=STAGE_DAYS)
+# No stage has a day 0 of its own. A person sets it with 'stage-start india DATE'
+# or 'stage-start abroad DATE' on the day that stage's ads begin. Until then the
+# stage has not started and its day-14 rule is not judged: stage 0 (no ads, the
+# team's own parents) comes first and must never be counted as the India stage.
 
 # India at day 14: 10 or more paid strangers, pass; 3 or fewer, stop;
 # 4 to 9, no second India round, go to stage 2 only.
@@ -771,14 +773,11 @@ class Tracker:
             market.capitalize(), long_date(day), STAGE_DAYS, long_date(day + dt.timedelta(days=STAGE_DAYS)))
 
     def stage_days(self):
-        """{market: (day 0, day 14, set by hand)}. India has a default day 0; abroad has none until set."""
+        """{market: (day 0, day 14, set by hand)}. A stage has no day 0 until 'stage-start' sets it."""
         rows = dict(self.db.execute("SELECT name, day0 FROM stages").fetchall())
         out = {}
         for market in MARKETS:
-            if market in rows:
-                day0 = parse_date(rows[market])
-            else:
-                day0 = TEST_DAY0 if market == "india" else None
+            day0 = parse_date(rows[market]) if market in rows else None
             end = day0 + dt.timedelta(days=STAGE_DAYS) if day0 else None
             out[market] = (day0, end, market in rows)
         return out
@@ -1149,7 +1148,9 @@ class Tracker:
             now = count_of(orders, "paid stranger")
             stop = False
             if info["day0"] is None:
-                state, note = "NOT STARTED", "No start date is set (stage-start %s DATE)." % market
+                state = "NOT STARTED"
+                note = "The %s stage has not started. No start date is set (stage-start %s DATE)." % (
+                    "India" if market == "india" else market, market)
             elif orders >= reach:
                 state = reached
                 note = "An India pass is not a pass abroad." if market == "india" else ""
@@ -1164,10 +1165,6 @@ class Tracker:
                 state, note, stop = "STOP", "", True
             else:
                 state, note = between
-            if market == "india" and not info["set_by_hand"] and state != "PASS":
-                note = (note + " " if note else "") + (
-                    "These are the first plan's dates. If the India ads began later, set the real day 0: "
-                    "stage-start india DATE.")
             if info["end"] and n["as_of"].date() == info["end"] and orders < reach:
                 note = (note + " " if note else "") + ("Money received later today still counts. Print the "
                                                       "report again after midnight if a payment is pending.")
@@ -1189,8 +1186,8 @@ class Tracker:
         for market in MARKETS:
             info = n["stage"][market]
             if info["day0"] is None:
-                stage_lines.append("%s stage: no start date set yet (stage-start %s DATE)."
-                                   % (market.capitalize(), market))
+                stage_lines.append("The %s stage has not started: no start date is set yet. Only this command "
+                                   "sets it: stage-start %s DATE." % ("India" if market == "india" else market, market))
                 continue
             day = info["day_number"]
             if day < 0:
@@ -1199,11 +1196,8 @@ class Tracker:
                 where = "This is day %d. The stage is judged at the end of day %d." % (day, STAGE_DAYS)
             else:
                 where = "This is day %d of %d." % (day, STAGE_DAYS)
-            stage_lines.append("%s stage: day 0 is %s, day %d is %s%s. %s" % (
-                market.capitalize(), long_date(info["day0"]), STAGE_DAYS, long_date(info["end"]),
-                "" if info["set_by_hand"] else " (the first plan's dates; set the real start with "
-                                               "stage-start %s DATE)" % market,
-                where))
+            stage_lines.append("%s stage: day 0 is %s, day %d is %s. %s" % (
+                market.capitalize(), long_date(info["day0"]), STAGE_DAYS, long_date(info["end"]), where))
         reason_bits = ", ".join("%s %d" % (r, n["refunds_asked_by_reason"][r]) for r in REFUND_REASONS)
         languages = ", ".join("%s %d" % (name, count) for name, count in sorted(n["languages_not_ready"].items()))
         tags = ", ".join("%s %d" % (name, count) for name, count in sorted(n["note_tags"].items()))

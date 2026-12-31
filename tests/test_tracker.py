@@ -25,12 +25,18 @@ DAY14_EVENING = at(14, 21)
 
 
 class TrackerCase(unittest.TestCase):
+    INDIA_DAY0 = "2026-12-31"
+
     def setUp(self):
         self.folder = tempfile.mkdtemp(prefix="kit_tracker_test_")
         self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
         self.path = os.path.join(self.folder, "t.sqlite")
         self.t = tracker.Tracker(self.path)
         self.addCleanup(self.t.close)
+        # A stage has no day 0 of its own. These tests count an India stage whose
+        # ads began on 31 December 2026, so its day 14 is 14 January 2027.
+        if self.INDIA_DAY0:
+            self.t.stage_start("india", self.INDIA_DAY0)
 
     def lead(self, day=5, stranger=True, source="ad-meta1", language="hindi",
              function_date="2027-01-25", seconds=60, occasion="anniversary", market="india"):
@@ -87,8 +93,9 @@ class FoundersNumbers(unittest.TestCase):
         self.assertEqual(tracker.STOP_PAYOUT_HELD_DAYS, 14)
         self.assertEqual(tracker.STOP_MISSED_DATES, 2)
         self.assertEqual(tracker.STAGE_DAYS, 14)
-        self.assertEqual(tracker.TEST_DAY0, dt.date(2026, 12, 31))
-        self.assertEqual(tracker.TEST_END, dt.date(2027, 1, 14))
+        # No stage has a built-in day 0: only stage-start sets one.
+        self.assertFalse(hasattr(tracker, "TEST_DAY0"))
+        self.assertFalse(hasattr(tracker, "TEST_END"))
         self.assertEqual(tracker.MARKETS, ("india", "abroad"))
         self.assertEqual(tracker.MINUTE_STEPS, ("intake", "script-check", "name-check", "preview-watch", "changes"))
         self.assertEqual(tracker.MINUTES_PER_FILM_LIMIT, 120)
@@ -113,7 +120,8 @@ class Report(TrackerCase):
         self.assertIn("RESULT: NO STOP RULE IS HIT", text)
         self.assertEqual(text.count("NOT HIT"), 4)
         self.assertIn("Now: 0 paid strangers. NOT JUDGED YET. This is day 6 of 14.", text)
-        self.assertIn("Now: 0 paid strangers. NOT STARTED. No start date is set (stage-start abroad DATE).", text)
+        self.assertIn("Now: 0 paid strangers. NOT STARTED. The abroad stage has not started. No start date is set "
+                      "(stage-start abroad DATE).", text)
         self.assertIn("Nothing is estimated.", text)
         self.assertNotIn("VERDICT", text)
 
@@ -436,16 +444,12 @@ class DayFourteen(TrackerCase):
         self.assertEqual(self.t.day_14(n)["india"]["state"], "NO SECOND INDIA ROUND")
         self.assertEqual(n["buyers"], 10)                      # still a buyer for the money-back rule
 
-    def test_the_india_dates_are_the_first_plans_until_a_person_sets_them(self):
-        stage = self.day_14()
-        self.assertIn("These are the first plan's dates.", stage["note"])
-        self.assertIn("stage-start india DATE", stage["note"])
+    def test_stage_start_moves_the_india_dates(self):
         said = self.t.stage_start("india", "2027-01-10")
         self.assertIn("India stage: day 0 is 10 January 2027, day 14 is 24 January 2027.", said)
         stage = self.day_14()
         self.assertEqual(stage["state"], "NOT JUDGED YET")
         self.assertIn("This is day 4 of 14.", stage["note"])
-        self.assertNotIn("first plan's dates", stage["note"])
         for number in range(4):
             self.buyer(day=16 + number)                        # paid 16 to 19 January: inside the new dates
         n = self.t.numbers(at(24, 21))
@@ -457,7 +461,7 @@ class DayFourteen(TrackerCase):
     def test_abroad_is_not_started_until_its_date_is_set(self):
         stage = self.day_14("abroad")
         self.assertEqual((stage["state"], stage["stop"]), ("NOT STARTED", False))
-        self.assertIn("Abroad stage: no start date set yet", self.t.report_text(at(6)))
+        self.assertIn("The abroad stage has not started: no start date is set yet.", self.t.report_text(at(6)))
         with self.assertRaisesRegex(tracker.TrackerError, "stage is india or abroad"):
             self.t.stage_start("europe", "2027-01-10")
         with self.assertRaisesRegex(tracker.TrackerError, "date must look like"):
@@ -515,6 +519,67 @@ class DayFourteen(TrackerCase):
         text = self.t.report_text(at(8))
         self.assertIn("Ad spend ............................. Rs 1,000 of the fixed Rs 10,000", text)
         self.assertIn("Ad spend, abroad ..................... Rs 20,500 of the fixed Rs 20,000", text)
+
+
+class IndiaStageNotStarted(TrackerCase):
+    """Stage 0 comes first: no ads, the team's own parents. Until a person runs
+    'stage-start india DATE' the India stage has no day 0, is not judged and
+    never prints STOP, however late the calendar says it is."""
+
+    INDIA_DAY0 = None
+
+    def test_a_new_tracker_has_no_india_day_0(self):
+        day0, end, by_hand = self.t.stage_days()["india"]
+        self.assertEqual((day0, end, by_hand), (None, None, False))
+
+    def test_the_report_says_the_india_stage_has_not_started(self):
+        text = self.t.report_text(at(6))
+        self.assertIn("The India stage has not started: no start date is set yet. Only this command sets it: "
+                      "stage-start india DATE.", text)
+        self.assertIn("Now: 0 paid strangers. NOT STARTED. The India stage has not started.", text)
+        self.assertNotIn("day 0 is", text)
+        self.assertNotIn("This is day", text)
+        self.assertIn("RESULT: NO STOP RULE IS HIT", text)
+
+    def test_no_stop_is_printed_for_india_however_much_time_has_passed(self):
+        # Zero paid strangers. With a day 0 this would be STOP at the end of day 14.
+        for as_of in (at(14, 21), at(31, 21), dt.datetime(2027, 6, 30, 21, 0)):
+            stage = self.day_14(as_of=as_of)
+            self.assertEqual((stage["state"], stage["stop"]), ("NOT STARTED", False), as_of)
+            text = self.t.report_text(as_of)
+            self.assertNotIn("RESULT: STOP", text)
+            self.assertNotIn("India at day 14)", text)
+            self.assertIn("RESULT: NO STOP RULE IS HIT", text)
+
+    def test_stage_0_films_of_known_families_do_not_start_or_stop_the_india_stage(self):
+        for day in (2, 3, 4):
+            lead_id = self.lead(day, stranger=False)
+            self.t.photos(lead_id, at(day, 10))
+            self.t.preview(lead_id, at(day, 11))
+            self.t.delivered(lead_id, at(day, 15), free_sample=True, minutes=90)
+        stage = self.day_14(as_of=at(28, 21))
+        self.assertEqual((stage["state"], stage["stop"]), ("NOT STARTED", False))
+        self.assertEqual(self.t.stage_days()["india"][0], None)
+
+    def test_only_stage_start_sets_day_0_and_then_the_rule_is_judged(self):
+        # Leads, photos, payments and ad days do not set it.
+        self.buyer(day=5)
+        self.t.ad_day("2027-01-05", "1000", 50)
+        self.assertIsNone(self.t.stage_days()["india"][0])
+        said = self.t.stage_start("india", "2027-01-05")
+        self.assertIn("India stage: day 0 is 5 January 2027, day 14 is 19 January 2027.", said)
+        self.assertEqual(self.day_14(as_of=at(10, 21))["state"], "NOT JUDGED YET")
+        stage = self.day_14(as_of=at(19, 21))
+        self.assertEqual((stage["state"], stage["stop"]), ("STOP", True))        # 1 paid stranger, 3 or fewer
+        self.assertIn("RESULT: STOP (India at day 14)", self.t.report_text(at(19, 21)))
+
+    def test_the_command_line_report_says_so_too(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = tracker.main(["--db", self.path, "report", "--as-of", "2027-03-01 12:00"])
+        self.assertEqual(code, 0, err.getvalue())
+        self.assertIn("The India stage has not started", out.getvalue())
+        self.assertNotIn("RESULT: STOP", out.getvalue())
 
 
 class HumanMinutes(TrackerCase):
