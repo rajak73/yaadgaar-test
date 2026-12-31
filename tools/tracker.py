@@ -18,6 +18,7 @@ Commands (python3 tools/tracker.py COMMAND --help shows the options):
     paid           money seen in the account (not promised)
     delivered      film sent to the buyer
     change-round   the buyer asked for a round of changes
+    change-request one change the buyer asked for: a name, a fact, a photo or the track
     refund-asked   the buyer asked for money back, or we were late
     refund-paid    the refund was paid
     ad-day         set ad spend and ad clicks for one day
@@ -71,6 +72,20 @@ OFFER_PRICES_INR = {60: 999, 120: 1499}   # the offer's India prices
 FREE_ROUNDS = {60: 1, 120: 2}             # free rounds of changes per film length
 OCCASIONS = ("anniversary", "birthday", "retirement", "wedding", "other")
 REFUND_REASONS = ("late", "not-happy", "other")
+
+# The founders' decision: changes are limited to four fixed types. Anything else a
+# buyer asks for is recorded as "outside the fixed types" and no tool acts on it.
+CHANGE_TYPES = ("name", "fact", "photo", "track")
+OUTSIDE_FIXED_TYPES = "outside-fixed-types"
+CHANGE_STEPS = {
+    "name": "Correct how the name is said in the order's say_as.json (or its spelling in the order file "
+            "and the script). Make the names clip and the narration again, then the film.",
+    "fact": "Correct the fact in the order file and the script, and check the script again with the "
+            "script writer (--reply). Make the narration again, then the film.",
+    "photo": "Swap the picture in the order's photos folder, or change the list in film.json. "
+             "Make the film again.",
+    "track": 'Change "music" in film.json to another licensed track. Make the film again.',
+}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS leads (
@@ -461,6 +476,36 @@ class Tracker:
             line += "\nThe free rounds for this film (%d) are used. See message 09B." % free
         return line
 
+    def change_request(self, lead_id, kind, text=None, at=None, minutes=None):
+        """Record one change a buyer asked for. Only the four fixed types are acted on."""
+        at = at or now_ist()
+        lead = self.lead(lead_id)
+        if not lead["preview_at"]:
+            raise TrackerError("lead %d has seen no preview yet, so there is nothing to change. "
+                               "Mark 'preview' first." % lead_id)
+        self._not_before(at, lead["preview_at"], "the preview was sent")
+        asked = re.sub(r"\s+", " ", str(kind or "").strip().lower())
+        if not asked:
+            raise TrackerError("say what kind of change it is: --type %s (anything else is recorded as "
+                               "outside the fixed types)" % ", ".join(CHANGE_TYPES))
+        guard_no_contact_details(asked)
+        guard_no_contact_details(text)
+        text = (text or "").strip() or None
+        if asked in CHANGE_TYPES:
+            self._add_work(lead_id, minutes)
+            self._log(lead_id, at, "change-request", tag=asked, text=text)
+            self.db.commit()
+            return "Lead %d: change request logged: %s.\n%s\nShow the buyer the new preview, or send the " \
+                   "new film, and watch it first." % (lead_id, asked, CHANGE_STEPS[asked])
+        said = "asked for: %s" % asked[:60]
+        self._add_work(lead_id, minutes)
+        self._log(lead_id, at, "change-request", tag=OUTSIDE_FIXED_TYPES, text="%s%s" % (said, ("; " + text) if text else ""))
+        self.db.commit()
+        return ("Lead %d: recorded as OUTSIDE THE FIXED TYPES (%s).\n"
+                "No tool acts on it. Changes are limited to: a name, a fact, a photo, the music track.\n"
+                "Tell the buyer so in the chat. It is counted in the report."
+                % (lead_id, said))
+
     def refund_asked(self, lead_id, reason, at=None):
         at = at or now_ist()
         lead = self.lead(lead_id)
@@ -686,6 +731,14 @@ class Tracker:
         for event in self.events():
             if event["step"] == "note" and event["at"] <= now:
                 tags[event["tag"]] = tags.get(event["tag"], 0) + 1
+        changes = {kind: 0 for kind in CHANGE_TYPES}
+        changes_outside = 0
+        for event in self.events():
+            if event["step"] == "change-request" and event["at"] <= now:
+                if event["tag"] in changes:
+                    changes[event["tag"]] += 1
+                else:
+                    changes_outside += 1
         delete_due = [
             l["id"] for l in leads
             if l["delete_photos_by"] and not l["deleted_on"] and l["delete_photos_by"] <= today
@@ -736,6 +789,8 @@ class Tracker:
             "note_tags": tags,
             "buyers_with_changes": len([l for l in delivered_buyers if l["change_rounds"] > 0]),
             "delivered_buyers": len(delivered_buyers),
+            "change_requests": changes,
+            "change_requests_outside": changes_outside,
             "delete_due": delete_due,
             "holding_photos": len(holding),
         }
@@ -893,6 +948,10 @@ class Tracker:
             row("Took a preview and did not pay", "%d (%d minutes of work on them)" % (
                 n["vanished_after_preview"], n["minutes_on_vanished"])),
             row("Buyers who asked for changes", share(n["buyers_with_changes"], n["delivered_buyers"])),
+            row("Change requests, fixed types", "%d (%s)" % (
+                sum(n["change_requests"].values()),
+                ", ".join("%s %d" % (kind, n["change_requests"][kind]) for kind in CHANGE_TYPES))),
+            row("Change requests outside the types", "%d (recorded, not acted on)" % n["change_requests_outside"]),
             row("Orders from a delivered film's link", n["orders_from_referral"]),
             row("Orders that came without an ad", share(n["orders_without_ad"], n["orders"])),
             row("Tagged notes", tags or "none so far"),
@@ -976,6 +1035,11 @@ def build_parser():
     deliver.add_argument("--free-sample", action="store_true",
                          help="a free sample film for a family the team knows (no payment)")
     step("change-round", "the buyer asked for a round of changes")
+    change = step("change-request", "one change the buyer asked for; only four fixed types are acted on", work=False)
+    change.add_argument("--type", required=True, dest="kind",
+                        help="%s. Anything else is recorded as outside the fixed types." % ", ".join(CHANGE_TYPES))
+    change.add_argument("--text", default=None, help="what to change, without names or numbers")
+    change.add_argument("--minutes", type=int, default=None, help="minutes of hands-on work to add")
     asked = step("refund-asked", "the buyer asked for money back, or we were late", work=False)
     asked.add_argument("--reason", required=True, choices=REFUND_REASONS)
     refund = step("refund-paid", "the refund was paid", work=False)
@@ -1023,6 +1087,8 @@ def run(args, tracker):
         return tracker.delivered(args.lead, at, args.free_sample, args.minutes, args.tool_cost)
     if command == "change-round":
         return tracker.change_round(args.lead, at, args.minutes, args.tool_cost)
+    if command == "change-request":
+        return tracker.change_request(args.lead, args.kind, args.text, at, args.minutes)
     if command == "refund-asked":
         return tracker.refund_asked(args.lead, args.reason, at)
     if command == "refund-paid":

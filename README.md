@@ -393,6 +393,8 @@ python3 tools/tracker.py preview 1 --at "2027-01-06 09:40" --minutes 25 --tool-c
 python3 tools/tracker.py paid 1 --at "2027-01-06 13:05" --amount 999 --method upi-qr --promised "2027-01-07 13:00"
 python3 tools/tracker.py delivered 1 --at "2027-01-07 11:20" --minutes 30 --tool-cost 20
 python3 tools/tracker.py change-round 1 --at "2027-01-07 18:00" --minutes 15
+python3 tools/tracker.py change-request 1 --type name --text "the grandfather's name is said wrongly" --at "2027-01-07 18:05"
+python3 tools/tracker.py change-request 1 --type "a different ending" --at "2027-01-07 18:10"
 python3 tools/tracker.py note 1 --tag song --text "asked for a film song, took the no-music version"
 python3 tools/tracker.py ad-day 2027-01-05 --spend 1000 --clicks 70
 python3 tools/tracker.py add-lead --source organic --stranger yes --occasion birthday --language bengali --at "2027-01-06 10:00"
@@ -422,6 +424,12 @@ Things to know:
   `late-relative`, `celebrity`, `led-wall`, `human-narrator`. Write the buyer's
   words without names or numbers. The tool refuses text that looks like a
   phone number.
+- `change-request` logs one change the buyer asked for. There are four fixed
+  types: `name`, `fact`, `photo`, `track`. For each, the tracker prints the
+  step the tools take. Anything else given as `--type` (the second example
+  above) is recorded as "outside the fixed types": no tool acts on it, the
+  tracker prints no step, and the report counts it. A change can be logged
+  from the moment the buyer has seen the preview.
 - `delivered --free-sample` is only for a family the team knows.
 - `python3 tools/tracker.py COMMAND --help` shows every option.
 
@@ -898,7 +906,11 @@ tests on every push and pull request. Run both before every commit.
 7. Make the clean film from the same timeline:
    `python3 tools/film.py final orders/<lead>`. Watch it to the end. Send it
    with message 08A (or 08B and 08C): `delivered`. Log `minutes` and `cost`.
-8. Changes asked: message 09A or 09B, and `change-round`.
+8. Changes asked: message 09A or 09B, `change-round`, and one
+   `change-request` for each change with its type (`name`, `fact`, `photo` or
+   `track`). Follow the step the tracker prints, then make the preview or the
+   film again. A request of any other kind is logged the same way and is
+   recorded as outside the fixed types; nothing is changed for it.
 9. Money back asked, or the film was late: message 10A or 10B, `refund-asked`,
    pay it the same day, `refund-paid`.
 10. No payment within 7 days of the photos: `python3 tools/delete_media.py

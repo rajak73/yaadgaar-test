@@ -363,7 +363,7 @@ class ReadmeCommandsRun(unittest.TestCase):
 
     def test_the_tracker_walkthrough_runs_in_order(self):
         commands = readme_commands("tracker.py")
-        self.assertGreaterEqual(len(commands), 18)
+        self.assertGreaterEqual(len(commands), 20)
         database = os.path.join(self.folder, "t.sqlite")
         used = set()
         for argv in commands:
@@ -373,7 +373,7 @@ class ReadmeCommandsRun(unittest.TestCase):
                 code = tracker.main(["--db", database] + argv)
             with self.subTest(" ".join(argv)):
                 self.assertEqual(code, 0, err.getvalue())
-        every = {"add-lead", "photos", "preview", "paid", "delivered", "change-round", "refund-asked",
+        every = {"add-lead", "photos", "preview", "paid", "delivered", "change-round", "change-request", "refund-asked",
                  "refund-paid", "ad-day", "minutes", "cost", "photos-deleted", "note", "list", "show", "report"}
         self.assertEqual(used, every)
 

@@ -469,6 +469,87 @@ class Steps(TrackerCase):
         self.assertEqual(tracker.source_kind("unknown"), "other")
 
 
+class ChangeRequests(TrackerCase):
+    """The founders' decision: a change is a name, a fact, a photo or the track. Nothing else."""
+
+    def previewed(self):
+        lead_id = self.lead(day=5)
+        self.t.photos(lead_id, at(5, 10))
+        self.t.preview(lead_id, at(5, 11))
+        return lead_id
+
+    def test_there_are_exactly_four_fixed_types(self):
+        self.assertEqual(tracker.CHANGE_TYPES, ("name", "fact", "photo", "track"))
+        self.assertEqual(set(tracker.CHANGE_STEPS), set(tracker.CHANGE_TYPES))
+
+    def test_each_fixed_type_is_logged_with_the_step_the_tools_take(self):
+        lead_id = self.previewed()
+        for kind, word in (("name", "say_as.json"), ("fact", "script writer"), ("photo", "photos folder"),
+                           ("track", "film.json")):
+            said = self.t.change_request(lead_id, kind, "made-up change", at(5, 12))
+            with self.subTest(kind):
+                self.assertIn("change request logged: %s." % kind, said)
+                self.assertIn(word, said)
+                self.assertNotIn("OUTSIDE", said)
+        n = self.t.numbers(at(6))
+        self.assertEqual(n["change_requests"], {"name": 1, "fact": 1, "photo": 1, "track": 1})
+        self.assertEqual(n["change_requests_outside"], 0)
+        tags = [event["tag"] for event in self.t.events(lead_id) if event["step"] == "change-request"]
+        self.assertEqual(tags, ["name", "fact", "photo", "track"])
+
+    def test_capital_letters_and_spaces_do_not_matter(self):
+        lead_id = self.previewed()
+        self.assertIn("logged: photo.", self.t.change_request(lead_id, "  Photo ", None, at(5, 12)))
+
+    def test_anything_else_is_recorded_as_outside_the_fixed_types_and_not_acted_on(self):
+        lead_id = self.previewed()
+        for asked in ("faster music", "new script", "longer film", "moving photo", "names", "song"):
+            said = self.t.change_request(lead_id, asked, None, at(5, 12))
+            with self.subTest(asked):
+                self.assertIn("OUTSIDE THE FIXED TYPES", said)
+                self.assertIn("No tool acts on it.", said)
+                self.assertIn("a name, a fact, a photo, the music track", said)
+                for step in tracker.CHANGE_STEPS.values():
+                    self.assertNotIn(step, said)
+        events = [event for event in self.t.events(lead_id) if event["step"] == "change-request"]
+        self.assertEqual({event["tag"] for event in events}, {tracker.OUTSIDE_FIXED_TYPES})
+        self.assertEqual(events[0]["text"], "asked for: faster music")
+        n = self.t.numbers(at(6))
+        self.assertEqual(sum(n["change_requests"].values()), 0)
+        self.assertEqual(n["change_requests_outside"], 6)
+
+    def test_the_report_counts_both_kinds(self):
+        lead_id = self.previewed()
+        self.t.change_request(lead_id, "name", None, at(5, 12))
+        self.t.change_request(lead_id, "name", None, at(5, 13))
+        self.t.change_request(lead_id, "track", None, at(5, 14))
+        self.t.change_request(lead_id, "new voice", None, at(5, 15))
+        text = self.t.report_text(at(6))
+        self.assertIn("Change requests, fixed types ......... 3 (name 2, fact 0, photo 0, track 1)", text)
+        self.assertIn("Change requests outside the types .... 1 (recorded, not acted on)", text)
+        self.assertEqual(self.t.numbers(at(5, 12, 30))["change_requests"]["name"], 1)
+
+    def test_a_change_can_be_asked_after_the_preview_and_before_paying(self):
+        lead_id = self.lead(day=5)
+        self.t.photos(lead_id, at(5, 10))
+        with self.assertRaises(tracker.TrackerError) as caught:
+            self.t.change_request(lead_id, "name", None, at(5, 11))
+        self.assertIn("no preview yet", str(caught.exception))
+        self.t.preview(lead_id, at(5, 11))
+        self.t.change_request(lead_id, "name", None, at(5, 12), minutes=7)
+        self.assertEqual(self.t.lead(lead_id)["minutes_hands_on"], 7)
+        self.assertIsNone(self.t.lead(lead_id)["paid_at"])
+
+    def test_no_phone_number_and_no_empty_type(self):
+        lead_id = self.previewed()
+        with self.assertRaises(tracker.TrackerError):
+            self.t.change_request(lead_id, "name", "call 9876543210", at(5, 12))
+        with self.assertRaises(tracker.TrackerError):
+            self.t.change_request(lead_id, "9876543210", None, at(5, 12))
+        with self.assertRaises(tracker.TrackerError):
+            self.t.change_request(lead_id, "  ", None, at(5, 12))
+
+
 class Privacy(TrackerCase):
     def test_no_column_for_a_name_or_a_phone_number(self):
         columns = [row[1] for row in self.t.db.execute("PRAGMA table_info(leads)")]
@@ -512,6 +593,8 @@ class CommandLine(TrackerCase):
             ("paid", "1", "--amount", "1,499", "--method", "razorpay-link", "--at", "2027-01-06 12:00"),
             ("delivered", "1", "--at", "2027-01-07 11:00", "--minutes", "40"),
             ("change-round", "1", "--at", "2027-01-07 15:00", "--minutes", "10"),
+            ("change-request", "1", "--type", "fact", "--text", "the year was wrong", "--at", "2027-01-07 15:05"),
+            ("change-request", "1", "--type", "a new ending", "--at", "2027-01-07 15:10"),
             ("refund-asked", "1", "--reason", "not-happy", "--at", "2027-01-08 10:00"),
             ("refund-paid", "1", "--at", "2027-01-08 12:00"),
             ("ad-day", "2027-01-05", "--spend", "1000", "--clicks", "80"),
