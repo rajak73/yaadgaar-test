@@ -721,8 +721,9 @@ python3 tools/voice.py cost orders/7
   this script first. Run it again without `--first`; the two lines are not made
   or paid for again. The film maker refuses a narration that is not whole.
 - `--checked-by` is asked for every time. It is the team member who read the
-  script against the buyer's answers. No audio is made from a script nobody
-  has read, or from a `script.json` that is not marked `ready`.
+  script against the buyer's answers: type that person's own name in place of
+  the square brackets (the tool refuses the brackets). No audio is made from
+  a script nobody has read, or from a `script.json` that is not marked `ready`.
 - `cost` shows what the voice has cost for this order.
 - Add `--to-tracker` to `names` or `narration` to add the run's new cost to the
   lead's tool cost in the tracker. Without it the tool prints the tracker

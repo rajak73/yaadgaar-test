@@ -323,12 +323,13 @@ class Provider:
 
     name = ""
     local = True            # True: runs on this laptop and sends nothing anywhere
+    always_stand_in = False  # True: a testing voice, whatever the settings file says
 
     def __init__(self, options, environ=None, urlopen=None):
         self.options = options
         self.environ = os.environ if environ is None else environ
         self.urlopen = urlopen
-        self.stand_in = bool(options.get("stand_in", True))
+        self.stand_in = self.always_stand_in or bool(options.get("stand_in", True))
         style = options.get("say_as_style", "plain")
         if style not in SAY_AS_STYLES:
             raise VoiceError("voice settings: say_as_style must be one of %s" % ", ".join(SAY_AS_STYLES))
@@ -361,9 +362,10 @@ class Provider:
 
 class MacSay(Provider):
     """STAND-IN FOR TESTING: the Mac's built-in "say" command. Offline and free.
-    It is not the voice customers will hear."""
+    It is not the voice customers will hear. No setting can un-mark it."""
 
     name = "mac_say"
+    always_stand_in = True
 
     def describe(self):
         return 'the Mac\'s own "say" command, voice %s' % (self.voice or "(default)")
@@ -414,6 +416,7 @@ class Tone(Provider):
     """STAND-IN FOR TESTS: a beep as long as the text would take. Not a voice."""
 
     name = "tone"
+    always_stand_in = True
 
     def describe(self):
         return "a generated beep (not a voice)"
@@ -793,8 +796,9 @@ def make_narration(order_dir, provider, settings, checked_by, first=None, now=No
     now = now or dt.datetime.now()
     config = kitconfig.load_config() if config is None else config
     checked_by = " ".join(str(checked_by or "").split())
-    if len(checked_by) < 2:
-        raise VoiceError("say who read the script against the buyer's answers: --checked-by \"NAME\". "
+    if len(checked_by) < 2 or is_placeholder(checked_by):
+        raise VoiceError("say who read the script against the buyer's answers: --checked-by \"NAME\", "
+                         "with a person's own name in place of the square brackets. "
                          "No audio is made from a script that no person has read.")
     if first is not None and first < 1:
         raise VoiceError("--first must be 1 or more")

@@ -500,6 +500,26 @@ class ReadmeCommandsRun(unittest.TestCase):
                 if word.startswith("--"):
                     self.assertIn(word, known)
 
+    def test_the_voice_commands_are_real_and_the_placeholder_name_is_refused(self):
+        import voice
+        commands = readme_commands("voice.py")
+        self.assertEqual({argv[0] for argv in commands}, {"providers", "names", "narration", "cost"})
+        for argv in commands:
+            if argv[0] == "providers":
+                continue
+            self.assertTrue(argv[1].startswith("orders/"), argv)
+            out, err = io.StringIO(), io.StringIO()
+            # No such order here: the tool must say so in its own words and make nothing.
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = voice.main([argv[0], os.path.join(self.folder, "no_such_order")] + argv[2:] + ["--provider", "tone"],
+                                  environ={})
+            with self.subTest(" ".join(argv)):
+                self.assertEqual(code, 2)
+                self.assertTrue(err.getvalue().startswith("voice: "), err.getvalue())
+                if "[TEAM MEMBER NAME]" in argv:
+                    self.assertIn("in place of the square brackets", err.getvalue())
+        self.assertEqual(os.listdir(self.folder), [])
+
     def test_the_film_maker_commands_are_real_and_the_order_free_ones_run(self):
         import film
         commands = readme_commands("film.py")

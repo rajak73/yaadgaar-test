@@ -214,6 +214,14 @@ class Providers(unittest.TestCase):
         self.assertIn("NO VOICE SERVICE HAS BEEN CHOSEN YET", note)
         self.assertIn("stand-ins for testing", note)
 
+    def test_no_setting_can_un_mark_a_testing_voice(self):
+        edited = voice.load_settings()
+        for name in ("mac_say", "tone"):
+            edited["providers"][name]["stand_in"] = False
+            provider = voice.make_provider(edited, name)
+            self.assertIs(provider.stand_in, True, "%s is a testing voice whatever the settings say" % name)
+            self.assertTrue(voice.target_name(provider, "narration.wav").startswith("STAND_IN_"))
+
     def test_the_beep_is_sound_of_a_sensible_length(self):
         path = os.path.join(self.folder, "t.wav")
         tone().speak("namaste ramesh guptaa", path, self.folder)
@@ -388,7 +396,7 @@ class Narration(unittest.TestCase):
         return voice.make_narration(self.order_dir, tone(), settings(), config={}, **kwargs)
 
     def test_a_person_must_have_read_the_script(self):
-        for name in ("", " ", "x"):
+        for name in ("", " ", "x", "[TEAM MEMBER NAME]", " [NAME] "):
             with self.assertRaises(voice.VoiceError) as caught:
                 self.make(checked_by=name)
             self.assertIn("--checked-by", str(caught.exception))
