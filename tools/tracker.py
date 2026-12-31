@@ -299,6 +299,27 @@ def share(part, whole):
     return "%d of %d (%d%%)" % (part, whole, round(100.0 * part / whole))
 
 
+# The relation of a second sender is one of these words and nothing else, so
+# that no name or number can be typed into it.
+RELATIONS = (
+    "family member", "brother", "sister", "cousin", "son", "daughter", "husband", "wife",
+    "mother", "father", "uncle", "aunt", "nephew", "niece", "grandchild",
+    "brother-in-law", "sister-in-law", "son-in-law", "daughter-in-law", "friend",
+)
+
+
+def relation_word(text):
+    """The relation as one word from RELATIONS; 'family member' when none is given."""
+    word = " ".join(str(text or "").strip().lower().split())
+    if not word:
+        return "family member"
+    if word not in RELATIONS:
+        raise TrackerError(
+            "the relation must be one of: %s. The tracker keeps no names or phone numbers, so nothing else "
+            "is taken here. Leave --relation out if none fits. Nothing was changed." % ", ".join(RELATIONS))
+    return word
+
+
 def guard_no_contact_details(text):
     """The tracker keeps no names or numbers. Refuse a phone-like number in a note."""
     if text and re.search(r"\d{10,}|\b\d{5}[\s-]\d{5}\b", text):
@@ -870,7 +891,7 @@ class Tracker:
         at = at or now_ist()
         lead = self.lead(lead_id)
         self._not_before(at, lead["created_at"], "the chat started")
-        relation = re.sub(r"[^a-z -]", "", str(relation or "").strip().lower()) or "family member"
+        relation = relation_word(relation)
         count = lead["second_senders"] + 1
         self._set(lead_id, second_senders=count)
         self._log(lead_id, at, "second-sender", text=relation)
@@ -1567,7 +1588,7 @@ def build_parser():
     note.add_argument("--tag", required=True, help="song, late-relative, celebrity, led-wall, human-narrator ...")
     note.add_argument("--text", default=None, help="the buyer's words, without names or numbers")
     sender = step("second-sender", "a brother or sister sends photos for this lead; no new lead is added", work=False)
-    sender.add_argument("--relation", default=None, help="brother, sister, cousin ... (no names)")
+    sender.add_argument("--relation", default=None, help="one word from a fixed list: brother, sister, cousin, son, daughter ... (no names, no numbers)")
     step("payer-other", "someone else in the family will pay for this lead", work=False)
     call = step("nonbuyer-call", "the call to a person who saw a preview and did not buy", work=False)
     call.add_argument("--result", required=True, help="%s" % ", ".join(CALL_RESULTS))

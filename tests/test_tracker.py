@@ -1014,6 +1014,17 @@ class FamilyAndNonBuyers(TrackerCase):
         self.assertIn("second-sender sister", self.t.show_text(lead_id))
         self.assertIn("Leads with a second sender ........... 1", self.t.report_text(at(6)))
 
+    def test_a_name_or_a_number_is_not_taken_as_the_relation(self):
+        lead_id = self.lead()
+        for typed in ("Sunita 9876543210", "Sunita", "sister Sunita", "98765 43210", "sister 2"):
+            with self.assertRaises(tracker.TrackerError) as caught:
+                self.t.second_sender(lead_id, typed, at(5, 9, 30))
+            self.assertIn("The tracker keeps no names or phone numbers", str(caught.exception))
+        self.assertEqual(self.t.lead(lead_id)["second_senders"], 0)
+        self.assertNotIn("second-sender", self.t.show_text(lead_id))
+        self.assertIn("(sister-in-law)", self.t.second_sender(lead_id, " Sister-in-Law ", at(5, 9, 40)))
+        self.assertIn("(family member)", self.t.second_sender(lead_id, "  ", at(5, 9, 50)))
+
     def test_a_second_senders_photos_do_not_move_the_delete_by_date(self):
         lead_id = self.lead()
         self.t.photos(lead_id, at(5, 10))
