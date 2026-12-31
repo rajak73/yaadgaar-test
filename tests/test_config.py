@@ -20,7 +20,7 @@ class ConfigFile(unittest.TestCase):
             "founder_name", "city", "business_name", "business_address",
             "whatsapp_display", "email", "tax_line_en", "tax_line_hinglish",
             "site_url", "policy_date", "grievance_name", "voice_service",
-            "moving_photo_service", "governing_law",
+            "governing_law",
         ):
             value = self.cfg[key]
             self.assertRegex(value, r"^\[[A-Z /]+\]$", "%s must ship as a [PLACEHOLDER]" % key)

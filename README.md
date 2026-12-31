@@ -102,6 +102,8 @@ them in place. Do not weaken a test to get around one.
 - **No film songs. No cloned voices. Nothing that makes a person who has died
   speak or move.** The script writer refuses such an order, and messages 12A,
   12B and 12C are the replies.
+- **Photos stay still.** Slow pan and zoom only. There is no moving-photo
+  option and no paid extra of any kind. Nothing in the tools can add one.
 - **Policy pages are drafts.** Each one starts with
   "DRAFT: a lawyer must review this before it goes live".
 - **No secrets in the repo.** Every key this kit uses comes from an
@@ -294,7 +296,6 @@ means a person has not filled it yet. The keys:
 | `policy_date` | Date the lawyer-approved policies take effect. |
 | `grievance_name` | Person who handles complaints and privacy requests. |
 | `voice_service` | Name of the AI voice service the team chose. |
-| `moving_photo_service` | Name of the tool used when a buyer asks for face movement. |
 | `governing_law` | Law and courts line for the Terms. The lawyer fills it. |
 | `hinglish_checked_by` | Name of the native speaker who read the Hinglish text. |
 | `music_tracks` | Up to 6 licensed tracks: `{"title": "...", "file": "media/music/1.mp3"}`. |
@@ -771,8 +772,8 @@ name where `in_script` is true. A name in the script with an empty `say_as`
 is listed in `gaps`: ask the buyer, do not guess.
 
 **Config names.** Read names through `tools/kitconfig.py`, never by spelling
-them. `voice_service` and `moving_photo_service` are shown on the pages, so
-fill them with the services really used. `music_tracks` lists the licensed
+them. `voice_service` is shown on the pages, so fill it with the service really
+used. `music_tracks` lists the licensed
 tracks (`title`, `file`). `brand_name`, `whatsapp_digits` and `site_url` are
 what the film's end card and its referral link need. The referral link is the
 page address with `?ref=CODE`; the page turns it into the tag `ref-code`, and

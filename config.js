@@ -31,7 +31,6 @@
   policy_date         Date the lawyer-approved policies take effect.
   grievance_name      Person who handles complaints and privacy requests.
   voice_service       Name of the AI voice service the team chose.
-  moving_photo_service Name of the tool used when a buyer asks for face movement.
   governing_law       Courts and law line for the Terms. The lawyer fills it.
   hinglish_checked_by Name of the native speaker who read the Hinglish text.
   music_tracks        Up to 6 licensed instrumental tracks. Each one:
@@ -61,7 +60,6 @@ window.KIT_CONFIG = {
   "policy_date": "[POLICY DATE]",
   "grievance_name": "[GRIEVANCE CONTACT NAME]",
   "voice_service": "[VOICE SERVICE NAME]",
-  "moving_photo_service": "[MOVING PHOTO SERVICE NAME]",
   "governing_law": "[GOVERNING LAW AND COURTS]",
   "hinglish_checked_by": "",
   "music_tracks": [],
