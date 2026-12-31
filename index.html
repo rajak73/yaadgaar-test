@@ -4,15 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family photo film for Mummy-Papa (AI-assisted)</title>
-<meta name="description" content="A short AI-assisted film made from your family photos, with Hindi or Hinglish narration. Price shown first. Free preview of your own film before you pay.">
+<meta name="description" content="A short AI-assisted film made from your family photos, with a software narrator in Hindi or Hinglish. Rs 999 or Rs 1,499 by UPI. Watch your whole film before you pay.">
 <!--
-  OFFER PAGE v2. One static file. No framework, no build step.
-  - Every name, number and address comes from config.js (data-cfg="key").
-  - Text is the founder's offer v2, word for word (docs/offer_v2.txt).
-    Lines marked data-added were written to fill gaps (mostly Hinglish for
-    parts the plan gave only in English). A native speaker must read them.
+  OFFER PAGE FOR INDIA, offer v3. One static file. No framework, no build step.
+  - The whole offer is plain HTML, so it reads with JavaScript off. JavaScript
+    only fills the names and numbers from config.js (data-cfg="key"), shows the
+    sample films and music tracks that config.js lists, and builds the button.
+  - Two full copies of the text: Hinglish (class "hi") and English (class "en").
+    The Hinglish was written by AI. A native Hindi speaker must read it.
+  - A line in [SQUARE BRACKETS] or one that starts "TEAM:" is a blank only the
+    team can fill. tools/check_pages.py --publish fails while one is visible.
+  - Where each line comes from: docs/offer_v3.txt.
   - Do not add a testimonials or reviews section, a countdown, or any count of
-    customers. CI fails if one appears.
+    customers or films. CI fails if one appears.
 -->
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -20,7 +24,6 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:16px;line-height:1.55;color:#2b1c14;background:#fff8ee;padding-bottom:84px}
 [hidden]{display:none!important}
 .sw{position:absolute;width:1px;height:1px;opacity:0;margin:0}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #lang-en:not(:checked) ~ .wrap .en{display:none}
 #lang-en:checked ~ .wrap .hi{display:none}
 #lang-en:focus-visible ~ .wrap .lang{outline:3px solid #1d4ed8;outline-offset:2px}
@@ -33,33 +36,30 @@ section{padding:18px 16px;border-top:1px solid #ecdcc8}
 section.hero{border-top:0;padding-top:4px;padding-bottom:10px}
 h1{font-size:20px;line-height:1.25;margin:4px 0 6px;color:#3a1218}
 h2{font-size:19px;line-height:1.3;margin:0 0 10px;color:#7a1f2b}
-h3{font-size:16px;margin:14px 0 4px}
 p{margin:0 0 10px}
 ul,ol{margin:0 0 10px;padding-left:22px}
 li{margin-bottom:6px}
-.hello{margin:0;font-size:15px}
 .sub{margin:0 0 4px;font-weight:600}
-.ai{margin:0;font-size:13px;color:#5a4636}
+.ai{background:#fff;border:1px solid #ecdcc8;border-radius:12px;padding:12px 14px;margin:0 16px 12px}
+.ai p:last-child{margin-bottom:0}
 .price{margin:0 16px 4px;padding:12px 14px;background:#fff;border:2px solid #7a1f2b;border-radius:12px}
 .price p{margin:0 0 4px}
 .price .big{font-size:18px;font-weight:700;color:#3a1218}
-.price .pl{display:block}
+.price .big span{display:block}
 .price .after{font-weight:600}
 .steps{list-style:none;padding:0;counter-reset:s}
 .steps>li{counter-increment:s;position:relative;padding:0 0 4px 44px;margin-bottom:12px;min-height:34px}
 .steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:#7a1f2b;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
 .num{font-weight:700;white-space:nowrap}
-.files{list-style:none;padding:0}
-.files li{background:#fff;border:1px solid #ecdcc8;border-radius:10px;padding:10px 12px}
 .slots{list-style:none;padding:0}
 .slots li{background:#fff;border:1px solid #ecdcc8;border-radius:10px;padding:8px 12px}
 .slots audio{display:block;width:100%;margin-top:6px}
-.slot-empty{color:#6b5a4b;font-size:14px}
 .card{background:#fff;border:1px solid #ecdcc8;border-radius:12px;padding:14px;display:flex;gap:14px;align-items:flex-start}
 .photo{flex:0 0 84px;width:84px;height:84px;border-radius:50%;background:#f3e6d4;border:1px dashed #b9a48f;display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;color:#6b5a4b;overflow:hidden}
 .photo img{width:100%;height:100%;object-fit:cover}
 .card p{margin:0 0 4px}
-.sample{margin:0 0 16px}
+#sample-top{border-top:0;padding-top:4px;padding-bottom:6px}
+.sample{margin:0 0 12px}
 .sample video{width:100%;border-radius:10px;background:#000;display:block}
 .sample p{font-size:14px;margin:6px 0 0}
 details{background:#fff;border:1px solid #ecdcc8;border-radius:10px;margin-bottom:8px;padding:0 12px}
@@ -67,6 +67,8 @@ summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
 details p{margin-bottom:10px}
 .promise{background:#eef7ee;border:1px solid #9cc79c;border-radius:12px;padding:12px 14px}
 .promise p:last-child{margin-bottom:0}
+.team{background:#fff3b0;border:1px dashed #b58900;border-radius:6px;padding:2px 6px;font-size:13px;color:#3d3000}
+p.team{margin:8px 16px;padding:8px 10px}
 footer{padding:18px 16px 8px;border-top:1px solid #ecdcc8;font-size:14px;color:#5a4636}
 footer a{color:#7a1f2b}
 .cta-bar{position:fixed;left:0;right:0;bottom:0;background:#fff8ee;border-top:1px solid #ecdcc8;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
@@ -79,8 +81,6 @@ footer a{color:#7a1f2b}
 @media (min-width:700px){
   body{font-size:17px}
   h1{font-size:28px}
-  .files{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .files li{margin:0}
 }
 </style>
 </head>
@@ -101,342 +101,379 @@ footer a{color:#7a1f2b}
 
 <main>
 
-<!-- 1. HEADLINE -->
-<section id="headline" class="hero">
-  <div class="hi" lang="hi-Latn">
-    <p class="hello">Namaste! Main <span data-cfg="founder_name">[FOUNDER NAME]</span>, <span data-cfg="city">[CITY]</span> se. Hum <span data-cfg="brand_name">[BRAND NAME]</span> hain.</p>
-    <h1>Mummy-Papa ki anniversary, 50th-60th-70th birthday ya retirement function ke liye aapki family photos se 1-2 minute ki film banate hain.</h1>
-    <p class="sub">Hindi ya Hinglish narration ke saath.</p>
-    <p class="ai">Film AI ki madad se banti hai. Har film ek insaan check karta hai.</p>
-  </div>
-  <div class="en" lang="en">
-    <p class="hello" data-added>Namaste! I am <span data-cfg="founder_name">[FOUNDER NAME]</span>, from <span data-cfg="city">[CITY]</span>. We are <span data-cfg="brand_name">[BRAND NAME]</span>.</p>
-    <h1 data-added>For Mummy-Papa's anniversary, a 50th, 60th or 70th birthday, or a retirement function, we make a 1 to 2 minute film from your family photos.</h1>
-    <p class="sub" data-added>With Hindi or Hinglish narration.</p>
-    <p class="ai">The film is AI-assisted. A person checks every script and every film.</p>
-  </div>
+<!-- SAMPLE FILMS, above all other text. Only real films that config.js lists with a
+     page-consent date are shown. The list ships empty, so this block ships hidden. -->
+<section id="sample-top" hidden>
+  <div id="sample-list"></div>
+  <p class="hi" lang="hi-Latn">Pehle suniye. Aapki film mein yahi software ki awaaz hogi. Yeh sample hamare apne maata-pita ka hai, unki likhit ijaazat se dikhaya gaya hai.</p>
+  <p class="en" lang="en">Listen first. This is the software voice your film will have. This sample is of our own parents, shown with their written consent.</p>
 </section>
 
-<!-- 2. PRICE BOX (first screen) -->
-<div id="price" class="price">
-  <div class="hi" lang="hi-Latn">
-    <p>Daam pehle hi bata dete hain:</p>
-    <p class="big"><span class="pl">60 second ki film Rs 999.</span> <span class="pl">2 minute ki film Rs 1,499.</span></p>
-    <p>Videsh se $29 ya $39.</p>
-    <p class="after">Apni film ka preview dekhne ke baad hi paisa dena hai.</p>
-  </div>
-  <div class="en" lang="en">
-    <p class="big"><span class="pl">India: Rs 999 for 60 seconds.</span> <span class="pl">Rs 1,499 for 2 minutes.</span></p>
-    <p>Abroad: $29 and $39.</p>
-    <p>One payment. No subscription.</p>
-    <p class="after">You pay only after you have seen the preview of your own film.</p>
-  </div>
+<!-- ======================= HINGLISH (written by AI) ======================= -->
+<div class="hi" lang="hi-Latn" id="page-hi">
+<p class="team">[TEAM: this Hinglish text was written by AI. A native Hindi speaker on the team must read it before use. Then write that person's name in hinglish_checked_by in config.js and delete this note.]</p>
+
+<section id="hi-headline" class="hero">
+  <h1>Mummy-Papa ke liye 60 second ya 2 minute ki film, aapki family photos se. Paisa dene se pehle poori film dekhiye.</h1>
+  <p class="sub">Anniversary, 60th birthday ya retirement function ke liye. Ek awaaz unki kahani sunati hai (software ki awaaz, kisi insaan ki nahi), Hindi mein ya Hinglish mein (Hindi-English mili-juli boli). 60 second ki film Rs 999, 2 minute ki film Rs 1,499, UPI se. Hum naye hain. Abhi koi customer review nahi hai.</p>
+</section>
+
+<div id="hi-ai" class="ai">
+  <p><b>AI yahan kya karta hai:</b> kahani likhta hai aur awaaz banata hai. Chehron ke saath kuch nahi hota. Aapki photos badli nahi jaatin aur kisi AI tool ko nahi di jaatin. <span class="team">[TEAM: publish this block only after a person has confirmed that every sentence in it is true for the way the team really works. Then delete this note.]</span></p>
+  <p>Yeh film AI ki madad se banti hai (AI-assisted). Software script likhta hai, awaaz banata hai aur film jodta hai. Ek insaan script ko aapke jawabon se milata hai, har naam sunta hai aur har film dekhta hai. Film par aur end card par chhota "AI-assisted" likha rehta hai. Hum ise hatate nahi.</p>
 </div>
-<section id="price-more" style="border-top:0;padding-top:8px">
-  <div class="hi" lang="hi-Latn">
-    <p data-added>Ek hi payment. Koi subscription nahi.</p>
-    <p data-added>Payment UPI QR ya Razorpay link se hota hai. Payment page par business ka naam dikhta hai.</p>
-    <p><b>Hum kabhi OTP ya PIN nahi maangte.</b></p>
-    <p>Videsh se card payment abhi chalu nahi hai. Indian account ke UPI se pay kar sakte hain.</p>
-    <p data-added>Jab card payment chalu hoga, yeh page bata dega.</p>
-  </div>
-  <div class="en" lang="en">
-    <p>Pay by UPI QR or a Razorpay link to a named business. <b>We never ask for an OTP or PIN.</b></p>
-    <p>Abroad: today you can pay by UPI from an Indian bank account. Card payment from abroad is not live yet. The page will say when it is.</p>
-  </div>
-</section>
 
-<!-- 3. FOUR STEPS WITH THE TIMES -->
-<section id="steps">
-  <div class="hi" lang="hi-Latn">
-    <h2>Kaise hota hai:</h2>
-    <ol class="steps">
-      <li>Isi number par WhatsApp kijiye. Photos yahin bhejiye. Sawaalon ke jawab likh kar ya voice note mein dijiye. Form zaroori nahi.
-        <br><span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></li>
-      <li>Hum FREE mein kahani (script), naamon ki recording aur aapki apni film ka 15 second ka preview bhejte hain. Shaam 6 baje tak photos aa jaayein to agli subah 10 baje tak.</li>
-      <li>Pasand aaye to UPI QR ya Razorpay se pay kijiye. Hum kabhi OTP ya PIN nahi maangte.</li>
-      <li>Payment ke 24 ghante ke andar film WhatsApp par. Tareekh aur samay hum likh kar dete hain.</li>
-    </ol>
-    <p>Function se kam se kam 3 din pehle order kijiye. Hum din mein gin kar hi filmein banate hain, isliye kabhi mana bhi kar sakte hain.</p>
-    <p data-added>Tareekh paas ho to pooch lijiye. Hum haan tabhi kehte hain jab pakka ho, aur 1 ghante ke andar jawab dete hain.</p>
-    <p data-added>Preview mein watermark hota hai. Aap script ke facts aur naam theek karwa sakte hain, aur preview apne bhai-behnon ko forward kar sakte hain.</p>
-    <p data-added>Film mein ek baar badlav free hai. 2 minute ki film mein do baar.</p>
-    <p data-added>Chahein to film aapke Mummy-Papa ke number par, aapke chune hue samay (India time) par bhej dete hain, aur aapko confirm karte hain.</p>
-    <p data-added>Sawaal mauke ke hisaab se badalte hain: retirement mein naukri ke saal, department aur saathiyon ke baare mein poochte hain.</p>
-  </div>
-  <div class="en" lang="en">
-    <h2>First step, and what happens next, with times</h2>
-    <ol class="steps">
-      <li>Message <span data-cfg="founder_name">[FOUNDER NAME]</span> on WhatsApp at <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span>. A real person replies in Hindi, 9 am to 9 pm India time. Send photos in the chat. Answer the questions by text or voice note. No form is needed. The questions change with the occasion: a retirement asks about years of service, the department and colleagues.</li>
-      <li>Photos and answers in by 6 pm: by 10 am next day you get, free, the written script, a short recording of the narrator saying each name, and a 15-second preview clip of your own film with a watermark. You correct facts and names. You can forward the preview to your brothers and sisters.</li>
-      <li>If you like it, pay.</li>
-      <li>The film reaches you on WhatsApp within 24 hours of payment. We write the date and time in the chat. We can also send it to your parents' number at a time you choose, India time, and confirm to you.</li>
-    </ol>
-    <p>One free round of changes on the film. Two for the 2-minute film.</p>
-    <p>Order at least 3 days before the function. If the date is closer, ask. We say yes only if we are sure, and we answer within 1 hour.</p>
-  </div>
-</section>
+<div id="hi-price" class="price">
+  <p class="big"><span>60 second ki film: Rs 999.</span> <span>2 minute ki film: Rs 1,499.</span></p>
+  <p>2 minute ki film mein dugni photos (20 se 30) aur dugni kahani hoti hai, aur hamari jaanch bhi dugni lagti hai.</p>
+  <p>Ek hi payment. Koi subscription nahi. Iske alawa koi aur paisa nahi lagta.</p>
+  <p class="after">Apni poori film dekhne ke baad hi paisa dena hai.</p>
+  <p>Payment UPI se. Pay karte samay yeh naam dikhega: <b data-cfg="payment_name">[NAME ON PAYMENT SCREEN]</b>. Koi aur naam dikhe to pay mat kijiye aur humse poochiye.</p>
+  <p><b>Hum kabhi OTP, PIN ya screen share nahi maangte. Hum kabhi collect request nahi bhejte.</b></p>
+</div>
 
-<!-- 4. WHAT YOU GET (three files) -->
-<section id="files">
-  <div class="hi" lang="hi-Latn">
-    <h2>Kya milta hai:</h2>
-    <ul class="files">
-      <li>TV ya projector ke liye Full HD file<span class="vh">,</span></li>
-      <li>WhatsApp par seedha chalne wala video<span class="vh">,</span></li>
-      <li><span class="vh">aur </span>30 second ka status video.</li>
-    </ul>
-    <p data-added>60 second ki film (10 se 15 photos) ya 2 minute ki film (20 se 30 photos). Aapke jawabon se hum ek chhoti kahani likhte hain. Narrator use Hindi ya Hinglish mein bolta hai.</p>
-    <p>Photos jaisi hain waisi rehti hain, bas halka zoom.</p>
-    <p data-added>Chahein to film ke ant mein apna 20 second ka voice message jodiye. Woh aapki asli recording hai. Hum use badalte nahi.</p>
-  </div>
-  <div class="en" lang="en">
-    <h2>What you get</h2>
-    <p>A 60-second film (10 to 15 photos) or a 2-minute film (20 to 30 photos). We write a short story from your answers. A narrator speaks it in Hindi or Hinglish. Photos stay as they are, with slow zoom.</p>
-    <p><b>Files:</b></p>
-    <ul class="files">
-      <li>a Full HD file for a TV or projector<span class="vh">,</span></li>
-      <li>a normal WhatsApp video that plays with one tap<span class="vh">,</span></li>
-      <li><span class="vh">and </span>a 30-second vertical cut for status.</li>
-    </ul>
-    <p>Optional: add your own 20-second voice message at the end. It is your real recording. We do not change it.</p>
-  </div>
-</section>
-
-<!-- 5. MUSIC CHOICE (6 audio slots, filled from config.js) -->
-<section id="music">
-  <div class="hi" lang="hi-Latn">
-    <h2>Music</h2>
-    <p>Music ke liye 6 licensed dhunon mein se ek chuniye, ya bina music wali film lijiye.</p>
-    <p data-added>Dhunein aap isi page par pehle sun sakte hain.</p>
-    <p>Filmi gaane film mein nahi lagte.</p>
-  </div>
-  <div class="en" lang="en">
-    <h2>Music</h2>
-    <p>Music: choose 1 of 6 licensed instrumental tracks. You can hear them on the page first. Or take a version with narration and no music. We never put a film song in the file.</p>
-  </div>
-  <ol class="slots" id="music-slots">
-    <li data-slot="1"><span class="slot-name">Track 1</span> <span class="slot-empty hi" data-added>: abhi page par nahi hai</span><span class="slot-empty en">: not on the page yet</span></li>
-    <li data-slot="2"><span class="slot-name">Track 2</span> <span class="slot-empty hi" data-added>: abhi page par nahi hai</span><span class="slot-empty en">: not on the page yet</span></li>
-    <li data-slot="3"><span class="slot-name">Track 3</span> <span class="slot-empty hi" data-added>: abhi page par nahi hai</span><span class="slot-empty en">: not on the page yet</span></li>
-    <li data-slot="4"><span class="slot-name">Track 4</span> <span class="slot-empty hi" data-added>: abhi page par nahi hai</span><span class="slot-empty en">: not on the page yet</span></li>
-    <li data-slot="5"><span class="slot-name">Track 5</span> <span class="slot-empty hi" data-added>: abhi page par nahi hai</span><span class="slot-empty en">: not on the page yet</span></li>
-    <li data-slot="6"><span class="slot-name">Track 6</span> <span class="slot-empty hi" data-added>: abhi page par nahi hai</span><span class="slot-empty en">: not on the page yet</span></li>
+<section id="hi-steps">
+  <h2>Kaise hota hai</h2>
+  <ol class="steps">
+    <li><span data-cfg="founder_name">[FOUNDER NAME]</span> ko WhatsApp par message kijiye: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span>. Photos chat mein bhejiye: 60 second ki film ke liye 10 se 15, 2 minute ki film ke liye 20 se 30. Jinke liye film hai, unke baare mein kuch sawaalon ke jawab likh kar ya voice note mein dijiye. Form zaroori nahi.</li>
+    <li>Har naam voice note mein boliye, jaise ghar mein bolte hain. Software ki awaaz naam galat bol sakti hai, isliye hamari team ka ek insaan har naam sunta hai, film aap tak pahunchne se pehle. Yeh bhi bataiye ki har vyakti ko kaise bulana hai (jaise "Sharma ji", ya jo ab nahi rahe unke liye "Swargiya") aur parivaar ke naam kis kram mein lene hain. Hum waisa hi karte hain.</li>
+    <li>Software aapke jawabon se ek chhoti kahani likhta hai, awaaz banata hai aur film jodta hai. Aapki photos still rehti hain, bas halka zoom aur pan. Hum wahi likhte hain jo aap batate hain.</li>
+    <li>Ek insaan script ko aapke jawabon se milata hai, har naam sunta hai aur film ek baar dekhta hai. Phir hum aapko bhejte hain.</li>
+    <li>Aapko apni poori film dekhne ko milti hai. Iske liye kuch nahi dena. Yeh preview hai: chhota aur thoda dhundhla, jaise WhatsApp par forward kiya hua video. Us par "PREVIEW" ki patti chalti rehti hai, aur lagbhag har 20 second par halki awaaz mein "preview" sunai deta hai. Tasveer aur awaaz final film se halki hoti hai.</li>
+    <li>Shaam 6 baje tak saari photos aur jawab aa jaayein to preview agli subah 10 baje tak pahunchta hai. Tareekh aur samay hum chat mein likh dete hain.</li>
+    <li>Aap chaar cheezein theek karwa sakte hain: naam, koi fact, photo ya music. Fact galat ho to hum use theek karte hain ya hata dete hain. Kahani ke shabd hum dobara nahi likhte. Kahani theek na lage to pay mat kijiye. Aap par kuch baaki nahi.</li>
+    <li>Pasand aaye to UPI se pay kijiye. Pasand na aaye to kuch nahi dena. Agar aap film nahi khareedte, to hum aapki photos unke aane ke din se <span data-days="unpaid">7</span> din ke andar delete kar dete hain.</li>
+    <li>Payment ke baad hum wahi film saaf bhejte hain: saaf aur poore size ki, phone, TV ya projector ke liye bani, bina "PREVIEW" patti ke aur bina bole gaye "preview" ke. Payment ke 24 ghante ke andar chat mein pahunchti hai. Tareekh aur samay hum chat mein likh dete hain.</li>
+    <li>Function se kam se kam 3 din pehle order kijiye. Tareekh paas ho to pooch lijiye. Hum haan tabhi kehte hain jab pakka ho. Tareekh itni paas ho ki hum pakka na keh sakein, to hum turant bata dete hain, aapke photos bhejne se pehle.</li>
   </ol>
 </section>
 
-<!-- 6. LANGUAGES READY TODAY -->
-<section id="languages">
-  <div class="hi" lang="hi-Latn">
-    <h2 data-added>Aaj kaun si bhasha taiyaar hai</h2>
-    <p>Abhi sirf Hindi aur Hinglish. Bengali, Punjabi, Marathi, Gujarati, Marwari abhi taiyaar nahi. Number chhod dijiye, taiyaar hone par batayenge.</p>
-    <p data-added>South Indian bhashayein bhi abhi taiyaar nahi hain.</p>
-  </div>
-  <div class="en" lang="en">
-    <h2 data-added>Languages ready today</h2>
-    <p>Hindi and Hinglish only today. Bengali, Punjabi, Marathi, Gujarati, Marwari and south Indian languages are not ready. Leave your number and we will tell you when one is.</p>
+<section id="hi-promise">
+  <div class="promise">
+    <h2>Paisa wapas</h2>
+    <p><b>Pehle dekhiye.</b> Paisa dene se pehle aap apni poori film dekhte hain.</p>
+    <p><b>Late:</b> film agar chat mein likhi tareekh aur samay se late hui, to poora paisa wapas, aur film bhi milegi.</p>
+    <p><b>Pasand nahi aayi:</b> saaf film milne ke 3 din ke andar bata dijiye. Poora paisa wapas. Refund hum usi din shuru karte hain.</p>
+    <p><b>Agar aap film nahi khareedte:</b> kuch nahi dena. Hum aapki photos unke aane ke din se <span data-days="unpaid">7</span> din ke andar delete kar dete hain.</p>
   </div>
 </section>
 
-<!-- 7. MONEY-BACK PROMISE -->
-<section id="money-back">
-  <div class="promise hi" lang="hi-Latn">
-    <h2>Paisa wapas:</h2>
-    <p>Film late hui to poora paisa wapas, aur film bhi milegi.</p>
-    <p>Badlav ke baad bhi pasand na aaye to 3 din ke andar bata dijiye, poora paisa wapas.</p>
-    <p data-added>Refund hum usi din shuru karte hain.</p>
-  </div>
-  <div class="promise en" lang="en">
-    <h2>Money back</h2>
-    <p><b>Late:</b> full refund, and you still get the film.</p>
-    <p><b>Not happy after the changes:</b> tell us within 3 days of delivery. Full refund. We start it the same day.</p>
-  </div>
+<section id="hi-film">
+  <h2>Film kya hai, aur hum kya kabhi nahi karte</h2>
+  <p><b>Film kya hai:</b> aapki apni photos, still, halke zoom ke saath. Software se bani awaaz jo kahani sunati hai. Music jiska licence hamare paas hai. Chhoti si "AI-assisted" line.</p>
+  <p><b>Hum yeh kabhi nahi karte:</b> chehre ko hilana ya bulwana. Kisi ki awaaz copy karna. Jo ab nahi rahe unki awaaz banana. Filmi gaane ya celebrity ke chehre lagana. Aapki alag likhit haan ke bina aapki film kisi ko dikhana.</p>
 </section>
 
-<!-- 8. WHO WE ARE (all from config.js) -->
-<section id="who">
-  <h2 class="hi" lang="hi-Latn" data-added>Hum kaun hain</h2>
-  <h2 class="en" lang="en" data-added>Who we are</h2>
+<section id="hi-who">
+  <h2>Aap kisse baat karte hain</h2>
   <div class="card">
-    <div class="photo" id="founder-photo">[FOUNDER PHOTO]</div>
+    <div class="photo founder-photo">[FOUNDER PHOTO]</div>
     <div>
-      <p><b data-cfg="founder_name">[FOUNDER NAME]</b>, <span data-cfg="city">[CITY]</span></p>
-      <p><span class="hi" lang="hi-Latn" data-added>Business ka naam (payment page par yahi dikhega): </span><span class="en" lang="en" data-added>Business name (you see this name when you pay): </span><b data-cfg="business_name">[BUSINESS NAME]</b></p>
+      <p>Aap ek hi insaan se baat karte hain: <b data-cfg="founder_name">[FOUNDER NAME]</b>, <span data-cfg="city">[CITY]</span> se.</p>
+      <p><span data-cfg="founder_name">[FOUNDER NAME]</span> WhatsApp par subah 9 se raat 9 baje tak jawab dete hain, India time.</p>
       <p>WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></p>
     </div>
   </div>
-  <div class="hi" lang="hi-Latn" style="margin-top:10px">
-    <p data-added>Ek asli insaan Hindi mein jawab deta hai, subah 9 se raat 9 baje tak (India time).</p>
-    <p>Hum naye hain. Abhi koi customer review nahi hai.</p>
-  </div>
-  <div class="en" lang="en" style="margin-top:10px">
-    <p>A real person replies in Hindi, 9 am to 9 pm India time.</p>
-    <p>We are a new seller. We have no customer reviews yet.</p>
+  <p style="margin-top:10px" class="takes-calls" hidden>Pehle humse baat karna chahte hain? <span data-cfg="founder_name">[FOUNDER NAME]</span> se WhatsApp call ke liye kahiye, subah 9 se raat 9 baje tak, India time.</p>
+  <p style="margin-top:10px">Hum India ki ek chhoti, nayi team hain.</p>
+  <p class="has-samples" hidden>Is page ki sample filmein hamare apne maata-pita ki hain. Hamari team ne unhe apne maata-pita ki likhit ijaazat se banaya hai.</p>
+  <p class="no-samples">Abhi is page par koi sample film nahi hai.</p>
+  <p>Pay karte samay yeh naam dikhega: <b data-cfg="payment_name">[NAME ON PAYMENT SCREEN]</b>.</p>
+  <p><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span>.</p>
+</section>
+
+<section id="hi-faq">
+  <h2>Sawaal-jawab</h2>
+
+  <details id="hi-faq-preview">
+    <summary>Preview kaisa dikhta hai?</summary>
+    <p>Yeh aapki poori film hai, shuru se ant tak. Chhoti aur thodi dhundhli, jaise WhatsApp par forward kiya hua video (640x360). Us par "PREVIEW" ki patti chalti rehti hai. Lagbhag har 20 second par halki awaaz mein "preview" sunai deta hai. Saaf film payment ke baad aati hai: saaf aur poore size ki (Full HD, 1080p), bina patti ke aur bina bole gaye shabd ke.</p>
+  </details>
+
+  <details id="hi-faq-free">
+    <summary>Preview free kyon hai?</summary>
+    <p>Kyonki hum naye hain aur abhi aapke paas hum par bharosa karne ki koi wajah nahi hai. Preview chhota hota hai aur us par nishaan rehta hai. Paisa aap saaf film ka dete hain. Kuch log dekh kar nahi khareedenge. Koi baat nahi.</p>
+  </details>
+
+  <details id="hi-faq-family">
+    <summary>Kya preview apne bhai-behnon ko dikha sakte hain?</summary>
+    <p>Haan. Faisla karne se pehle parivaar mein forward kijiye. Woh chhota aur nishaan wala hi rehta hai. Pay parivaar ka koi aur bhi kar sakta hai. Woh pehle preview dekh sakte hain. Daam aur payment screen ka naam wahi rehta hai.</p>
+  </details>
+
+  <details id="hi-faq-change">
+    <summary>Kya badalwa sakte hain?</summary>
+    <p>Aap chaar cheezein theek karwa sakte hain: naam, koi fact, photo ya music. Fact galat ho to hum use theek karte hain ya hata dete hain. Kahani ke shabd hum dobara nahi likhte. Kahani theek na lage to pay mat kijiye. Aap par kuch baaki nahi. Ek message ya voice note mein bata dijiye.</p>
+  </details>
+
+  <details id="hi-faq-length">
+    <summary>Kaun si lambai aur kaun si bhasha?</summary>
+    <p>Do lambai: 60 second aur 2 minute. Doosri lambai hum nahi banate. Kahani abhi sirf Hindi ya Hinglish mein sunai jaati hai. Doosri bhashayein abhi taiyaar nahi hain.</p>
+  </details>
+
+  <details id="hi-faq-voice">
+    <summary>Awaaz kiski hai?</summary>
+    <p>Software se bani awaaz. Yeh kisi insaan ki awaaz nahi hai, aur aapke parivaar mein kisi ki nahi. Hum kisi ki awaaz copy nahi karte.</p>
+  </details>
+
+  <details id="hi-faq-late">
+    <summary>Parivaar mein koi ab nahi rahe. Kya woh film mein aa sakte hain?</summary>
+    <p>Unki photo still photo ki tarah aa sakti hai, aur aapke jawabon se awaaz unke baare mein bol sakti hai. Jo log ab nahi rahe, unhe hum bolta ya hilta hua nahi dikhate. Bataiye ki unka naam kaise lena hai, jaise "Swargiya" ya "ji" ke saath. Awaaz waise hi bolti hai.</p>
+  </details>
+
+  <details id="hi-faq-song">
+    <summary>Kya hamara pasandida filmi gaana lag sakta hai?</summary>
+    <p>Nahi. Filmi gaanon ka licence hamare paas nahi hai, isliye hum unhe film mein kabhi nahi lagate. <span class="has-tracks" hidden>Humein likhne se pehle aap har dhun isi page par sun sakte hain. </span>Agar gaane ke bina film aapko khaali lagegi, to order na karna behtar hai.</p>
+  </details>
+
+  <details id="hi-faq-sibling">
+    <summary>Purani photos mere bhai ya behen ke paas hain</summary>
+    <p>Photos ek se zyada log bhej sakte hain. Bhai ya behen apni photos isi WhatsApp number par bhej sakte hain. Pehle humein unka naam bata dijiye. Album ke panne ki phone se kheenchi photo chalegi. Jaldi nahi hai: agli subah wala samay tabhi shuru hota hai jab saari photos aur jawab aa jaate hain.</p>
+  </details>
+
+  <details id="hi-faq-prints">
+    <summary>Purani album ki photos chalengi?</summary>
+    <p>Haan. Print ki saaf photo phone se kheench kar chat mein bhej dijiye. Photos jaisi hain waisi rehti hain. Hum purani photo ko theek ya rangeen nahi karte. Paisa dene se pehle aap preview mein dekh lete hain ki woh kaisi dikhti hain.</p>
+  </details>
+
+  <details id="hi-faq-photos">
+    <summary>Meri photos ka kya hota hai?</summary>
+    <p>Hum unhe sirf aapki film ke liye istemaal karte hain. Hamare film banane wale tools aapki photos kisi AI service ko nahi bhejte: film hamare apne computer par jodi jaati hai. Do bahar ki AI services ko sirf text jaata hai: <span data-cfg="writing_service">[WRITING SERVICE NAME]</span> ko aapke jawab aur naam, kahani likhne ke liye. <span data-cfg="voice_service">[VOICE SERVICE NAME]</span> ko kahani ka text, awaaz banane ke liye. Yeh services us text ko apni tay ki hui avadhi tak rakh sakti hain. Wahan se hum use delete nahi kar sakte.</p>
+    <p><span class="team">[TEAM: say here, truthfully, where a buyer's photos are kept (which phone, which computer, any backup) and who can see them. Only the team can confirm this.]</span></p>
+    <p>Agar aap film nahi khareedte, to hum aapki photos unke aane ke din se <span data-days="unpaid">7</span> din ke andar delete kar dete hain, aur jis din delete karte hain usi din chat mein likh dete hain. Agar aap film khareedte hain, to saaf film bhejne ke din se <span data-days="paid">30</span> din ke andar photos delete kar dete hain, ya aap kahein to pehle. Uske baad hum film ko badal ya dobara bhej nahi sakte.</p>
+    <p>Jo chhota, nishaan wala preview humne bheja, woh aapke phone mein rehta hai. Use hum wapas nahi le sakte. Jo photo aap nahi bhejna chahte, use mat bhejiye. Bachchon ki photo ke liye maata-pita ki ijaazat chahiye. Aapki film ko sample ya ad mein hum aapki alag likhit haan ke baad hi dikhate hain. Na kehne se aapki film mein kuch nahi badalta.</p>
+  </details>
+
+  <details id="hi-faq-ai">
+    <summary>Kya yeh AI se bani hai?</summary>
+    <p>Yeh AI ki madad se banti hai (AI-assisted). Software script likhta hai, awaaz banata hai aur film jodta hai. Ek insaan script ko aapke jawabon se milata hai, har naam sunta hai aur har film dekhta hai. "AI-assisted" ki line chhoti hai, neeche ke kone mein. Woh kaisi dikhti hai, yeh aap <span class="has-samples" hidden>upar ki sample film mein aur </span>apne preview mein dekh lete hain. Hum ise hatate nahi.</p>
+  </details>
+
+  <details id="hi-faq-pay">
+    <summary>Payment kaise hota hai? Kya OTP maangenge?</summary>
+    <p>Aap UPI se pay karte hain, apni poori film dekhne ke baad hi. Pay karte samay yeh naam dikhega: <b data-cfg="payment_name">[NAME ON PAYMENT SCREEN]</b>. Hum kabhi OTP, PIN ya screen share nahi maangte.</p>
+  </details>
+
+  <details id="hi-faq-refund">
+    <summary>Paisa wapas kab milta hai?</summary>
+    <p>Film late hui to poora paisa wapas, aur film bhi milegi. Pasand nahi aayi to saaf film milne ke 3 din ke andar bata dijiye. Poora paisa wapas. Refund hum usi din shuru karte hain.</p>
+  </details>
+
+  <details id="hi-faq-new">
+    <summary>Abhi koi customer review nahi hai. Kyon?</summary>
+    <p>Hum naye hain. Isiliye aap paisa dene se pehle poori film dekhte hain.</p>
+  </details>
+
+  <details id="hi-faq-self">
+    <summary>Kya main yeh khud bana sakta hoon?</summary>
+    <p>Haan. Phone ke free apps photo slideshow bana dete hain. Hum yeh jodte hain: aapke jawabon se likhi kahani, naam bolne wali awaaz, har naam check karne wala ek insaan, aur paisa dene se pehle preview. Khud banana achchha lagta ho to zaroor banaiye.</p>
+  </details>
+
+  <details id="hi-faq-hall">
+    <summary>Kya hall mein theek dikhegi?</summary>
+    <p>Film phone, TV ya projector ke liye bani hai. Badi LED wall par humne ise test nahi kiya hai, isliye wahan ka vaada nahi karte.</p>
+  </details>
+
+  <details id="hi-faq-gst">
+    <summary>Kya GST bill milega?</summary>
+    <p data-cfg="tax_line_hinglish">[TAX LINE]</p>
+  </details>
+
+  <details id="hi-faq-where">
+    <summary>Aap kahan se hain?</summary>
+    <p><b data-cfg="founder_name">[FOUNDER NAME]</b>, <span data-cfg="city">[CITY]</span>.<br><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span>.<br>WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></p>
+  </details>
+</section>
+</div>
+
+<!-- ============================== ENGLISH ============================== -->
+<div class="en" lang="en" id="page-en">
+
+<section id="en-headline" class="hero">
+  <h1>A 60-second or 2-minute film for Mummy-Papa, made from your family photos. Watch the whole film before you pay.</h1>
+  <p class="sub">For an anniversary, a 60th birthday or a retirement function. A narrator tells their story in Hindi or Hinglish (Hindi with some English words, the way many families speak). Rs 999 for 60 seconds, Rs 1,499 for 2 minutes, by UPI. We are new and have no customer reviews yet.</p>
+</section>
+
+<div id="en-ai" class="ai">
+  <p><b>What AI does here:</b> it writes the words and makes the voice. Nothing is done to faces. Your photos are not changed and are not given to any AI tool. <span class="team">[TEAM: publish this block only after a person has confirmed that every sentence in it is true for the way the team really works. Then delete this note.]</span></p>
+  <p>This film is AI-assisted. Software writes the script, makes the narrator's voice and builds the film. A person checks the script against your answers, listens to every name and watches every film. A small "AI-assisted" line stays on the film and on the end card. We do not remove it.</p>
+</div>
+
+<div id="en-price" class="price">
+  <p class="big"><span>60-second film: Rs 999.</span> <span>2-minute film: Rs 1,499.</span></p>
+  <p>The 2-minute film uses twice the photos (20 to 30) and twice the story, and takes us twice the checking.</p>
+  <p>One payment. No subscription. No paid extras.</p>
+  <p class="after">You pay only after you have watched your whole film.</p>
+  <p>Pay by UPI. The name you see when you pay is <b data-cfg="payment_name">[NAME ON PAYMENT SCREEN]</b>. If you see any other name, do not pay, and ask us.</p>
+  <p><b>We never ask for an OTP, a PIN or a screen share. We never send a collect request.</b></p>
+</div>
+
+<section id="en-steps">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li>Message <span data-cfg="founder_name">[FOUNDER NAME]</span> on WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span>. Send your photos in the chat: 10 to 15 for a 60-second film, 20 to 30 for a 2-minute film. Answer a few questions about the person or couple, by text or voice note. No form is needed.</li>
+    <li>Say each name in a voice note, the way you say it at home. A software voice can say names wrongly, so a person on our team listens to every name before the film reaches you. Tell us how to address each person (for example "Sharma ji", or "Swargiya" for someone who has died) and in which order to name the family. We follow it.</li>
+    <li>Software writes a short story from your answers, makes the narrator's voice and builds the film. Your photos stay still, with slow zoom and pan. We write only what you tell us.</li>
+    <li>A person reads the script against your answers, listens to every name and watches the film once. Then we send it to you.</li>
+    <li>You get your whole film to watch. You pay nothing for this. It is a preview: small and a little blurry, like a video forwarded on WhatsApp, with a "PREVIEW" band that keeps moving across the picture, and a soft voice that says "preview" about every 20 seconds. Picture and sound are lower quality than the final film.</li>
+    <li>All photos and answers in by 6 pm: the preview reaches you by 10 am the next day. We write the date and time in the chat.</li>
+    <li>You can ask us to fix four things: a name, a fact, a photo or the music. If a fact is wrong, we correct it or take it out. We do not reword the story. If the story does not feel right to you, do not pay. You owe nothing.</li>
+    <li>If you like it, pay by UPI. If you do not, you pay nothing. If you do not buy, we delete your photos within <span data-days="unpaid">7</span> days of the day they arrive.</li>
+    <li>After payment we send the same film clean: sharp and full size, made for a phone, a TV or a projector, with no "PREVIEW" band and no spoken "preview". It reaches you in the chat within 24 hours of payment. We write the date and time in the chat.</li>
+    <li>Order at least 3 days before the function. If the date is closer, ask. We say yes only if we are sure. If your date is too close for us to be sure, we tell you at once, before you send any photos.</li>
+  </ol>
+</section>
+
+<section id="en-promise">
+  <div class="promise">
+    <h2>Money back</h2>
+    <p><b>Watch first.</b> You see your whole film before you pay anything.</p>
+    <p><b>Late:</b> if the film misses the date and time we wrote in the chat, you get a full refund, and you still get the film.</p>
+    <p><b>Not happy:</b> tell us within 3 days of getting the clean film. Full refund. We start the refund the same day.</p>
+    <p><b>If you do not buy:</b> nothing to pay. We delete your photos within <span data-days="unpaid">7</span> days of the day they arrive.</p>
   </div>
 </section>
 
-<!-- 9. SAMPLE FILMS. Hidden until config.js lists real, consented films. -->
-<section id="samples" hidden>
-  <h2 class="hi" lang="hi-Latn" data-added>Sample filmein</h2>
-  <h2 class="en" lang="en" data-added>Sample films</h2>
-  <p class="hi" lang="hi-Latn">Page par <span data-count="samples">[TRUE NUMBER]</span> sample film hain, asli parivaron ki likhit ijaazat se.</p>
-  <p class="en" lang="en">The page shows <span data-count="samples">[TRUE NUMBER]</span> sample films, made for real families with their written consent.</p>
-  <div id="sample-list"></div>
+<section id="en-film">
+  <h2>What the film is, and what we never do</h2>
+  <p><b>What the film is:</b> your own photos, kept still with slow zoom. A narrator's voice made by software. Music we hold a licence for. A small "AI-assisted" line.</p>
+  <p><b>What we never do:</b> make a face move or speak. Copy anyone's voice. Make a voice for someone who has died. Use film songs or celebrity faces. Show your film to anyone without your separate written yes.</p>
 </section>
 
-<!-- 10. HONEST LIMITS -->
-<section id="limits">
-  <div class="hi" lang="hi-Latn">
-    <h2>Saaf baat:</h2>
-    <ul>
-      <li>Hum naye hain. Abhi koi customer review nahi hai. <span class="has-samples" hidden>Page par <span data-count="samples">[TRUE NUMBER]</span> sample film hain, asli parivaron ki likhit ijaazat se.</span><span class="no-samples" data-added>Abhi is page par koi sample film nahi hai.</span></li>
-      <li>Film AI ki madad se banti hai. Script mein AI madad karta hai aur narration AI ki awaaz mein hota hai. Har film ek insaan check karta hai. Film ke kone mein chhota 'AI-assisted' likha rahega, chehre par nahi.</li>
-      <li>Photos jaisi hain waisi rehti hain, bas halka zoom.</li>
-      <li>Awaaz narrator ki hai, aapke rishtedaar ki nahi. Hum kisi ki awaaz copy nahi karte. Jo log ab nahi rahe, unhe bolta ya hilta hua nahi dikhate.</li>
-      <li>Filmi gaane film mein nahi lagte.</li>
-      <li>Abhi sirf Hindi aur Hinglish. Bengali, Punjabi, Marathi, Gujarati, Marwari abhi taiyaar nahi. Number chhod dijiye, taiyaar hone par batayenge.</li>
-      <li>Function se kam se kam 3 din pehle order kijiye. Hum din mein gin kar hi filmein banate hain, isliye kabhi mana bhi kar sakte hain.</li>
-      <li>Videsh se card payment abhi chalu nahi hai. Indian account ke UPI se pay kar sakte hain.</li>
-      <li>Photos sirf aapki film ke liye. 30 din mein delete. Bachchon ki photo ke liye maata-pita ki ijaazat.</li>
-      <li data-added>Naam galat bole ja sakte hain. Isiliye aap unhe pehle sunte hain.</li>
-      <li data-added>'AI-assisted' ki line poori film mein aur end card par rehti hai. Hum ise hatate nahi.</li>
-      <li data-added>Celebrity ka chehra ya awaaz nahi. Jo log ab nahi rahe, unki photo still photo ki tarah aa sakti hai.</li>
-      <li data-added>Full HD file TV ya projector ke liye theek hai. Badi LED wall ke liye nahi bani.</li>
-      <li data-added>Aap kahein to photos 30 din se pehle bhi delete kar dete hain. Kisi film ko sample ki tarah hum alag likhit ijaazat ke baad hi dikhate hain.</li>
-    </ul>
+<section id="en-who">
+  <h2>Who you talk to</h2>
+  <div class="card">
+    <div class="photo founder-photo">[FOUNDER PHOTO]</div>
+    <div>
+      <p>You talk to one person: <b data-cfg="founder_name">[FOUNDER NAME]</b>, in <span data-cfg="city">[CITY]</span>.</p>
+      <p><span data-cfg="founder_name">[FOUNDER NAME]</span> answers on WhatsApp from 9 am to 9 pm, India time.</p>
+      <p>WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></p>
+    </div>
   </div>
-  <div class="en" lang="en">
-    <h2>Honest limits</h2>
-    <ul>
-      <li>We are a new seller. We have no customer reviews yet. <span class="has-samples" hidden>The page shows <span data-count="samples">[TRUE NUMBER]</span> sample films, made for real families with their written consent.</span><span class="no-samples" data-added>There are no sample films on this page yet.</span></li>
-      <li>The film is AI-assisted. AI helps write the script. The narrator is an AI voice. A person checks every script and every film. It is not a human narrator and not your relative.</li>
-      <li>A small "AI-assisted" line sits in the bottom corner for the whole film and on the end card. Never across a face. We do not remove it.</li>
-      <li>Names can be said wrongly. That is why you hear them first.</li>
-      <li>Hindi and Hinglish only today. Bengali, Punjabi, Marathi, Gujarati, Marwari and south Indian languages are not ready. Leave your number and we will tell you when one is.</li>
-      <li>No film songs. No copied voices. No celebrity faces or voices. We do not make a person who has died speak or move. Their photo can appear as a still photo.</li>
-      <li>The Full HD file is right for a TV or projector. It is not made for a large LED wall.</li>
-      <li>We make a limited number of previews and films each day. We may say no.</li>
-      <li>Photos are personal data. We use them only for your film. We delete them within 30 days, or sooner if you ask. For photos of children we need a parent's consent. We show a film as a sample only with separate written consent.</li>
-    </ul>
-  </div>
+  <p style="margin-top:10px" class="takes-calls" hidden>Want to hear us first? Ask <span data-cfg="founder_name">[FOUNDER NAME]</span> for a WhatsApp call, 9 am to 9 pm India time.</p>
+  <p style="margin-top:10px">We are a small new team in India.</p>
+  <p class="has-samples" hidden>The sample films on this page are of our own parents. Our team made them with our parents' written consent.</p>
+  <p class="no-samples">There are no sample films on this page yet.</p>
+  <p>The name you see when you pay: <b data-cfg="payment_name">[NAME ON PAYMENT SCREEN]</b>.</p>
+  <p><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span>.</p>
 </section>
 
-<!-- 11. FAQ: the questions the panel asked -->
-<section id="faq">
-  <h2 class="hi" lang="hi-Latn" data-added>Sawaal-jawab</h2>
-  <h2 class="en" lang="en" data-added>Questions and answers</h2>
+<section id="en-faq">
+  <h2>Questions and answers</h2>
 
-  <details id="faq-who-for">
-    <summary><span class="hi" lang="hi-Latn" data-added>Yeh kiske liye hai?</span><span class="en" lang="en">Who it is for</span></summary>
-    <div class="hi" lang="hi-Latn" data-added>
-      <p>Kaam-kaaji beta ya beti, umar lagbhag 28 se 45, Hindi bolne wale parivaar se, India ke kisi shehar mein ya videsh mein. Mummy-Papa ki anniversary, 50th, 60th ya 70th birthday, ya retirement function 3 se 21 din door hai. Aksar bhai-behen milkar kharch baant-te hain. Jo maata-pita khud aisi film chahte hain, woh hamara message apne bete ya beti ko forward kar sakte hain.</p>
-      <p>Kiske liye nahi: filmi gaane wala free status video. Shaadi ke LED-wall ka showpiece. Jin parivaron ko Hindi ya Hinglish ke alawa kisi aur bhasha mein narration chahiye. Jo chahte hain ki koi rishtedaar jo ab nahi rahe, woh bole.</p>
-    </div>
-    <div class="en" lang="en">
-      <p>A working son or daughter, about 28 to 45, from a Hindi-speaking family, in an Indian city or abroad. Mummy-Papa's anniversary, a 50th, 60th or 70th birthday, or a retirement function is 3 to 21 days away. Often brothers and sisters share the cost. A parent who wants one can forward our message to a son or daughter.</p>
-      <p>Not for: a free status video with a film song. A wedding LED-wall showpiece. Families who need narration in a language other than Hindi or Hinglish. Anyone who wants a relative who has died to speak.</p>
-    </div>
+  <details id="en-faq-preview">
+    <summary>What does the preview look like?</summary>
+    <p>It is your whole film, start to end. It is small and a little blurry, like a video forwarded on WhatsApp (640x360). A "PREVIEW" band keeps moving across the picture. A soft voice says "preview" about every 20 seconds. The clean film comes after payment: sharp and full size (Full HD, 1080p), with no band and no spoken word.</p>
   </details>
 
-  <details id="faq-song">
-    <summary><span class="hi" lang="hi-Latn" data-added>Kya hamara pasandida filmi gaana lag sakta hai?</span><span class="en" lang="en" data-added>Can you put our favourite film song in the film?</span></summary>
-    <div class="hi" lang="hi-Latn">
-      <p>Filmi gaane film mein nahi lagte. Music ke liye 6 licensed dhunon mein se ek chuniye, ya bina music wali film lijiye.</p>
-    </div>
-    <div class="en" lang="en">
-      <p>We never put a film song in the file. Music: choose 1 of 6 licensed instrumental tracks. You can hear them on the page first. Or take a version with narration and no music.</p>
-    </div>
+  <details id="en-faq-free">
+    <summary>Why is the preview free?</summary>
+    <p>Because we are new and you have no reason to trust us yet. The preview is small and marked. The clean film is what you pay for. Some people will watch and not buy. That is fine.</p>
   </details>
 
-  <details id="faq-hd">
-    <summary><span class="hi" lang="hi-Latn" data-added>Kya film TV ya projector par achchhi dikhegi?</span><span class="en" lang="en" data-added>Will the film look right on a TV or projector?</span></summary>
-    <div class="hi" lang="hi-Latn" data-added>
-      <p>Full HD file TV ya projector ke liye theek hai. Badi LED wall ke liye nahi bani. Saath mein WhatsApp par seedha chalne wala video aur 30 second ka status video bhi milta hai.</p>
-    </div>
-    <div class="en" lang="en">
-      <p>The Full HD file is right for a TV or projector. It is not made for a large LED wall. You also get a normal WhatsApp video that plays with one tap, and a 30-second vertical cut for status.</p>
-    </div>
+  <details id="en-faq-family">
+    <summary>Can I show the preview to my brothers and sisters?</summary>
+    <p>Yes. Forward it in the family before you decide. It stays small and marked. The person who pays can be someone else in the family. They can watch the preview first. The price and the name on the payment screen are the same.</p>
   </details>
 
-  <details id="faq-label">
-    <summary><span class="hi" lang="hi-Latn" data-added>'AI-assisted' kahan likha hota hai? Kya ise hata sakte hain?</span><span class="en" lang="en" data-added>Where is the "AI-assisted" line? Can you remove it?</span></summary>
-    <div class="hi" lang="hi-Latn">
-      <p>Film ke kone mein chhota 'AI-assisted' likha rahega, chehre par nahi. <span data-added>Yeh poori film mein neeche ke kone mein aur end card par rehta hai. Hum ise hatate nahi.</span></p>
-    </div>
-    <div class="en" lang="en">
-      <p>A small "AI-assisted" line sits in the bottom corner for the whole film and on the end card. Never across a face. We do not remove it.</p>
-    </div>
+  <details id="en-faq-change">
+    <summary>What can I change?</summary>
+    <p>You can ask us to fix four things: a name, a fact, a photo or the music. If a fact is wrong, we correct it or take it out. We do not reword the story. If the story does not feel right to you, do not pay. You owe nothing. Tell us in one message or voice note.</p>
   </details>
 
-  <details id="faq-photos">
-    <summary><span class="hi" lang="hi-Latn" data-added>Kitni photos bhejni hain?</span><span class="en" lang="en" data-added>How many photos do I send?</span></summary>
-    <div class="hi" lang="hi-Latn" data-added>
-      <p>60 second ki film ke liye 10 se 15 photos. 2 minute ki film ke liye 20 se 30 photos. Photos isi WhatsApp chat mein bhejiye.</p>
-    </div>
-    <div class="en" lang="en">
-      <p>A 60-second film (10 to 15 photos) or a 2-minute film (20 to 30 photos). Send photos in the chat.</p>
-    </div>
+  <details id="en-faq-length">
+    <summary>Which lengths and which languages?</summary>
+    <p>Two lengths: 60 seconds and 2 minutes. We do not make other lengths. The narration is in Hindi or Hinglish only today. Other languages are not ready.</p>
   </details>
 
-  <details id="faq-prints">
-    <summary><span class="hi" lang="hi-Latn" data-added>Purani album ki photos chalengi?</span><span class="en" lang="en" data-added>Can I use old printed photos from an album?</span></summary>
-    <div class="hi" lang="hi-Latn" data-added>
-      <p>Haan. Print ki saaf photo phone se kheench kar, ya scan karke, chat mein bhej dijiye. Photos jaisi hain waisi rehti hain: hum purani photo ko theek ya rangeen nahi karte. Free preview aapki apni photos se banta hai, to paisa dene se pehle aap dekh lete hain ki woh kaisi dikhti hain.</p>
-    </div>
-    <div class="en" lang="en" data-added>
-      <p>Yes. Take a clear picture of the print with your phone, or scan it, and send it in the chat. Photos stay as they are: we do not repair or colour old photos. The free preview clip is made from your own photos, so you see how they look before you pay.</p>
-    </div>
+  <details id="en-faq-voice">
+    <summary>Whose voice is it?</summary>
+    <p>A narrator's voice made by software. It is not a human narrator and not anyone in your family. We do not copy voices.</p>
   </details>
 
-  <details id="faq-gst">
-    <summary><span class="hi" lang="hi-Latn" data-added>Kya GST bill milega?</span><span class="en" lang="en" data-added>Do I get a GST bill?</span></summary>
-    <div class="hi" lang="hi-Latn">
-      <p data-cfg="tax_line_hinglish">[TAX LINE]</p>
-    </div>
-    <div class="en" lang="en">
-      <p data-cfg="tax_line_en">[TAX LINE]</p>
-    </div>
+  <details id="en-faq-late">
+    <summary>Someone in the family has passed away. Can they be in the film?</summary>
+    <p>Their photo can appear as a still photo, and the narrator can speak about them from your answers. We do not make a person who has died speak or move. Tell us how you want them named, for example with "Swargiya" or "ji". The narrator says it your way.</p>
   </details>
 
-  <details id="faq-refund">
-    <summary><span class="hi" lang="hi-Latn" data-added>Paisa wapas kab milta hai?</span><span class="en" lang="en" data-added>When do I get my money back?</span></summary>
-    <div class="hi" lang="hi-Latn">
-      <p>Film late hui to poora paisa wapas, aur film bhi milegi. Badlav ke baad bhi pasand na aaye to 3 din ke andar bata dijiye, poora paisa wapas.</p>
-    </div>
-    <div class="en" lang="en">
-      <p>Late: full refund, and you still get the film. Not happy after the changes: tell us within 3 days of delivery. Full refund. We start it the same day.</p>
-    </div>
+  <details id="en-faq-song">
+    <summary>Can you put our favourite film song in the film?</summary>
+    <p>No. We do not hold a licence for film songs, so we never put one in the file. <span class="has-tracks" hidden>You can listen to every track on this page before you write to us. </span>If the film will feel empty to you without the song, it is better not to order.</p>
   </details>
 
-  <details id="faq-otp">
-    <summary><span class="hi" lang="hi-Latn" data-added>Payment kaise hota hai? Kya OTP maangenge?</span><span class="en" lang="en" data-added>How do I pay? Will you ask for an OTP?</span></summary>
-    <div class="hi" lang="hi-Latn">
-      <p>Hum kabhi OTP ya PIN nahi maangte. Pasand aaye to UPI QR ya Razorpay se pay kijiye. Apni film ka preview dekhne ke baad hi paisa dena hai.</p>
-      <p data-added>Payment page par yeh naam dikhega: <b data-cfg="business_name">[BUSINESS NAME]</b>. Koi aur naam dikhe to pay mat kijiye aur humse poochiye.</p>
-    </div>
-    <div class="en" lang="en">
-      <p>We never ask for an OTP or PIN. Pay by UPI QR or a Razorpay link to a named business. You pay only after you have seen the preview of your own film.</p>
-      <p data-added>The name you see when you pay is: <b data-cfg="business_name">[BUSINESS NAME]</b>. If you see any other name, do not pay, and ask us.</p>
-    </div>
+  <details id="en-faq-sibling">
+    <summary>The old photos are with my brother or sister</summary>
+    <p>Photos can come from more than one person. A brother or sister can send theirs to the same WhatsApp number. Tell us their name first. Phone pictures of album pages are fine. There is no rush: the next-morning time starts only when all photos and answers are in.</p>
   </details>
 
-  <details id="faq-where">
-    <summary><span class="hi" lang="hi-Latn" data-added>Aap kahan se hain?</span><span class="en" lang="en" data-added>Where are you based?</span></summary>
-    <div data-added>
-      <p><b data-cfg="founder_name">[FOUNDER NAME]</b>, <span data-cfg="city">[CITY]</span>.<br>
-      <span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span>.<br>
-      WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></p>
-      <p class="hi" lang="hi-Latn">Ek asli insaan Hindi mein jawab deta hai, subah 9 se raat 9 baje tak (India time).</p>
-      <p class="en" lang="en">A real person replies in Hindi, 9 am to 9 pm India time.</p>
-    </div>
+  <details id="en-faq-prints">
+    <summary>Can I use old printed photos from an album?</summary>
+    <p>Yes. Take a clear picture of the print with your phone and send it in the chat. Photos stay as they are. We do not repair or colour old photos. You see how they look in the preview before you pay.</p>
   </details>
+
+  <details id="en-faq-photos">
+    <summary>What happens to my photos?</summary>
+    <p>We use them only for your film. Our film tools do not send your photos to any AI service: the film is put together on our own computer. Two outside AI services get text only: <span data-cfg="writing_service">[WRITING SERVICE NAME]</span> gets your answers and the names, to write the story. <span data-cfg="voice_service">[VOICE SERVICE NAME]</span> gets the story text, to make the voice. Those services may keep that text for their own period. We cannot delete it there.</p>
+    <p><span class="team">[TEAM: say here, truthfully, where a buyer's photos are kept (which phone, which computer, any backup) and who can see them. Only the team can confirm this.]</span></p>
+    <p>If you do not buy, we delete your photos within <span data-days="unpaid">7</span> days of the day they arrive, and we write to you in the chat on the day it is done. If you buy, we delete your photos within <span data-days="paid">30</span> days of the day we send the clean film, or sooner if you ask. After that we cannot change the film or send it again.</p>
+    <p>The small marked preview we sent you stays on your phone. We cannot take it back. You may leave out any photo you do not want to send. For photos of children we need a parent's consent. We show your film as a sample or in an ad only with your separate written yes. Saying no changes nothing about your film.</p>
+  </details>
+
+  <details id="en-faq-ai">
+    <summary>Is this made by AI?</summary>
+    <p>It is AI-assisted. Software writes the script, makes the voice and builds the film. A person checks the script against your answers, listens to every name and watches every film. The "AI-assisted" line is small, in a bottom corner. You see exactly how it looks <span class="has-samples" hidden>in the sample film above and </span>in your own preview. We do not remove it.</p>
+  </details>
+
+  <details id="en-faq-pay">
+    <summary>How do I pay? Will you ask for an OTP?</summary>
+    <p>You pay by UPI, only after you have watched your whole film. The name you see when you pay is <b data-cfg="payment_name">[NAME ON PAYMENT SCREEN]</b>. We never ask for an OTP, a PIN or a screen share.</p>
+  </details>
+
+  <details id="en-faq-refund">
+    <summary>When do I get my money back?</summary>
+    <p>If the film is late: full refund, and you still get the film. If you are not happy: tell us within 3 days of getting the clean film. Full refund. We start it the same day.</p>
+  </details>
+
+  <details id="en-faq-new">
+    <summary>Why are there no reviews?</summary>
+    <p>We are new. That is why you watch the whole film before you pay.</p>
+  </details>
+
+  <details id="en-faq-self">
+    <summary>Can I make this myself?</summary>
+    <p>Yes. Free phone apps make a photo slideshow. What we add: a story written from your answers, a narrator who says the names, a person who checks every name, and a preview before you pay. If you enjoy making it yourself, please do.</p>
+  </details>
+
+  <details id="en-faq-hall">
+    <summary>Will it look right in a hall?</summary>
+    <p>It is made for a phone, a TV or a projector. We have not tested it on a large LED wall, so we do not promise it there.</p>
+  </details>
+
+  <details id="en-faq-gst">
+    <summary>Do I get a GST bill?</summary>
+    <p data-cfg="tax_line_en">[TAX LINE]</p>
+  </details>
+
+  <details id="en-faq-where">
+    <summary>Where are you based?</summary>
+    <p><b data-cfg="founder_name">[FOUNDER NAME]</b>, <span data-cfg="city">[CITY]</span>.<br><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span>.<br>WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></p>
+  </details>
+</section>
+</div>
+
+<!-- MUSIC TRACKS. Hidden until config.js lists licensed tracks a buyer can play here. -->
+<section id="music" hidden>
+  <h2 class="hi" lang="hi-Latn">Music ki dhunein</h2>
+  <h2 class="en" lang="en">Music tracks</h2>
+  <p class="hi" lang="hi-Latn">Humein likhne se pehle har dhun yahan sun lijiye. Filmi gaane hum nahi lagate.</p>
+  <p class="en" lang="en">Listen to every track here before you write to us. We do not use film songs.</p>
+  <ol class="slots" id="music-slots"></ol>
 </section>
 
 </main>
 
 <footer>
-  <p class="hi" lang="hi-Latn">Film AI ki madad se banti hai. Script mein AI madad karta hai aur narration AI ki awaaz mein hota hai. Har film ek insaan check karta hai.</p>
-  <p class="en" lang="en">The film is AI-assisted. AI helps write the script. The narrator is an AI voice. A person checks every script and every film.</p>
+  <p class="hi" lang="hi-Latn">Yeh film AI ki madad se banti hai (AI-assisted). Software script likhta hai, awaaz banata hai aur film jodta hai. Ek insaan har script, har naam aur har film check karta hai.</p>
+  <p class="en" lang="en">This film is AI-assisted. Software writes the script, makes the narrator's voice and builds the film. A person checks every script, every name and every film.</p>
   <p><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="city">[CITY]</span></p>
   <p id="policy-links">
     <a href="policies/about.html">About</a> ·
@@ -453,7 +490,7 @@ footer a{color:#7a1f2b}
 <div class="cta-bar">
   <a id="wa" class="cta" aria-disabled="true" rel="noopener">
     <span class="hi" lang="hi-Latn">WhatsApp par chat kijiye</span><span class="en" lang="en">Chat on WhatsApp</span>
-    <small id="wa-sub"><span class="hi" lang="hi-Latn" data-added>Subah 9 se raat 9 baje tak, India time</span><span class="en" lang="en" data-added>9 am to 9 pm India time</span></small>
+    <small id="wa-sub"><span class="hi" lang="hi-Latn">Subah 9 se raat 9 baje tak, India time</span><span class="en" lang="en">9 am to 9 pm India time</span></small>
   </a>
 </div>
 
@@ -470,6 +507,10 @@ footer a{color:#7a1f2b}
     if (typeof v !== "string") { return false; }
     v = v.trim();
     return v !== "" && !(v.charAt(0) === "[" && v.charAt(v.length - 1) === "]");
+  }
+  function each(selector, fn) {
+    var found = document.querySelectorAll(selector);
+    for (var i = 0; i < found.length; i++) { fn(found[i]); }
   }
 
   // SOURCE TAG, taken from the page URL, so the team knows ad, organic or referral.
@@ -495,50 +536,64 @@ footer a{color:#7a1f2b}
   window.kitSourceTag = sourceTag;
 
   // 1. Fill every data-cfg element from config.js (text only, never HTML).
-  var nodes = document.querySelectorAll("[data-cfg]");
-  for (var i = 0; i < nodes.length; i++) {
-    var val = C[nodes[i].getAttribute("data-cfg")];
-    if (typeof val === "string" && val.trim() !== "") { nodes[i].textContent = val; }
-  }
+  each("[data-cfg]", function (node) {
+    var val = C[node.getAttribute("data-cfg")];
+    if (typeof val === "string" && val.trim() !== "") { node.textContent = val; }
+  });
   if (filled(C.brand_name)) {
     document.title = C.brand_name + ": family photo film for Mummy-Papa (AI-assisted)";
   }
 
-  // 2. Founder photo.
+  // 2. The delete periods are written in the page as plain numbers. If config.js
+  //    holds a different number, show the config's, and tell the team (step 9).
+  var periods = { unpaid: C.unpaid_delete_days, paid: C.paid_delete_days };
+  var periodsDiffer = false;
+  each("[data-days]", function (node) {
+    var want = periods[node.getAttribute("data-days")];
+    if (typeof want === "number" && String(want) !== node.textContent.trim()) {
+      periodsDiffer = true;
+      node.textContent = String(want);
+    }
+  });
+
+  // 3. The front person's photo, and the offer of a call if that person agreed.
   if (filled(C.founder_photo)) {
-    var ph = document.getElementById("founder-photo");
-    var img = document.createElement("img");
-    img.src = C.founder_photo;
-    img.alt = filled(C.founder_name) ? C.founder_name : "";
-    ph.textContent = "";
-    ph.appendChild(img);
+    each(".founder-photo", function (ph) {
+      var img = document.createElement("img");
+      img.src = C.founder_photo;
+      img.alt = filled(C.founder_name) ? C.founder_name : "";
+      ph.textContent = "";
+      ph.appendChild(img);
+    });
+  }
+  if (C.front_takes_calls === true) {
+    each(".takes-calls", function (node) { node.hidden = false; });
   }
 
-  // 3. Music: six slots. A slot plays only when config.js names a file.
-  var tracks = Array.isArray(C.music_tracks) ? C.music_tracks : [];
-  var readyTracks = 0;
-  var slots = document.querySelectorAll("#music-slots li");
-  for (var s = 0; s < slots.length; s++) {
-    var t = tracks[s];
-    if (t && filled(t.file)) {
-      readyTracks++;
-      var empties = slots[s].querySelectorAll(".slot-empty");
-      for (var e = 0; e < empties.length; e++) { empties[e].parentNode.removeChild(empties[e]); }
-      if (filled(t.title)) { slots[s].querySelector(".slot-name").textContent = t.title; }
+  // 4. Music: only the tracks config.js names. None -> the section stays hidden.
+  var tracks = (Array.isArray(C.music_tracks) ? C.music_tracks : []).filter(function (t) {
+    return t && filled(t.file);
+  });
+  if (tracks.length > 0) {
+    var slots = document.getElementById("music-slots");
+    tracks.forEach(function (t, index) {
+      var li = document.createElement("li");
+      li.textContent = filled(t.title) ? t.title : "Track " + (index + 1);
       var audio = document.createElement("audio");
       audio.controls = true;
       audio.preload = "none";
       audio.src = t.file;
-      slots[s].appendChild(audio);
-    }
+      li.appendChild(audio);
+      slots.appendChild(li);
+    });
+    document.getElementById("music").hidden = false;
+    each(".has-tracks", function (node) { node.hidden = false; });
   }
 
-  // 4. Sample films: only real ones with a public-consent date. None -> section stays hidden.
+  // 5. Sample films: only real ones with a page-consent date. None -> the block stays hidden.
   var samples = (Array.isArray(C.samples) ? C.samples : []).filter(function (x) {
-    return x && filled(x.video) && filled(x.public_consent_date);
+    return x && filled(x.video) && filled(x.page_consent_date);
   });
-  var counts = document.querySelectorAll("[data-count='samples']");
-  for (var c = 0; c < counts.length; c++) { counts[c].textContent = String(samples.length); }
   if (samples.length > 0) {
     var list = document.getElementById("sample-list");
     samples.forEach(function (x) {
@@ -556,14 +611,12 @@ footer a{color:#7a1f2b}
       wrap.appendChild(cap);
       list.appendChild(wrap);
     });
-    document.getElementById("samples").hidden = false;
-    var has = document.querySelectorAll(".has-samples");
-    var none = document.querySelectorAll(".no-samples");
-    for (var h = 0; h < has.length; h++) { has[h].hidden = false; }
-    for (var n = 0; n < none.length; n++) { none[n].hidden = true; }
+    document.getElementById("sample-top").hidden = false;
+    each(".has-samples", function (node) { node.hidden = false; });
+    each(".no-samples", function (node) { node.hidden = true; });
   }
 
-  // 5. The one WhatsApp button. The prefilled message carries the source tag.
+  // 6. The one WhatsApp button. The prefilled message carries the source tag.
   var digits = String(C.whatsapp_digits || "").replace(/\D/g, "");
   var numberOk = digits.length >= 10 && digits.length <= 15;
   var tag = sourceTag(window.location.search);
@@ -579,7 +632,7 @@ footer a{color:#7a1f2b}
     wa.removeAttribute("aria-disabled");
   }
 
-  // 6. Language: Hinglish first. ?lang=en or the last choice switches to English.
+  // 7. Language: Hinglish first. ?lang=en or the last choice switches to English.
   try {
     var q = new URLSearchParams(window.location.search).get("lang");
     var saved = window.localStorage.getItem("kit_lang");
@@ -591,15 +644,18 @@ footer a{color:#7a1f2b}
   });
   setLink();
 
-  // 7. Team note: what a person still has to fill before this page may go live.
+  // 8. Team note: what a person still has to fill before this page may go live.
+  //    tools/check_pages.py --publish is the full check; this is the reminder.
   var todo = [];
   var need = [
-    ["founder_name", "the real name of the person who fronts the service"],
+    ["founder_name", "the real name of the front person"],
     ["founder_photo", "that person's real photo"],
     ["city", "the city"],
-    ["business_name", "the business name shown on the payment page"],
+    ["business_name", "the business name"],
     ["business_address", "the business address"],
+    ["payment_name", "the name shown on the UPI payment screen"],
     ["whatsapp_display", "the WhatsApp Business number as people read it"],
+    ["voice_service", "the name of the AI voice service"],
     ["tax_line_en", "the GST / bill line in English (ask the accountant)"],
     ["tax_line_hinglish", "the GST / bill line in Hinglish"],
     ["hinglish_checked_by", "the name of the native speaker who read the Hinglish text"]
@@ -608,8 +664,11 @@ footer a{color:#7a1f2b}
     if (!filled(C[need[k][0]])) { todo.push("config.js " + need[k][0] + ": " + need[k][1]); }
   }
   if (!numberOk) { todo.push("config.js whatsapp_digits: digits only, with country code. The button is off until then."); }
-  if (readyTracks < 6) { todo.push("Music: " + readyTracks + " of 6 licensed tracks are in config.js."); }
-  if (samples.length < 3) { todo.push("Sample films: " + samples.length + " real, consented films are in config.js. The plan says go live with at least 3."); }
+  if (samples.length === 0) { todo.push("Sample films: none in config.js. The page does not go live without a real sample film that has consent for the page."); }
+  if (tracks.length === 0) { todo.push("Music: no licensed track in config.js yet."); }
+  if (periodsDiffer) { todo.push("Delete periods: config.js and the text of this page hold different numbers. Run the page check."); }
+  var open = document.querySelectorAll(".team").length;
+  if (open > 0) { todo.push("Blanks marked TEAM in the page text: " + open + ". Fill or confirm each one, then delete the note."); }
   if (todo.length) {
     var ul = document.getElementById("team-list");
     todo.forEach(function (line) {

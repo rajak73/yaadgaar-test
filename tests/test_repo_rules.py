@@ -164,8 +164,7 @@ class PhotosStayStill(unittest.TestCase):
     ALLOWED = (r"no moving[- ]photo", r"no paid extra", r"no paid add-?ons?", r"no moving photos")
 
     def customer_files(self):
-        files = ["index.html", "config.js", os.path.join("docs", "offer_v2.txt"),
-                 os.path.join("whatsapp", "message_pack.txt")]
+        files = ["index.html", "config.js", os.path.join("whatsapp", "message_pack.txt")]
         files += [os.path.join("policies", name) for name in sorted(os.listdir(os.path.join(ROOT, "policies")))]
         return files
 
@@ -184,13 +183,16 @@ class PhotosStayStill(unittest.TestCase):
 
     def test_the_refusal_lines_are_still_there(self):
         self.assertIn("We do not make a person who has died speak or move.", read("index.html"))
-        self.assertIn("unhe bolta ya hilta hua nahi dikhate", read("index.html"))
+        self.assertIn("unhe hum bolta ya hilta hua nahi dikhate", read("index.html"))
+        self.assertIn("What we never do:</b> make a face move or speak.", read("index.html"))
         self.assertIn("we do not make a person who has died speak or move", read("whatsapp", "message_pack.txt"))
 
     def test_the_page_still_says_photos_stay_as_they_are(self):
         page = read("index.html")
-        self.assertIn("Photos stay as they are, with slow zoom.", page)
-        self.assertIn("Photos jaisi hain waisi rehti hain, bas halka zoom.", page)
+        self.assertIn("Your photos stay still, with slow zoom and pan.", page)
+        self.assertIn("Aapki photos still rehti hain, bas halka zoom aur pan.", page)
+        self.assertIn("Photos stay as they are.", page)
+        self.assertIn("Photos jaisi hain waisi rehti hain.", page)
 
 
 class StandardLibraryOnly(unittest.TestCase):

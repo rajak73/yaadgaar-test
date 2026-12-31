@@ -94,8 +94,14 @@ class RealPagesAreClean(unittest.TestCase):
 
     def test_the_honest_lines_are_on_the_offer_page(self):
         html = read("index.html")
-        self.assertIn("We have no customer reviews yet.", html)
+        self.assertIn("We are new and have no customer reviews yet.", html)
         self.assertIn("Abhi koi customer review nahi hai.", html)
+
+    def test_a_heading_may_say_the_honest_line_and_nothing_more(self):
+        self.assertEqual(kinds("<details><summary>Why are there no reviews?</summary><p>We are new.</p></details>"), [])
+        self.assertEqual(kinds("<details><summary>Abhi koi customer review nahi hai. Kyon?</summary><p>x</p></details>"), [])
+        self.assertIn("heading", kinds("<h2>No reviews yet? Read our customer reviews</h2>"))
+        self.assertIn("heading", kinds("<h2>We have no reviews, only testimonials</h2>"))
 
 
 class BadPagesAreCaught(unittest.TestCase):

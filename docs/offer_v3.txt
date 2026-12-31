@@ -1,0 +1,74 @@
+OFFER V3: WHERE THE WORDS ON THE OFFER PAGES COME FROM
+Written 31 December 2026 by the build engineer. This file is a record for the
+founders. It is not shown to buyers and no tool reads it.
+
+SOURCES, IN ORDER OF AUTHORITY
+1. The founders' decision of 31 December 2026: prices, stages, stop rules, caps
+   and what the product is. Nothing here changes any of those.
+2. The reader's list of changes after three SIMULATED panels (made-up people
+   played by an AI; used only to find unclear words, never as customer proof).
+   Where the reader gave new words, the pages use the reader's words.
+3. The launch desk's first draft of offer v3, for everything else.
+The Hinglish on the India page was written by AI. A native Hindi speaker on the
+team must read it before use.
+
+WHAT THE INDIA PAGE (index.html) SAYS
+- Price: Rs 999 for 60 seconds, Rs 1,499 for 2 minutes, by UPI. One payment.
+- The buyer watches the whole film before paying. The preview is small and a
+  little blurry (640x360), a "PREVIEW" band keeps moving across it, and a soft
+  voice says "preview" about every 20 seconds. The clean film (Full HD, 1080p)
+  comes after payment, within 24 hours.
+- Four fixed change types: a name, a fact, a photo, the music. The story is not
+  reworded. No number of rounds is stated, because the decision sets none.
+- Money back: late (missed the written date and time): full refund and the film.
+  Not happy: within 3 days of getting the clean film, full refund.
+- Deleting, said the same way everywhere:
+    unpaid buyers: within 7 days of the day the photos arrive (the decision);
+    paid buyers: within 30 days of the day the clean film is sent (the policy
+    drafts and the tracker; the lawyer must confirm the number).
+  Both numbers are in config.js (unpaid_delete_days, paid_delete_days).
+- What AI does: software writes the script, makes the voice and builds the
+  film. A person checks the script, hears every name and watches every film.
+- What the team never does: moving or speaking faces, copied voices, a voice
+  for someone who has died, film songs, celebrity faces, showing a film
+  without a separate written yes.
+- Who the buyer talks to: one named front person, 9 am to 9 pm India time.
+- The sample-film block sits above all other text and shows only the real
+  samples listed in config.js. The list ships empty, so the block ships hidden.
+
+WHERE THE BUILDER DID NOT USE THE DRAFT'S WORDS, AND WHY
+- "There are [true number] of them" (sample films) is left out. The standing
+  rule is no counts of films. The films themselves are on the page.
+- "Nobody has bought from us yet" and "We have no customers" are left out. They
+  stop being true on the day of the first sale. The page says "We are new" and
+  "We have no customer reviews yet", once at the top and once in the FAQ.
+- "Never across a face" (the AI-assisted line) is left out. The film maker puts
+  the line in a bottom corner. It cannot know where a face is.
+- "Your photos stay in this WhatsApp chat and on our one work computer" is not
+  written as a fact. Only the team can confirm where photos are kept. The page
+  has a marked blank there: [TEAM: ...].
+- "Your photos are ... not given to any AI tool" is on the page with a marked
+  TEAM note beside it. The kit's own tools send no photo to any AI service,
+  but only a person can confirm that nobody does so by hand.
+- "We make a limited number of films each day" is left out: no daily number is
+  set. The page says the team tells the buyer at once if the date is too close.
+- The offer of a WhatsApp call is shown only when front_takes_calls is true.
+- The line about listening to the music tracks on the page is shown only when
+  config.js lists tracks.
+
+LEFT OUT OF OFFER V3 (they were in the first plan; the decision rules out
+add-ons and custom work, or sets a different number)
+- Dollar prices on the India page, and every price of the first plan abroad.
+- The short preview clip and the separate names recording.
+- Any movement of a face.
+- One delete period for everybody.
+- The extra delivery files, the buyer's own voice message at the end, timed
+  delivery to the parents' number, and a version with no music.
+
+OPEN POINTS ONLY THE FOUNDERS OR THE LAWYER CAN CLOSE
+- Where the 7 days start. The kit counts from the day the photos arrive.
+- The period for paid buyers (30 days is carried over from the policy drafts).
+- How many times a buyer may ask for a fix, and when.
+- Whether a film only in memory of someone is offered. The page says nothing
+  about it, and the front person does not take one until that is decided.
+- Whether the "AI-assisted" line must also be in Hindi.

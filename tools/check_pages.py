@@ -36,7 +36,8 @@ WHAT IS ALLOWED
   "DRAFT: a lawyer must review this before it goes live"
   The word "preview", and "review" used as a verb in an ordinary sentence
   ("A person reviews every script").
-  A heading must not use the word at all, even as a verb: reword it.
+  A heading must not use the word at all, even as a verb: reword it. The one
+  exception is a heading that says the honest line ("Why are there no reviews?").
 
 If real buyers have written real reviews and the team decides to show them,
 change this rule on purpose, in a commit that says so. Do not work around it.
@@ -206,6 +207,10 @@ def label_hit(value):
 
 
 def heading_hit(text):
+    """The words of a title that name reviews, or ''. The honest line itself
+    ("Why are there no reviews?") is allowed; anything left after it is not."""
+    for pattern in HONEST_PATTERNS:
+        text = pattern.sub(" ", text)
     for pattern in HEADING_PATTERNS:
         found = pattern.search(text)
         if found:

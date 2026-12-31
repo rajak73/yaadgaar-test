@@ -18,7 +18,7 @@ class ConfigFile(unittest.TestCase):
     def test_team_only_details_ship_as_placeholders(self):
         for key in (
             "founder_name", "city", "business_name", "business_address",
-            "whatsapp_display", "email", "tax_line_en", "tax_line_hinglish",
+            "payment_name", "whatsapp_display", "email", "tax_line_en", "tax_line_hinglish",
             "site_url", "policy_date", "grievance_name", "voice_service",
             "governing_law",
         ):
@@ -30,6 +30,15 @@ class ConfigFile(unittest.TestCase):
         self.assertEqual(self.cfg["whatsapp_digits"], "")
         self.assertEqual(self.cfg["founder_photo"], "")
         self.assertEqual(self.cfg["hinglish_checked_by"], "")
+
+    def test_nobody_has_agreed_to_take_calls_yet(self):
+        self.assertIs(self.cfg["front_takes_calls"], False)
+
+    def test_delete_periods_are_the_trackers(self):
+        import tracker
+        self.assertEqual(self.cfg["unpaid_delete_days"], tracker.UNPAID_DELETE_AFTER_DAYS)
+        self.assertEqual(self.cfg["paid_delete_days"], tracker.DELETE_AFTER_DAYS)
+        self.assertEqual(self.cfg["unpaid_delete_days"], 7)       # the founders' decision
 
     def test_samples_and_music_ship_empty(self):
         self.assertEqual(self.cfg["samples"], [])

@@ -33,7 +33,7 @@ time, and count how many minutes of a person each film takes:
 
 | Part | What it does | AI used? |
 |---|---|---|
-| `index.html` + `config.js` | The offer page. Price first, one WhatsApp button, a source tag in the first message. | No |
+| `index.html` + `config.js` | The offer page for India (offer v3). Sample films first, then the price, one WhatsApp button, a source tag in the first message. | No (the Hinglish text was written by AI and waits for a native speaker) |
 | `policies/` | Six policy pages. All are drafts for a lawyer. | No |
 | `whatsapp/message_pack.txt` + `tools/fill_pack.py` | Ready replies in Hinglish, Hindi and English, with the team's names filled in. Sends nothing. | No |
 | `tools/tracker.py` | Counts every lead the same way, logs a person's minutes on each film, and prints each stop rule with its count and whether it is hit. | No |
@@ -57,7 +57,7 @@ do those things by hand.
 config.js                    the one config file: names, numbers, tracks, sample films
 index.html                   offer page (static, inline CSS and plain JavaScript)
 policies/                    about, contact, delivery, refund, terms, privacy (.html) + policy.js
-docs/offer_v2.txt            the offer text the page was built from, for reference
+docs/offer_v3.txt            where the words on the offer page come from, and what was left out
 whatsapp/message_pack.txt    29 ready replies, each in three languages
 media/                       real photo, music and sample films go here; git ignores them
 made_up/order_files/         four made-up families (one per occasion) for the dry run and tests
@@ -104,8 +104,8 @@ them in place. Do not weaken a test to get around one.
   customer reviews yet and the pages say so. `tools/check_pages.py` fails the
   build if such a section appears.
 - **Sample films are real or absent.** `samples` in `config.js` ships empty.
-  A film is listed only with the family's separate written consent to show it
-  publicly, and the page prints the true count of that list.
+  A film is listed only with the written consent of the people in it to show
+  it on the page, and the page prints no count of films or customers.
 - **Details only the team knows are placeholders** in square brackets, such as
   `[FOUNDER NAME]`, until a person fills them in `config.js`.
 - **Say where AI is used.** Every page and every film says "AI-assisted".
@@ -134,27 +134,30 @@ put it live before all of this is true:
    the AI label. Only then remove the DRAFT line and set `policy_date`.
 4. A native Hindi speaker has read the Hinglish and Hindi text on the page and
    in the message pack. Write that person's name in `hinglish_checked_by`.
-5. At least 3 real sample films are in `media/samples/` and in `samples`, each
-   with a public-consent date.
-6. Up to 6 licensed instrumental tracks are in `media/music/` and in
+5. At least one real sample film is in `media/samples/` and in `samples`, with
+   the parents' written consent for the page (`page_consent_date`). The films
+   are the stage 0 films of the team's own parents; the page says so.
+6. The licensed instrumental tracks are in `media/music/` and in
    `music_tracks`, and each licence covers paid films made for clients.
-7. The payment account works: a Rs 1 payment and a refund have been tested.
-8. The wording on the page, in the message pack and in the policy drafts says
-   what the founders' decision of 31 December 2026 says. Today it does not.
-   It is being rewritten elsewhere; until that is done, nothing here goes in
-   front of a buyer. The lines that are out of date:
+7. The payment account works: a Rs 1 payment and a refund have been tested,
+   and `payment_name` is the name that payment screen showed.
+8. Every `[TEAM:` note in the page text is filled or confirmed and then
+   deleted.
+9. The wording in the message pack and in the policy drafts says what the
+   founders' decision of 31 December 2026 says. The offer page for India
+   (`index.html`) does: it was rewritten to offer v3. The message pack and
+   the policy drafts are not yet; until they are, nothing here goes in
+   front of a buyer. The lines that are out of date there:
    - the price abroad: the text says $29 and $39 and UPI from abroad; the
-     decision says $49 and $69 by card (messages 01 and 07B, the page, the
-     terms draft);
+     decision says $49 and $69 by card (messages 01 and 07B, the terms draft);
    - the preview: the text says "a 15-second preview clip"; the buyer now
-     sees the whole film, small and marked (the page, messages 05A and 06,
-     the delivery and refund drafts);
+     sees the whole film, small and marked (messages 05A and 06, the delivery
+     and refund drafts);
    - the files: the text promises a Full HD file, a WhatsApp copy and a
-     30-second status cut; the film maker makes one Full HD file (the page,
-     message 08A);
+     30-second status cut; the film maker makes one Full HD file (message 08A);
    - deleting: the text says photos are deleted within 30 days; for a buyer
-     who does not pay it is now within 7 days (the page, message 04A, the
-     privacy draft).
+     who does not pay it is now within 7 days of the day the photos arrive
+     (message 04A, the privacy draft).
 
 
 ## 5. The three stages, day by day
@@ -386,11 +389,13 @@ means a person has not filled it yet. The keys:
 | Key | What it is |
 |---|---|
 | `brand_name` | Working name. Not trademark-checked. |
-| `founder_name` | The one real person who fronts the service. |
+| `founder_name` | The front person: the one real person the buyer talks to, 9 am to 9 pm India time. |
 | `founder_photo` | Path to that person's real photo, for example `media/founder.jpg`. |
+| `front_takes_calls` | `true` only when the front person has agreed to take WhatsApp calls. The page then offers one. |
 | `city` | City the team works from. |
-| `business_name` | The name the buyer sees on the payment page. |
-| `business_address` | Postal address for the Contact page. |
+| `business_name` | The seller's business name, shown with the address. |
+| `business_address` | Postal address for the page and the Contact page. |
+| `payment_name` | The name the buyer sees on the UPI payment screen. Copy it from a real Rs 1 test payment. |
 | `whatsapp_digits` | WhatsApp Business number, digits only, with country code, no plus sign. The button stays off until this is filled. |
 | `whatsapp_display` | The same number as people read it. |
 | `email` | Contact email. |
@@ -399,11 +404,14 @@ means a person has not filled it yet. The keys:
 | `site_url` | The live address of the page. |
 | `policy_date` | Date the lawyer-approved policies take effect. |
 | `grievance_name` | Person who handles complaints and privacy requests. |
+| `writing_service` | The AI writing service the script writer sends text to. The tool is built for this one service. |
 | `voice_service` | Name of the AI voice service the team chose. |
+| `unpaid_delete_days` | An unpaid buyer's photos are deleted within this many days of the day they arrive. The founders' decision: 7. |
+| `paid_delete_days` | A paid buyer's photos are deleted within this many days of the day the clean film is sent. 30, from the policy drafts; the lawyer must confirm it. |
 | `governing_law` | Law and courts line for the Terms. The lawyer fills it. |
 | `hinglish_checked_by` | Name of the native speaker who read the Hinglish text. |
-| `music_tracks` | Up to 6 licensed tracks: `{"title": "...", "file": "media/music/1.mp3"}`. |
-| `samples` | Real sample films only: `{"title": "...", "video": "...", "poster": "...", "public_consent_date": "2027-01-03"}`. Ship it empty. |
+| `music_tracks` | Licensed tracks a buyer can play on the page: `{"title": "...", "file": "media/music/1.mp3"}`. |
+| `samples` | Real sample films only, of the team's own parents: `{"title": "...", "video": "...", "poster": "...", "page_consent_date": "2027-01-10", "ads_consent_date": "", "social_consent_date": ""}`. Three separate consents. Ship it empty. |
 
 From Python:
 
@@ -416,8 +424,32 @@ prints what is filled and what is still a placeholder. In code:
 
 ### Offer page (index.html)
 
-Open `index.html` in a browser. It is Hinglish first, with an English switch
-(`?lang=en`). The WhatsApp button opens a chat with a prefilled first message
+Open `index.html` in a browser. This is the page for India: offer v3, rupees,
+UPI. It is Hinglish first, with an English switch (`?lang=en`). The whole
+offer is plain HTML, so it reads with JavaScript off; the script only fills
+the names and numbers from `config.js`, shows the sample films and music
+tracks that `config.js` lists, and builds the button. `docs/offer_v3.txt`
+records where the words come from and which lines of the draft were left out.
+
+What the page says: the buyer watches the whole film before paying (small,
+marked "PREVIEW", a soft spoken "preview" about every 20 seconds); Rs 999 and
+Rs 1,499 by UPI; four fixed change types; the money-back terms; the delete
+periods (unpaid buyers within 7 days of the day the photos arrive, paid buyers
+within 30 days of the day the clean film is sent); what AI does and does not
+do; what the team never does; and the one person the buyer talks to. A block
+at the very top shows the real sample films listed in `samples`. The list
+ships empty, so the block ships hidden.
+
+Three kinds of blank are left for people. Values in `config.js` that are still
+`[PLACEHOLDERS]`. Notes in the page text that start `[TEAM:`: one above the
+Hinglish text (written by AI, to be read by a native Hindi speaker), one
+beside the "What AI does here" block (a person confirms it is true), and one
+in the answer about photos (where a buyer's photos are kept: only the team
+knows). And the two optional lines: the offer of a WhatsApp call shows only
+when `front_takes_calls` is `true`, and the line about listening to the tracks
+shows only when `music_tracks` lists some.
+
+The WhatsApp button opens a chat with a prefilled first message
 that ends in `(code: TAG)`. The tag comes from the page address:
 
 | Page address | Tag in the message | Meaning |
@@ -428,9 +460,8 @@ that ends in `(code: TAG)`. The tag comes from the page address:
 | nothing | `organic` | Came on their own |
 
 Give each ad its own `?src=ad-NAME` link. Type the tag into the tracker as the
-lead's `--source`. The sample-films section hides itself while `samples` is
-empty. To host the page, copy `index.html`, `config.js`, `policies/` and the
-`media/` files to any static host by hand.
+lead's `--source`. To host the page, copy `index.html`, `config.js`,
+`policies/` and the `media/` files to any static host by hand.
 
 ### Policy pages (policies/)
 

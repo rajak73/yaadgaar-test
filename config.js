@@ -16,11 +16,17 @@
 
   KEYS
   brand_name          Working name. NOT trademark-checked. Change it here only.
-  founder_name        The one real person who fronts the service.
+  founder_name        The front person: the one real person the buyer talks to,
+                      who answers WhatsApp from 9 am to 9 pm India time.
   founder_photo       Path to that person's real photo, e.g. "media/founder.jpg".
+  front_takes_calls   true only when the front person has agreed to take
+                      WhatsApp calls from buyers. The page then offers a call.
   city                City the team works from.
-  business_name       The name the buyer sees on the UPI / payment page.
-  business_address    Postal address for the Contact page.
+  business_name       The seller's business name, shown with the address.
+  business_address    Postal address for the page and the Contact page.
+  payment_name        The name the buyer sees on the UPI payment screen. It can
+                      differ from business_name when the account is in a
+                      person's own name. Copy it from a real Rs 1 test payment.
   whatsapp_digits     WhatsApp Business number, digits only, with country
                       code, no plus sign. Example shape: "9198XXXXXXXX".
   whatsapp_display    The same number as people read it.
@@ -30,27 +36,45 @@
   site_url            The live address of the page, once the domain is bought.
   policy_date         Date the lawyer-approved policies take effect.
   grievance_name      Person who handles complaints and privacy requests.
+  writing_service     The AI writing service the script writer sends text to.
+                      tools/script_writer.py is built for this one service. If
+                      the tool is ever pointed at another, change this too.
   voice_service       Name of the AI voice service the team chose.
+  unpaid_delete_days  Days after the photos arrive within which an unpaid
+                      buyer's photos are deleted. The founders' decision: 7.
+  paid_delete_days    Days after the clean film is sent within which a paid
+                      buyer's photos are deleted. The policy drafts say 30;
+                      the lawyer must confirm it. Both numbers must match the
+                      tracker and every page, policy and message (the page
+                      check compares them).
   governing_law       Courts and law line for the Terms. The lawyer fills it.
   hinglish_checked_by Name of the native speaker who read the Hinglish text.
   music_tracks        Up to 6 licensed instrumental tracks. Each one:
                       {"title": "Track name", "file": "media/music/1.mp3"}
                       Add a track only after its licence is read and it
                       covers paid films made for clients.
-  samples             Real sample films only. Each one:
+  samples             Real sample films only: the stage 0 films of the team's own
+                      parents. The page says exactly that, so list nothing else.
+                      Each one:
                       {"title": "Occasion, city", "video": "media/samples/1.mp4",
                        "poster": "media/samples/1.jpg",
-                       "public_consent_date": "2027-01-03"}
-                      A sample without public_consent_date is not shown.
-                      The page prints the true count of this list. Ship it empty.
+                       "page_consent_date": "2027-01-10",
+                       "ads_consent_date": "", "social_consent_date": ""}
+                      The three dates are three separate written consents. A
+                      sample without page_consent_date is not shown on the page.
+                      An ad clip may be cut only from a sample with
+                      ads_consent_date. If consent is withdrawn, clear the date
+                      and take the film down. Ship the list empty.
 */
 window.KIT_CONFIG = {
   "brand_name": "Yaadgaar Film",
   "founder_name": "[FOUNDER NAME]",
   "founder_photo": "",
+  "front_takes_calls": false,
   "city": "[CITY]",
   "business_name": "[BUSINESS NAME]",
   "business_address": "[BUSINESS ADDRESS]",
+  "payment_name": "[NAME ON PAYMENT SCREEN]",
   "whatsapp_digits": "",
   "whatsapp_display": "[WHATSAPP NUMBER]",
   "email": "[EMAIL]",
@@ -59,7 +83,10 @@ window.KIT_CONFIG = {
   "site_url": "[SITE URL]",
   "policy_date": "[POLICY DATE]",
   "grievance_name": "[GRIEVANCE CONTACT NAME]",
+  "writing_service": "Claude (made by Anthropic)",
   "voice_service": "[VOICE SERVICE NAME]",
+  "unpaid_delete_days": 7,
+  "paid_delete_days": 30,
   "governing_law": "[GOVERNING LAW AND COURTS]",
   "hinglish_checked_by": "",
   "music_tracks": [],
