@@ -805,7 +805,7 @@ two ways **with the same code**. Only a block of numbers differs:
 | Sound | mono | stereo |
 | PREVIEW band | Two see-through bands that keep moving down and across the frame for the whole length | none |
 | Sound marker | A soft two-note tone about every 20 seconds | none |
-| "AI-assisted" line | on screen throughout | on screen throughout |
+| "AI-assisted" line | on screen throughout, drawn above the band | on screen throughout |
 | End card | yes | yes |
 
 ```

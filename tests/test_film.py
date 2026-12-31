@@ -550,6 +550,35 @@ class RenderedFilms(unittest.TestCase):
                     self.assertGreater(share, expected * 0.5)
                     self.assertLess(share, 0.75)
 
+    def letter_brightness(self, frame):
+        """Mean brightness of the frame's pixels that sit under the AI line's letters."""
+        left, top = self.line_box[0], self.line_box[1]
+        text_alpha = film._alpha(self.settings["ai_line"]["text_opacity"])
+        width, _, data = frame
+        values = []
+        for row_number, row in enumerate(self.line_picture.rows):
+            for col in range(self.line_picture.width):
+                if row[4 * col + 3] == text_alpha:
+                    at = 3 * ((top + row_number) * width + left + col)
+                    values.append(sum(data[at:at + 3]) / 3.0)
+        return sum(values) / len(values)
+
+    def test_the_preview_band_passes_under_the_ai_assisted_line_not_over_it(self):
+        top, bottom = self.line_box[1], self.line_box[3]
+        checked = 0
+        for seconds in (0.7, 1.7, 2.7):
+            crossing = any(start <= top and end >= bottom - 6
+                           for start, end in film.band_rows(self.shape, 180, seconds))
+            if not crossing:
+                continue
+            checked += 1
+            preview = self.letter_brightness(grab_frame(MADE["preview"], seconds))
+            final = self.letter_brightness(grab_frame(MADE["final"], seconds))
+            with self.subTest(seconds=seconds):
+                self.assertGreater(preview, 220, "the band dims the AI-assisted line in the preview")
+                self.assertAlmostEqual(preview, final, delta=20)
+        self.assertGreater(checked, 0, "no moment was found at which a band crosses the AI line")
+
     def test_the_end_card_is_dark_with_light_words_in_the_middle(self):
         frame = grab_frame(MADE["final"], self.timeline["end_card_start"] + 0.5)
         self.assertLess(row_brightness(frame, 10), 40)

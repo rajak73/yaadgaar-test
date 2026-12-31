@@ -805,16 +805,18 @@ def build_graph(timeline, render, settings, counts, inputs):
         parts.append(chain + "[s%d]" % index)
         labels.append("[s%d]" % index)
     parts.append("%sconcat=n=%d:v=1:a=0[stills]" % ("".join(labels), len(labels)))
-    margin = int(round(height * float(settings["ai_line"]["margin_share"])))
-    parts.append("[stills][%d:v]overlay=x=W-w-%d:y=H-h-%d:format=auto[lined]" % (inputs["ai_line"], margin, margin))
-    video = "[lined]"
+    video = "[stills]"
     if render["band"]:
         shape = band_geometry(settings, width, height)
-        parts.append("[lined][%d:v]overlay=x='-mod(t*%s,%d)':y='-%d+mod(t*%s,%d)':format=auto[banded]"
+        parts.append("[stills][%d:v]overlay=x='-mod(t*%s,%d)':y='-%d+mod(t*%s,%d)':format=auto[banded]"
                      % (inputs["band"], _num(shape["speed_sideways"]), shape["step"],
                         shape["spacing"], _num(shape["speed_down"]), shape["spacing"]))
         video = "[banded]"
-    parts.append("%sformat=yuv420p[v]" % video)
+    # The AI line goes on last, above the band, so the band never covers it.
+    margin = int(round(height * float(settings["ai_line"]["margin_share"])))
+    parts.append("%s[%d:v]overlay=x=W-w-%d:y=H-h-%d:format=auto[lined]"
+                 % (video, inputs["ai_line"], margin, margin))
+    parts.append("[lined]format=yuv420p[v]")
 
     def form(name):
         """Bring one sound input to 48,000 Hz stereo without changing its level. ffmpeg's own
