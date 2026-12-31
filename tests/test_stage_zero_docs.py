@@ -15,6 +15,7 @@ from helpers import ROOT, read
 
 import kitconfig
 import tracker
+import voice
 
 FOLDER = os.path.join("docs", "stage0")
 FILES = (
@@ -325,8 +326,17 @@ class VoiceTest(unittest.TestCase):
     def test_the_test_scripts_wait_for_a_native_speaker(self):
         self.assertIn("[TEAM: a native Hindi speaker reads them aloud, corrects them and signs", self.text)
         scripts = json.loads(doc("voice_test_scripts.json"))
-        self.assertIn("DRAFT WRITTEN BY AN AI ASSISTANT", scripts["_note"])
-        self.assertEqual(scripts["read_by_a_native_speaker"], "", "only a person may sign, and not in a commit by a tool")
+        self.assertIn("AI assistant", scripts["_note"].replace("AI ASSISTANT", "AI assistant"))
+        # Unsigned, the file says it is a draft. Signed through the reader page, it says so instead.
+        self.assertEqual("DRAFT WRITTEN BY AN AI ASSISTANT" in scripts["_note"],
+                         not voice.is_signed(scripts["read_by_a_native_speaker"]))
+        # The card a listener hears: the protocol's English is the card's English, and it says nothing untrue.
+        said = " ".join(self.text.split())
+        for key in ("opening", "sound", "clear", "names", "end"):
+            self.assertIn(scripts["card"][key]["english"], said)
+        for key in ("happy", "accept", "not want"):
+            self.assertIn(scripts["card"][key]["english"], said)
+        self.assertNotIn('"These are computer voices from different companies', said)
         self.assertIn("no real family's words are sent to a voice service\nfor this test", self.text)
 
     def test_the_sheet_has_exactly_the_columns_the_protocol_lists(self):

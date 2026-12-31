@@ -18,6 +18,11 @@ not score". The offer sells narration in Hindi and in Hinglish in India. The
 test now covers both, because a voice that reads Hindi well can read Hinglish
 badly. English is not sold while the English lock is closed; see "ENGLISH" at
 the end.
+The opening said the voices come "from different companies". That is not true
+when the candidates are all from one program, as the free local voices are, so
+the line is gone. The card was in English only, for listeners whose first
+language is Hindi. It now has a Hinglish wording, so that every listener is
+asked the same question in the same words.
 
 BEFORE ANY SESSION
 Write the rules below on the day 1 page, so that nobody can shape them
@@ -61,10 +66,15 @@ One listener at a time, never together. Played on a phone speaker, the way a
 family would hear it, at the same volume for all. In person, or on a call
 with the clips sent as WhatsApp audio. About 30 minutes.
 
-OPENING (read word for word from the card)
-"These are computer voices from different companies. We did not make them.
-We have to choose one, or none. There are no right answers. A no helps us as
-much as a yes."
+THE CARD
+Read it aloud in Hinglish, word for word. The Hinglish wording of every line
+below is under "card" in voice_test_scripts.json. An AI assistant wrote it.
+[TEAM: the native Hindi speaker corrects and signs the card together with the two scripts.]
+The session page shows each line when it is needed.
+
+OPENING
+"These are computer voices. We did not make them. We have to choose one, or
+none. There are no right answers. A no helps us as much as a yes."
 Say that they are computer voices: buyers are told the same, so hiding it
 would test the wrong thing.
 
@@ -82,8 +92,17 @@ Then ask:
 Play the Hinglish script once. Ask (1) to (4) again, for the Hinglish piece.
 That makes two rows on the sheet for each voice: one for Hindi, one for
 Hinglish.
-Then play the names clip. Stop after each name and ask them to say it back.
+Then play the names clip: "Now you will hear some names. After each one,
+please say it back." Stop after each name.
 Count how many they say back right. Write it on the Hindi row.
+
+THE SESSION PAGE (optional; it saves the paper)
+  python3 tools/voice_test_run.py session
+makes one page, session.html, in the pack's folder. It opens on a phone or a
+laptop without the internet. It plays the clips in the right order, shows the
+card line to read, stops after each name, and writes the rows of the score
+sheet from what the runner types. It sends nothing. It asks no question by
+itself and judges nothing: a person runs the session.
 
 AT THE END
 "Which one would you pick, if any? You may say none." Then stop. Thank them.
@@ -93,7 +112,8 @@ WHAT COUNTS AS A REJECT
 The listener's own answer to the verdict question is "not want this voice".
 Nothing else counts. Not the runner's impression, not a frown, not a low
 names score, not "it is fine". A hedged answer is written word for word and
-is not a reject.
+is not a reject. It is not a "happy" either: on the sheet its verdict is
+"hedged".
 
 THE RULE, APPLIED
 - A voice fails in a language if two or three of the three listeners reject
@@ -129,6 +149,7 @@ docs/stage0/voice_score_sheet.csv has one column for each line below. One row
 for each listener, each voice and each language. No names anywhere.
 
   round: 1, or 2 after the one allowed change
+  pack_code: the code on the play sheet; it ties a row to the clips that were heard
   session_date: the date of the session
   listener_code: L1, L2 or L3; no name
   age_band: under 55 / 55 or over
@@ -148,7 +169,7 @@ for each listener, each voice and each language. No names anywhere.
   names_played: how many names were in the clip (Hindi row only)
   names_said_back_right: count (Hindi row only)
   names_said_back_wrong: which ones (Hindi row only)
-  verdict: happy / accept but not happy / not want
+  verdict: happy / accept but not happy / not want / hedged (none of the three was said; their words go under reason_word_for_word)
   reject: yes only if the verdict is "not want"
   reason_word_for_word: their answer to "Why?"
   pick_of_the_set: a code, or "none"; asked once, at the end

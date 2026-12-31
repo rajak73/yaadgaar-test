@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- Nothing may be loaded or sent: the page has no address to send to. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Read the voice test texts</title>
+<style>
+:root{--ink:#1d2433;--soft:#5b6478;--line:#d5dae4;--go:#1f5fbf;--bad:#a32020}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fa;color:var(--ink);font:17px/1.5 system-ui,"Noto Sans Devanagari",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:24px;line-height:1.25;margin:8px 0}
+h2{font-size:19px;margin:32px 0 4px}
+p{margin:8px 0}
+.soft{color:var(--soft);font-size:15px}
+.item{border-top:1px solid var(--line);padding:12px 0}
+label{display:block;color:var(--soft);font-size:14px;margin-top:6px}
+textarea,input[type=text]{width:100%;font:inherit;font-size:19px;line-height:1.45;padding:10px;border:1px solid #9aa3b5;border-radius:8px;background:#fff;color:inherit;resize:vertical}
+textarea.changed{border:2px solid var(--go);background:#eef4ff}
+.tick{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:17px;margin:12px 0}
+.tick input{width:24px;height:24px;flex:none}
+button{font:inherit;padding:12px 16px;border-radius:8px;border:1px solid var(--go);background:#fff;color:var(--go);min-height:48px;cursor:pointer}
+button.main{background:var(--go);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.need{color:var(--bad);font-weight:600;min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<h1>Please read these texts aloud and correct them</h1>
+<p>A computer voice will say the texts below, and three people will judge the voice. If a sentence is clumsy, they blame the voice for it. So a person whose first language is Hindi has to read them first.</p>
+<p>Read each line aloud. If you would say it another way, change it in the box. If it is fine, leave it.</p>
+<p lang="hi-Latn">Har line zor se padhiye. Agar aap use kisi aur tarah bolte, to box mein badal dijiye. Theek ho to rehne dijiye. Aakhir mein apna naam likh kar jawab wapas bhej dijiye.</p>
+<p class="soft">AI-assisted: an AI wrote these texts. The family in them is made up. This page works without the internet and sends nothing.</p>
+<div id="list"></div>
+<h2>Sign</h2>
+<label for="who">Your name or initials. This goes into a file that is public on the internet, so initials are enough.</label>
+<input type="text" id="who" autocomplete="off" maxlength="60">
+<label class="tick"><input type="checkbox" id="first"> <span>Hindi is my first language.</span></label>
+<label class="tick"><input type="checkbox" id="aloud"> <span>I read every line above aloud.</span></label>
+<label for="notes">Anything else (optional)</label>
+<textarea id="notes"></textarea>
+<p class="need" id="need" role="alert"></p>
+<div class="row"><button type="button" class="main" id="make">Make my answer</button></div>
+<div id="answer" hidden>
+<label for="out">Send this text back to the person who gave you the page.</label>
+<textarea id="out" readonly rows="6"></textarea>
+<div class="row"><button type="button" id="copy">Copy the text</button><button type="button" id="save">Save as a file</button></div>
+<p class="soft" id="told" role="status"></p>
+</div>
+</main>
+<noscript>This page needs JavaScript. Open it in a normal browser such as Chrome.</noscript>
+<script>
+"use strict";
+var DATA = /*DATA*/null;
+var KEY = "voice_test_reader_" + DATA.base, typed = {};
+try { typed = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { typed = {}; }
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(typed)); } catch (e) { /* what is typed stays on the page */ } }
+function el(tag, text, attrs) {
+  var node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  Object.keys(attrs || {}).forEach(function (name) { node.setAttribute(name, attrs[name]); });
+  return node;
+}
+var list = document.getElementById("list"), boxes = [];
+DATA.groups.forEach(function (group) {
+  list.appendChild(el("h2", group.title));
+  list.appendChild(el("p", group.about, {"class": "soft"}));
+  group.items.forEach(function (item) {
+    var holder = el("div", null, {"class": "item"});
+    if (item.meaning) holder.appendChild(el("p", item.meaning, {"class": "soft"}));
+    item.boxes.forEach(function (box) {
+      var id = "b" + boxes.length, area = el("textarea", null, {id: id, rows: "2"});
+      area.value = typed[box.at] === undefined ? box.text : typed[box.at];
+      var mark = function () { area.className = area.value.trim() === box.text ? "" : "changed"; };
+      area.addEventListener("input", function () { typed[box.at] = area.value; keep(); mark(); });
+      holder.appendChild(el("label", box.label, {"for": id})); holder.appendChild(area); mark();
+      boxes.push({area: area, box: box});
+    });
+    list.appendChild(holder);
+  });
+});
+function byId(id) { return document.getElementById(id); }
+["who", "notes"].forEach(function (id) {
+  byId(id).value = typed["_" + id] || "";
+  byId(id).addEventListener("input", function () { typed["_" + id] = byId(id).value; keep(); });
+});
+// A change after "Make my answer" would not be in the text already made: take that text away.
+["input", "change"].forEach(function (kind) {
+  document.querySelector("main").addEventListener(kind, function (event) {
+    if (event.target.id === "out" || byId("answer").hidden) return;
+    byId("answer").hidden = true; byId("need").textContent = "You changed something. Press \"Make my answer\" again.";
+  });
+});
+byId("make").addEventListener("click", function () {
+  var need = "";
+  if (byId("who").value.trim().length < 2) need = "Write your name or initials.";
+  else if (!byId("first").checked) need = "Only a person whose first language is Hindi can sign.";
+  else if (!byId("aloud").checked) need = "Please read every line aloud, then tick the box.";
+  else if (boxes.some(function (one) { return !one.area.value.trim(); })) need = "One box is empty. Put its text back or write a better one.";
+  byId("need").textContent = need; byId("answer").hidden = !!need;
+  if (need) return;
+  var changes = [];
+  boxes.forEach(function (one) {
+    var now = one.area.value.trim().replace(/\s+/g, " ");
+    if (now !== one.box.text) changes.push([one.box.at, now]);
+  });
+  byId("out").value = JSON.stringify({kit: "voice-test-reader", base: DATA.base, name: byId("who").value.trim(), changes: changes, notes: byId("notes").value.trim()});
+  byId("told").textContent = changes.length ? changes.length + " changed." : "Nothing changed.";
+  byId("answer").scrollIntoView({block: "start"});
+});
+byId("copy").addEventListener("click", function () {
+  byId("out").focus(); byId("out").select();
+  byId("told").textContent = document.execCommand("copy") ? "Copied." : "Not copied. Hold a finger on the text and choose Select all, then Copy.";
+});
+byId("save").addEventListener("click", function () {
+  var a = el("a", null, {download: "reader_answer.json"}); a.href = URL.createObjectURL(new Blob([byId("out").value], {type: "application/json"}));
+  document.body.appendChild(a); a.click(); a.remove(); byId("told").textContent = "Saved in this device's downloads as reader_answer.json.";
+});
+</script>
+</body>
+</html>

@@ -1214,7 +1214,10 @@ def make(order_dir, kind, settings, out_dir=None, threads=None, now=None, config
                      "A sample is not a buyer's order and is not sent to a buyer as their film.")
     facts = render(timeline, kind, settings, os.path.join(out_dir, output_name(timeline, settings, kind)), threads)
     facts.update(made_at=now.strftime("%Y-%m-%dT%H:%M"), order_id=timeline["order_id"], ai_assisted=True,
-                 stand_in_voice=timeline["stand_in_voice"] or (kind == "preview" and stand_in_marker(settings)), file=os.path.basename(facts["file"]))
+                 stand_in_voice=timeline["stand_in_voice"] or (kind == "preview" and stand_in_marker(settings)),
+                 file=os.path.basename(facts["file"]))
+    if kind == "preview":
+        facts["marker"] = str(settings["preview_marker"].get("file") or "")
     if allowed:
         facts["final_allowed_because"] = allowed
     log.append(facts)

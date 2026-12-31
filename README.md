@@ -114,6 +114,23 @@ number in words, and checks it against the script word by word.
 `tools/voice_test_pack.py` makes the coded clips for the voice test, and the two
 test scripts are drafted. See section 8, "Voice text" and "Voice step".
 
+**Where am I, and what is next? (added the same evening.)** Start here:
+
+```
+python3 tools/next_step.py
+```
+
+It shows what is done and gives each person their one next step. With a lead
+number it does the same for one film, and with `new` it asks the questions and
+writes the order file, so nobody has to write JSON by hand. The voice test now
+has two pages that work on a phone without the internet: one on which a native
+Hindi speaker corrects and signs the texts, and one that takes a person through
+a session and writes the score sheet. `tools/voice_test_run.py` makes both and
+counts the sheets by the founders' rule. The question a listener answers had
+only an English wording, and its opening line said the voices came "from
+different companies", which is not true of the free voices. It now has a
+Hinglish wording, and that line is gone.
+
 **Asked for and not built** is listed in section 10. **What only people can
 do** is section 7, rewritten for the three stages.
 
@@ -138,6 +155,8 @@ time, and count how many minutes of a person each film takes:
 | `tools/script_writer.py` | Drafts the narration script, a facts-used checklist and a list of gaps. | **Yes.** The draft comes from an AI writing service (Claude, made by Anthropic). A person reads every script. |
 | `tools/voice_text.py` | Writes the approved script in the letters and number words a Hindi voice can read, and checks it word by word. | **Yes.** The draft comes from the same AI writing service. A person reads it next to the script. |
 | `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice has been passed by listeners yet: every voice here is marked as a stand-in. |
+| `tools/next_step.py` + `tools/order_form.py` | Says what is done and what is next, for stage 0 and for one order. Lays out a text form for the answers and writes the order file from it. | No |
+| `tools/voice_test_run.py` | Makes the page a native speaker signs, the page for a listening session, and the count of the sheets. | No (it plays the clips; the texts on both pages were drafted by AI) |
 | `tools/voice_test_pack.py` | Makes the coded clips, the play sheet and the score sheet for the voice test. | **Yes.** Every clip is a computer voice, and the two test scripts were written by AI. |
 | `tools/film.py` | Builds one timeline from an order and renders it twice: the whole film as a small marked preview, and the clean Full HD film. | **Yes, in what it shows.** It joins the AI-drafted script's narration to the photos and puts an "AI-assisted" line on every frame. It calls no AI service itself. |
 | `tools/delete_media.py` | Deletes one order's photos, audio and films on request, and the media of unpaid orders past 7 days. A dry run is the default. | No |
@@ -167,6 +186,8 @@ media/                       real photo, music and sample films go here; git ign
 made_up/order_files/         four made-up families (one per occasion) for the dry run and tests
 made_up/reply_files/         four fixed replies written by hand, for the dry run and tests
 made_up/voice_replies/       four fixed voice texts for the same families, for the tests
+tools/next_step.py           what is done and what is next, for stage 0 and for one order
+tools/order_form.py          the text form for a family's answers, checked and turned into order.json
 tools/kitconfig.py           reads config.js from Python
 tools/fill_pack.py           shows a reply with names filled in
 tools/tracker.py             order tracker: leads, minutes per film, stop rules, the report
@@ -176,6 +197,8 @@ tools/voice_text.py          the approved script in Devanagari, numbers in words
 tools/voice_words.txt        about 600 words whose Hindi spelling the check cannot work out by itself
 tools/voice.py               voice step: names-only clip, narration, cache, cost log
 tools/voice_test_pack.py     coded clips, play sheet and score sheet for the voice test
+tools/voice_test_run.py      the reader page, the session page and the count of the voice test
+tools/voice_test_pages/      the two pages, before their data is put in
 tools/local_voice/           set-up and helper program of the free voice that runs on the laptop
 tools/voice_settings.json    which voice is used, pauses, cost per 1,000 characters
 tools/kitmedia.py            shared sound and video helpers (runs ffmpeg, one at a time)
@@ -319,7 +342,7 @@ used with a real person.
 | `docs/stage0/consent_stage0_plain.txt` | The plain one-paragraph consent each parent gives on day 2, in English and Hinglish. It covers one thing: make the film and show it to the family only. Marked draft. | The team fills its blanks, among them where the photos are kept and when they are deleted. A native Hindi speaker reads the Hinglish. The lawyer reads it in the lawyer's hour. |
 | `docs/stage0/consent_form_long_draft.txt` | The longer form with six separate ticks (family only, page, paid ads, social media, testers, quoted words). Its first line: "DRAFT FOR LAWYER REVIEW: do not use before a lawyer has read it". | A lawyer reads it and the team makes the changes. Until then no parent is asked for anything public. |
 | `docs/stage0/voice_test_protocol.txt` | How three outside listeners judge the voice, in Hindi and in Hinglish, and what counts as a reject. | Make the clips with `tools/voice_test_pack.py` (section 8). |
-| `docs/stage0/voice_test_scripts.json` | The two test scripts about a made-up family and the eight names. Drafted by an AI assistant. | A native Hindi speaker reads them aloud, corrects them and signs in `read_by_a_native_speaker`. |
+| `docs/stage0/voice_test_scripts.json` | The two test scripts about a made-up family, the eight names, and the card: the words the person who runs a session says. Drafted by an AI assistant. | A native Hindi speaker reads them aloud, corrects them and signs, on the page made by `python3 tools/voice_test_run.py reader`. |
 | `docs/stage0/voice_score_sheet.csv` | The sheet for that test: a header row, one row for each listener, voice and language. No names. | Copy it out of git before filling it. |
 | `docs/stage0/time_log_columns.txt` | What is timed for each film, by stopwatch, and how "edited by a person" is kept as three separate facts. | The team writes its rule for "edited" and for "under 2 hours" on the day 1 page. |
 | `docs/stage0/time_log.csv` | The sheet for that: a header row, one row for each film. | Copy it out of git before filling it. The same minutes go into the tracker. |
@@ -498,9 +521,9 @@ this kit sends a message, signs anything, takes a payment or decides to stop.
   sent. Switch off any use of the text for training where the account
   allows it, before any real family's text is sent. Read the writing
   service's data terms too.
-- Read the two drafted voice test scripts aloud (Hindi and Hinglish, a
-  made-up family), correct them and sign them
-  (`docs/stage0/voice_test_scripts.json`).
+- Read the drafted voice test texts aloud (two scripts about a made-up
+  family, eight names, and the card), correct them and sign them, on the
+  reader page (section 8, "Voice test run").
 - Run the voice test with three Hindi speakers outside the team, one over 55
   (`docs/stage0/voice_test_protocol.txt`). Choose the voice by ear. It must
   be a stock voice from the service's own list, never a copy of a person's
@@ -630,6 +653,9 @@ safest reading and marked it)
 
 Run every command from the top of this folder.
 
+Not sure what comes next? `python3 tools/next_step.py` for stage 0 as a whole,
+`python3 tools/next_step.py 7` for order 7.
+
 The three things asked most often, each explained in full below:
 
 - **Make a preview and a final film** (film maker): once the order has its
@@ -692,6 +718,48 @@ python3 tools/kitconfig.py
 
 prints what is filled and what is still a placeholder. In code:
 `from kitconfig import load_config, is_filled`.
+
+### Next step (tools/next_step.py)
+
+No AI is used here, and nothing is sent. The tool looks at the order's files,
+the tracker and the settings, and prints what is done, what is not and the one
+command to run now.
+
+```
+python3 tools/next_step.py
+python3 tools/next_step.py new --own-parents
+python3 tools/next_step.py new --lead 7
+python3 tools/next_step.py 7
+```
+
+- With nothing after it: stage 0 as a whole, with a next step for each person,
+  because the voice test, the three films, the front person and the payment
+  account go on side by side.
+- `new --own-parents` starts a sample film: it asks for the occasion, the
+  narration, the length and the written yes of every parent. Then it adds the
+  lead to the tracker as a family the team knows, makes the folder for the
+  photos and lays out `orders/<lead>/form.txt`.
+- `new --lead 7` does the same for a buyer who is in the tracker, and starts
+  only with a HAAN or YES to message 04A. For a language that is not ready it
+  points to message 11; `--language hinglish` goes on if the buyer takes that.
+- The form is plain text, with the questions of the message pack, the people
+  and the wishes. Fill it in a text editor (on a Mac: `open -e
+  orders/7/form.txt`), not in the terminal, which cuts a long answer short.
+- `7` shows where order 7 stands, from the form to the minutes. It first checks
+  the form and names each line to put right; when all is well it writes
+  `order.json` from it. Later changes go into the form too. If somebody changed
+  `order.json` by hand, it is never written over: the tool says so.
+- A step counts as done only if it still fits. After a change to the script, a
+  name, a photo or the voice, the later steps open again, and a film that went
+  out before the change has to go out once more. After the clean film was
+  delivered, that is marked with `tracker.py note 7 --tag film-again`.
+- No family hears a voice that listeners have not passed, and no buyer gets a
+  preview with a chime where the page promises a spoken word: both are steps.
+
+It cannot see consent on a parent's phone, money in an account, or whether a
+person really read a script. It names those and leaves them to people.
+
+Exit codes: `0` done, `2` the order or the command is wrong.
 
 ### Offer page (index.html)
 
@@ -895,7 +963,7 @@ spent on it. There are five steps:
 
 | `--step` | What a person did |
 |---|---|
-| `intake` | Read the photos and the answers, wrote `order.json`, asked about gaps. |
+| `intake` | Read the photos and the answers, filled the form, asked about gaps. |
 | `script-check` | Read the script against the buyer's answers. |
 | `name-check` | Listened to the names clip, fixed `say_as.json`. |
 | `preview-watch` | Watched the preview to the end. |
@@ -1010,7 +1078,8 @@ python3 tools/script_writer.py --dry-run
 python3 tools/script_writer.py --dry-run --sample retirement
 ```
 
-For a real order, write `orders/<lead number>/order.json` by hand from the chat
+For a real order, fill the form of `tools/next_step.py new`, or write
+`orders/<lead number>/order.json` by hand from the chat
 (format below), then:
 
 ```
@@ -1327,6 +1396,52 @@ writes over a pack. An outside service can be a candidate too:
 
 Exit codes: `0` done, `2` the scripts or the command are wrong, `5` a voice
 could not be used.
+
+### Voice test run (tools/voice_test_run.py)
+
+The tool uses no AI itself. What it plays is a computer voice, and an AI
+assistant drafted the texts on both pages.
+
+```
+python3 tools/voice_test_run.py reader
+python3 tools/voice_test_run.py reader-back answer.json
+python3 tools/voice_test_run.py session
+python3 tools/voice_test_run.py result
+python3 tools/voice_test_run.py result --open-key
+```
+
+1. `reader` makes `orders/voice_test_reader.html`. Send it to a native Hindi
+   speaker. They correct the two scripts, the names and the card, sign with
+   their initials (the file is public), and send back a short text.
+2. `reader-back` puts that text into `docs/stage0/voice_test_scripts.json`,
+   after the same checks the pack tool makes. A line changed in one place only
+   is refused, and nothing is written. If a word the voice says has changed,
+   the clips must be made again. Do not paste a long answer into the terminal.
+   Name the file, or on a Mac copy the message and run `pbpaste | python3
+   tools/voice_test_run.py reader-back -`.
+3. `session` makes `session.html` in the pack's folder, with all nine clips
+   inside it. The person who runs the test opens it in Chrome on a phone. It
+   shows the card line to read, plays the clips in the listener's own order,
+   stops after each name, asks for what is missing and saves the sheet as
+   `L1_scores.csv`. It is refused until the texts are signed; `--practice`
+   makes a page to rehearse with, and its rows never count. Whoever runs the
+   real sessions should not rehearse on it: they must not know the voices.
+   An answer that is none of the three choices is saved as `hedged`: it is
+   neither a reject nor a "happy".
+4. Put the three files in the pack's folder. `result` checks them against the
+   protocol (these very clips, three people, Hindi first, one 55 or over, the
+   right order, a runner who did not know the codes) and applies the founders'
+   rule. Capitals, spaces and numbers that a spreadsheet changed are put right;
+   anything else that is wrong is named, row by row.
+   `--open-key` then says which voice each code is, and writes
+   `all_sheets.csv`. Without three whole sheets the key stays closed.
+
+Both pages hold no address to send to, and the browser is told to block one.
+What is typed stays on that phone until it is erased there. The two pages were
+tried in Chrome at phone size; nobody has yet run a real session with them.
+
+Exit codes: `0` done, `2` a file or the command is wrong, `4` the sheets are not
+complete, `5` the sound of a clip could not be read.
 
 ### Film maker (tools/film.py)
 
@@ -1674,7 +1789,10 @@ before every commit.
 3. Photos, answers and the HAAN or YES are all in: `photos`. The tracker
    prints the preview time the offer promises. Write it in the chat with
    message 05A.
-4. Write `orders/<lead>/order.json`. Run the script writer. Read the script
+4. `python3 tools/next_step.py new --lead <lead>` lays out the form
+   `orders/<lead>/form.txt`. Fill it from the chat. `python3
+   tools/next_step.py <lead>` then writes `order.json` from it, and says what
+   is next at every step. Run the script writer. Read the script
    against the answers. Ask the buyer about every gap. Log the minutes:
    `minutes <lead> N --step intake` and `--step script-check`.
 5. Run the voice step: `names`, then the whole `narration`. Listen to the
@@ -1776,7 +1894,8 @@ delete tool removes both:
 ```
 orders/tracker.sqlite          tracker data
 orders/voice_cost_log.csv      one row per voice run: order number and counts, no names
-orders/<lead>/order.json       written by hand (section 8)
+orders/<lead>/form.txt         the family's answers, filled in by a person
+orders/<lead>/order.json       written from the form by next_step.py, or by hand (section 8)
 orders/<lead>/script.json      written by script_writer.py --save
 orders/<lead>/script.txt       the same, as text for people
 orders/<lead>/voice_text.json  written by voice_text.py --save: each line and name as the voice gets it

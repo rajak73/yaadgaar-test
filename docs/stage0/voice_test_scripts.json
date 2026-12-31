@@ -1,5 +1,5 @@
 {
- "_note": "DRAFT WRITTEN BY AN AI ASSISTANT. A native Hindi speaker on the team must read both scripts aloud and correct them before the voice test. The family is made up. 'script' is what the words are, 'voice' is what the voice is given (tools/voice_text.py checks that they match).",
+ "_note": "DRAFT WRITTEN BY AN AI ASSISTANT. A native Hindi speaker on the team must read both scripts aloud and correct them before the voice test. The family is made up. 'script' is what the words are, 'voice' is what the voice is given (tools/voice_text.py checks that they match). 'card' is what the person who runs a session says to a listener: the English is the protocol's, the Hinglish is what is read aloud.",
  "read_by_a_native_speaker": "",
  "pieces": [
   {
@@ -68,5 +68,47 @@
   "अभिषेक मिश्रा",
   "प्रियंका चटर्जी",
   "ज्योति देशमुख"
- ]
+ ],
+ "card": {
+  "opening": {
+   "english": "These are computer voices. We did not make them. We have to choose one, or none. There are no right answers. A no helps us as much as a yes.",
+   "hinglish": "Yeh computer ki awaazein hain. Yeh humne nahi banayi hain. Hamein inmein se ek chunni hai, ya koi bhi nahi. Koi jawaab sahi ya galat nahi hai. Aapka \"nahi\" bhi hamare utne hi kaam ka hai jitna \"haan\"."
+  },
+  "sound": {
+   "english": "How did this voice sound to you?",
+   "hinglish": "Yeh awaaz aapko kaisi lagi?"
+  },
+  "clear": {
+   "english": "Was every word clear? If not, which?",
+   "hinglish": "Kya har shabd saaf sunai diya? Agar nahi, to kaun sa nahi?"
+  },
+  "verdict": {
+   "english": "If your own family's film had this voice, would you:",
+   "hinglish": "Agar aapke apne parivaar ki film mein yeh awaaz hoti, to aap:"
+  },
+  "happy": {
+   "english": "be happy to play it in front of guests",
+   "hinglish": "use mehmaanon ke saamne khushi se chalate"
+  },
+  "accept": {
+   "english": "accept it but not be happy",
+   "hinglish": "use chala lete, par khush nahi hote"
+  },
+  "not want": {
+   "english": "not want this voice",
+   "hinglish": "yeh awaaz nahi chahte"
+  },
+  "why": {
+   "english": "Why?",
+   "hinglish": "Kyun?"
+  },
+  "names": {
+   "english": "Now you will hear some names. After each one, please say it back.",
+   "hinglish": "Ab kuch naam sunenge. Har naam ke baad use bol kar bataiye."
+  },
+  "end": {
+   "english": "Which one would you pick, if any? You may say none.",
+   "hinglish": "Inmein se aap koi chunenge? Agar haan, to kaun si? Aap \"koi nahi\" bhi keh sakte hain."
+  }
+ }
 }

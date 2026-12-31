@@ -29,10 +29,10 @@ class Loud(voice.Tone):
 
 class Scripts(unittest.TestCase):
     def test_the_shipped_scripts_match_their_voice_text(self):
-        pieces, names, read_by = pack.load_scripts()
+        pieces, names, _ = pack.load_scripts()
         self.assertEqual([(code, language) for code, language, _ in pieces],
                          [("1_hindi", "hindi"), ("2_hinglish", "hinglish")])
-        self.assertEqual((len(names), len(set(names)), read_by), (8, 8, ""))
+        self.assertEqual((len(names), len(set(names))), (8, 8))
         words = [sum(voice.count_words(text) for text, _ in rows) for _, _, rows in pieces]
         self.assertTrue(110 <= words[0] <= 150 and 55 <= words[1] <= 80, words)
 
@@ -105,11 +105,13 @@ class ThePack(unittest.TestCase):
         self.assertEqual(len(rows), 3 * 3 * 2)
         self.assertEqual({row["listener_code"]: row["voice_code"] for row in rows if row["position_heard"] == "1"},
                          {"L1": "K", "L2": "M", "L3": "T"})
+        self.assertEqual({row["pack_code"] for row in rows}, {pack.pack_code(self.out)})
+        self.assertRegex(rows[0]["pack_code"], "^[0-9a-f]{6}$")
         self.assertTrue(all(row["verdict"] == row["reject"] == row["voice_service_and_voice_id"] == "" for row in rows))
 
     def test_the_play_sheet_says_when_no_native_speaker_has_signed(self):
         with open(os.path.join(self.out, "play_sheet.txt"), encoding="utf-8") as handle:
-            self.assertIn("NOT READY TO PLAY", handle.read())
+            self.assertEqual("NOT READY TO PLAY" in handle.read(), not voice.is_signed(pack.load_scripts()[2]))
 
     def test_a_pack_is_never_written_over(self):
         key = os.path.join(self.out, "key", "KEY_do_not_open.json")

@@ -103,10 +103,11 @@ def tags(html):
 
 
 def html_pages():
-    """Every .html file in the repo, as paths relative to the root."""
+    """Every .html file in the repo, as paths relative to the root. Pages the tools made for one
+    pack or one order (orders/, renders/) are not in the repo and are left out."""
     found = []
     for folder, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("orders", "renders")]
         for name in files:
             if name.endswith(".html"):
                 found.append(os.path.relpath(os.path.join(folder, name), ROOT))

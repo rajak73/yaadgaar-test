@@ -144,7 +144,7 @@ class NoSecretsInTheRepo(unittest.TestCase):
 class EveryPageSaysAiAssisted(unittest.TestCase):
     def test_each_page_says_it(self):
         pages = html_pages()
-        self.assertEqual(len(pages), 8)
+        self.assertEqual(len(pages), 10)
         self.assertIn("abroad.html", pages)
         for name in pages:
             with self.subTest(name):

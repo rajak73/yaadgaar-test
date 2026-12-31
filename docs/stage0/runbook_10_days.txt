@@ -16,6 +16,11 @@ Other stage 0 documents, all in this folder:
   payment_application_text.txt   the description sent, unchanged, to a payment provider
 
 
+ON ANY DAY, TO SEE WHAT IS DONE AND WHAT IS NEXT
+  python3 tools/next_step.py          stage 0, with a next step for each person
+  python3 tools/next_step.py LEAD     one film
+
+
 THE SIX ITEMS OF STAGE 0 (from the founders' decision, word for word)
 1. Three team members each make a film of their own parents, with written
    consent, and play it to them.
@@ -162,9 +167,10 @@ People
 - Each, 25 min: answer the question set for the occasion in the chat, by text
   or voice note, and send one voice note saying every name. Add nothing later
   by word of mouth.
-- C, 60 min: with the native Hindi speaker, read the two test scripts in
-  voice_test_scripts.json aloud and fix the wording (Hindi and Hinglish; see
-  the voice test protocol). That speaker signs in the file.
+- C, 60 min: with the native Hindi speaker, read voice_test_scripts.json
+  aloud and fix the wording: the two test scripts (Hindi and Hinglish), the
+  eight names and the card (see the voice test protocol). python3 tools/voice_test_run.py reader makes a page for it; the
+  speaker signs there.
   Listen to the candidate voices. Shortlist two or three stock voices and
   write the shortlist down.
 - Each, 10 min: ask one Hindi speaker outside the team for 30 minutes
@@ -191,7 +197,8 @@ People
   heard the voices before and does not know which code is which.
 - A, 40 min: do intake as the front person for B's and C's films: read the
   chats, check that each parent's answer to the consent is there, write the
-  two order files.
+  two order files. python3 tools/next_step.py new --own-parents adds the film
+  to the tracker and lays out a form for the answers.
 - A, 20 min: list every saved reply in the message pack that was unclear.
 - C, 20 min: do intake and the order file for A's film, so that nobody takes
   in their own order.
@@ -200,7 +207,9 @@ People
 - Desk's estimate: A 1 h 05 min, B 1 h 35 min, C 55 min. Add about 15 min
   for B: the sessions now cover two languages.
 Software
-- No software and no agent takes part in the sessions.
+- No agent takes part in the sessions. If B uses the session page
+  (python3 tools/voice_test_run.py session), it plays the clips, shows the card
+  and saves what B types. It asks nothing by itself.
 - Run one made-up order end to end (made_up/order_files/) and look at both
   files: the marked preview and the clean film. Check that the band moves,
   the sound marker comes about every 20 seconds in a pause, and the
@@ -233,6 +242,7 @@ People
 Software
 - Open the code key only after all three sheets are in. Tally the rejects for
   each voice and each language. Change nothing on the sheets.
+  python3 tools/voice_test_run.py result --open-key does all three.
 - Time the chosen voice on the test scripts and propose word limits for 60
   and 120 seconds. A person approves them.
 - Run the three sample scripts through the script writer once the order files
@@ -272,7 +282,8 @@ People
 - Desk's estimate: A 1 h 20 min, B 1 h 20 min, C 1 h 40 min.
 Software
 - Run the kit for films 2 and 3. Write the machine minutes.
-- Enter each sample film in the tracker as a family the team knows:
+- Enter each sample film in the tracker as a family the team knows (not again
+  if next_step.py new --own-parents already did it):
     python3 tools/tracker.py add-lead --source team --stranger no --occasion OCCASION --language LANGUAGE --seconds 60
   then photos, preview, the minutes for each step, and
     python3 tools/tracker.py delivered LEAD --free-sample

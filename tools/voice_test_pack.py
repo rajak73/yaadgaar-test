@@ -30,6 +30,7 @@ EXIT CODES
 import argparse
 import concurrent.futures
 import csv
+import hashlib
 import json
 import os
 import random
@@ -136,13 +137,22 @@ def make_clips(provider, pieces, names, settings, work, code):
     return out
 
 
-def score_rows(head, codes_by_listener, languages, names_count, round_number):
+def pack_code(folder):
+    """Six letters that belong to the clips in this folder. Another pack, even of the same texts, has another code."""
+    digest = hashlib.sha256()
+    for name in sorted(name for name in os.listdir(folder) if name.endswith(".m4a")):
+        with open(os.path.join(folder, name), "rb") as handle:
+            digest.update(name.encode() + hashlib.sha256(handle.read()).digest())
+    return digest.hexdigest()[:6]
+
+
+def score_rows(head, codes_by_listener, languages, names_count, round_number, code_of_pack):
     rows = []
     for index, (listener, order) in enumerate(zip(LISTENERS, codes_by_listener)):
         for position, code in enumerate(order, 1):
             for language in languages:
                 row = dict.fromkeys(head, "")
-                row.update(round=round_number, listener_code=listener, play_order="-".join(order),
+                row.update(round=round_number, pack_code=code_of_pack, listener_code=listener, play_order="-".join(order),
                            verdict_choices_read_in_order=VERDICTS[index], voice_code=code, language=language,
                            position_heard=position, names_played=names_count if language == "hindi" else "")
                 rows.append(row)
@@ -200,9 +210,10 @@ def make_pack(specs, settings, out_dir, round_number=1, scripts=None, toss=None,
         with open(os.path.join(draft, "score_sheet.csv"), "w", encoding="utf-8", newline="") as handle:
             writer = csv.DictWriter(handle, fieldnames=head)
             writer.writeheader()
-            writer.writerows(score_rows(head, orders, [language for _, language, _ in pieces], len(names), round_number))
+            writer.writerows(score_rows(head, orders, [language for _, language, _ in pieces], len(names), round_number,
+                                        pack_code(draft)))
         with open(os.path.join(draft, "play_sheet.txt"), "w", encoding="utf-8") as handle:
-            handle.write(play_sheet(orders, pieces, names, read_by, round_number, seconds))
+            handle.write(play_sheet(orders, pieces, names, read_by, round_number, seconds, pack_code(draft)))
         os.makedirs(out_dir, exist_ok=True)
         shutil.copytree(draft, out_dir, dirs_exist_ok=True)
     finally:
@@ -210,8 +221,9 @@ def make_pack(specs, settings, out_dir, round_number=1, scripts=None, toss=None,
     return out_dir, orders, seconds
 
 
-def play_sheet(orders, pieces, names, read_by, round_number, seconds):
+def play_sheet(orders, pieces, names, read_by, round_number, seconds, code_of_pack):
     lines = ["PLAY SHEET, ROUND %d. Follow docs/stage0/voice_test_protocol.txt word for word." % round_number,
+             "Pack code: %s (it goes on every row of the score sheet)." % code_of_pack,
              "All clips are computer voices, and the family in them is made up. Do not open the key folder.", ""]
     if not voice.is_signed(read_by):
         lines += ["NOT READY TO PLAY: no native Hindi speaker has signed for the two scripts yet",
@@ -221,7 +233,12 @@ def play_sheet(orders, pieces, names, read_by, round_number, seconds):
         for code in order:
             lines.append("    " + ", ".join("%s (%.0f s)" % (stem + ".m4a", seconds[stem])
                                             for stem in sorted(seconds) if stem.startswith(code + "_")))
-    lines += ["", "What the clips say, to check \"was every word clear?\":", ""]
+    return "\n".join(lines) + "\n\n" + said_text(pieces, names)
+
+
+def said_text(pieces, names):
+    """What the clips say. It ends the play sheet, so a later run can tell if the scripts changed since."""
+    lines = ["What the clips say, to check \"was every word clear?\":", ""]
     for code, _, rows in pieces:
         lines += [code] + ["  " + spoken for _, spoken in rows] + [""]
     lines += ["3_names"] + ["  %d. %s" % (n, name) for n, name in enumerate(names, 1)]
