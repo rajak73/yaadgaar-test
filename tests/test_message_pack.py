@@ -2,8 +2,10 @@
 
 import contextlib
 import io
+import json
 import os
 import re
+import shutil
 import tempfile
 import unittest
 
@@ -461,6 +463,40 @@ class Filler(unittest.TestCase):
         self.assertIn("TEAM NOTE (do not send)", err)
         self.assertIn("NOT READY TO SEND", err)
         self.assertIn("[PAYMENT NAME]", err)
+
+    def test_cli_does_not_print_the_spoken_preview_message_until_the_word_is_recorded(self):
+        # The shipped film settings name no recording: the preview plays a chime.
+        self.assertFalse(fill_pack.spoken_marker_recorded())
+        for lang in fill_pack.LANGS:
+            code, out, err = run_cli("--show", "05A", "--lang", lang, "--set", "DATE=6 January", "--set", "TIME=10")
+            self.assertEqual((code, out), (fill_pack.EXIT_NO_SPOKEN_MARKER, ""), lang)
+            self.assertIn("NOT PRINTED", err)
+            self.assertIn("preview_marker.file", err)
+            # 08A says the clean film has no spoken "preview": the same promise, seen from the other side
+            code, out, _ = run_cli("--show", "08A", "--lang", lang)
+            self.assertEqual((code, out), (fill_pack.EXIT_NO_SPOKEN_MARKER, ""), lang)
+        # the whole pack, for reading, still shows it
+        code, out, _ = run_cli("--show", "05A")
+        self.assertEqual(code, 0)
+        self.assertIn('says "preview"', out)
+        # no other message is held back for this reason
+        held = [m["id"] for m in fill_pack.load_pack(None)
+                if any(fill_pack.SPOKEN_PREVIEW.search(m["text"][lang]) for lang in fill_pack.LANGS)]
+        self.assertEqual(held, ["05A", "08A"])
+        work = tempfile.mkdtemp(prefix="kit_test_")
+        self.addCleanup(shutil.rmtree, work, ignore_errors=True)
+        recording = os.path.join(work, "made_up_spoken_preview.wav")
+        with open(recording, "wb") as handle:
+            handle.write(b"made up")
+        settings = os.path.join(work, "film_settings.json")
+        for name, printed in ((recording, True), (os.path.join(work, "not_there.wav"), False), ("", False)):
+            with open(settings, "w", encoding="utf-8") as handle:
+                json.dump({"preview_marker": {"file": name}}, handle)
+            code, out, _ = run_cli("--show", "05A", "--lang", "english", "--film-settings", settings,
+                                   "--set", "DATE=6 January", "--set", "TIME=10")
+            with self.subTest(file=os.path.basename(name)):
+                self.assertEqual(code == 0 and 'says "preview"' in out, printed)
+                self.assertEqual(out == "", not printed)
 
     def test_cli_does_not_print_a_message_with_a_blank_only_the_team_can_fill(self):
         code, out, err = run_cli("--show", "04A", "--lang", "english")

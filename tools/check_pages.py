@@ -201,9 +201,7 @@ PAID_WORDS = re.compile(
     r"khareedte hain|khareed lete|khareed li\b|ख़रीदते हैं|खरीदते हैं|ख़रीद ली|खरीद ली", re.I)
 ARRIVE_WORDS = re.compile(r"arriv|aane ke din|आने के दिन", re.I)
 
-SPOKEN_PREVIEW = re.compile(
-    r"says? \"preview\"|spoken \"preview\"|\"preview\" sunai|bole gaye \"preview\"|\"preview\" सुनाई|"
-    r"spoken word|bole gaye shabd", re.I)
+SPOKEN_PREVIEW = fill_pack.SPOKEN_PREVIEW     # one list, shared with the message tool
 BLANK = re.compile(r"\[[^\[\]{}]{2,}\]")
 # The policy drafts end with a block headed "For the lawyer and the team (remove before launch)".
 INTERNAL_NOTE = re.compile(r"remove before (?:launch|use)|for the lawyer and the team", re.I)

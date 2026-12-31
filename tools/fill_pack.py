@@ -6,7 +6,7 @@ Standard library only. It reads files and prints text. It sends nothing.
 Use:
     python3 tools/fill_pack.py --list
     python3 tools/fill_pack.py --show 07A --lang hinglish
-    python3 tools/fill_pack.py --show 05A --lang hindi --set "DATE=5 January" --set "TIME=10"
+    python3 tools/fill_pack.py --show 05B --lang hindi --set "DATE=5 January" --set "TIME=10"
     python3 tools/fill_pack.py                 (the whole pack, filled, with the team notes)
     python3 tools/fill_pack.py --check         (is the pack file in the right shape?)
 
@@ -19,6 +19,13 @@ confirm (for example where a buyer's photos are kept). The team fills it once,
 in the pack file. Until then --show with --lang prints nothing for that message
 and exits with code 4, so a half-written message is never copied into a chat.
 
+A message may tell the buyer that a soft voice says "preview" in the preview
+film (today 05A, and 08A, which says the clean film has no spoken "preview").
+That is true only once the team has recorded the word and
+named the file in tools/film_settings.json (preview_marker.file); until then
+the film maker plays a chime. Until then --show with --lang prints nothing for
+that message and exits with code 5.
+
 Blanks such as [FOUNDER NAME] come from config.js. Blanks such as [DATE] are for
 one buyer: give them with --set, or type them in the chat. With --show and
 --lang, the message alone goes to standard output, ready to copy; the team
@@ -26,6 +33,7 @@ notes and any warning about blanks left go to standard error.
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -36,6 +44,13 @@ PACK_PATH = os.path.join(kitconfig.ROOT, "whatsapp", "message_pack.txt")
 LANGS = ("hinglish", "hindi", "english")
 EXIT_LOCKED = 3
 EXIT_TEAM_BLANK = 4
+EXIT_NO_SPOKEN_MARKER = 5
+
+FILM_SETTINGS_PATH = os.path.join(kitconfig.ROOT, "tools", "film_settings.json")
+# Words that tell a buyer a voice says "preview" in the preview film. The page check uses the same list.
+SPOKEN_PREVIEW = re.compile(
+    r"says? \"preview\"|spoken \"preview\"|\"preview\" sunai|bole gaye \"preview\"|\"preview\" सुनाई|"
+    r"बोले गए \"preview\"|spoken word|bole gaye shabd", re.I)
 
 # Blank in the pack -> key in config.js.
 CONFIG_BLANKS = {
@@ -178,6 +193,19 @@ def team_blanks(text):
     return [name for name in blanks_in(text) if name.startswith(TEAM_BLANK)]
 
 
+def spoken_marker_recorded(settings_path=None):
+    """True when the film settings name a recording of the word "preview" and the file is there."""
+    path = settings_path or FILM_SETTINGS_PATH
+    try:
+        with open(path, encoding="utf-8") as handle:
+            name = str((json.load(handle).get("preview_marker") or {}).get("file") or "").strip()
+    except (OSError, ValueError):
+        return False
+    if not name:
+        return False
+    return os.path.isfile(name if os.path.isabs(name) else os.path.join(kitconfig.ROOT, name))
+
+
 def is_locked(message, config):
     """True when the message carries a lock and config.js has not opened it.
     Only the value true opens a lock: a missing key or any other value keeps it shut."""
@@ -238,6 +266,7 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true", help="check the shape of the pack file")
     parser.add_argument("--pack", default=None, help="another pack file (for tests)")
     parser.add_argument("--config", default=None, help="another config.js (for tests)")
+    parser.add_argument("--film-settings", default=None, help="another film settings file (for tests)")
     args = parser.parse_args(argv)
 
     try:
@@ -280,6 +309,13 @@ def main(argv=None):
                     for blank in open_team:
                         print("  [%s]" % blank, file=sys.stderr)
                     return EXIT_TEAM_BLANK
+                if SPOKEN_PREVIEW.search(message["text"][args.lang]) \
+                        and not spoken_marker_recorded(args.film_settings):
+                    print('fill_pack: NOT PRINTED. Message %s tells the buyer that a soft voice says "preview" in '
+                          "the preview. The film maker plays a chime until the team records the word. Record it, "
+                          "name the file in tools/film_settings.json (preview_marker.file), make the preview with "
+                          "it, and run this again." % message["id"], file=sys.stderr)
+                    return EXIT_NO_SPOKEN_MARKER
                 for note in message["notes"]:
                     print("TEAM NOTE (do not send): " + note, file=sys.stderr)
             else:

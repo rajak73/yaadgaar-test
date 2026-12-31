@@ -788,7 +788,7 @@ before use.
 ```
 python3 tools/fill_pack.py --list
 python3 tools/fill_pack.py --show 01 --lang hinglish --set "BUYER NAME=<their name>"
-python3 tools/fill_pack.py --show 05A --lang hindi --set "DATE=6 January" --set "TIME=10"
+python3 tools/fill_pack.py --show 05B --lang hindi --set "DATE=6 January" --set "TIME=10"
 python3 tools/fill_pack.py --show 07A --lang english --set "AMOUNT=999"
 python3 tools/fill_pack.py --check
 ```
@@ -800,13 +800,14 @@ NOT READY TO SEND. Edit the wording only in `message_pack.txt`, keep the three
 languages saying the same thing, and run `--check` afterwards. Paste the
 replies into the WhatsApp Business app's saved replies if that is easier.
 
-Three things stop a message from being printed for sending (`--show` with
+Four things stop a message from being printed for sending (`--show` with
 `--lang`). Nothing goes to standard output in any of them:
 
 | Exit code | Why |
 |---|---|
 | 3 | The message is for buyers abroad (`LOCK: card_route_live`) and the card route is not live: 01-ABROAD and 07B. |
 | 4 | The message holds a blank that starts `[TEAM:`. Only the team can fill it, once, in the pack file, in all three languages. Today that is the consent message 04A: the lawyer's line about photos that show people outside the family, and where a buyer's photos and voice notes are kept. |
+| 5 | The message tells the buyer that a soft voice says "preview" in the preview (today 05A, and 08A, which says the clean film has no spoken "preview"), and `tools/film_settings.json` names no recording of the word (`preview_marker.file`), or the file is not there. Until the team records it the film maker plays a chime, so the message would not be true. |
 | 2 | No such message, or a `--set` name that is not a per-buyer blank. |
 
 Not in the pack, on purpose: an answer for a buyer abroad who asks for the
