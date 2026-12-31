@@ -850,6 +850,16 @@ def marker_warnings(settings, timeline, places, length):
     return warnings
 
 
+def marker_sound_note(settings):
+    """Says so when the marker in a preview is the chime and not the recorded word."""
+    if str(settings["preview_marker"].get("file") or "").strip():
+        return None
+    return ('The marker sound in this preview is a chime, not the spoken word "preview". The page, the '
+            'delivery page and message 05A tell the buyer that a soft voice says "preview". Before a preview '
+            "goes to a buyer: record the word, name the file in tools/film_settings.json "
+            "(preview_marker.file) and make the preview again.")
+
+
 def marker_track(settings, timeline, out_path, work_dir, threads):
     """A sound file as long as the film: silence, with the soft marker at each marker place."""
     marker = settings["preview_marker"]
@@ -1184,6 +1194,9 @@ def make(order_dir, kind, settings, out_dir=None, threads=None, now=None, config
     if kind == "preview":
         length = marker_seconds(settings)
         notes += marker_warnings(settings, timeline, marker_places(settings, timeline, length), length)
+        chime = marker_sound_note(settings)
+        if chime:
+            notes.append(chime)
     if allowed == "known":
         notes.append("The tracker shows this lead as a family the team knows, not as paid. "
                      "That is why the clean film was made without a payment.")

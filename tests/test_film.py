@@ -634,6 +634,15 @@ class RenderedFilms(unittest.TestCase):
         self.assertLess(tone_level(preview, 880, 1.0, 0.9), 0.012, "no marker over the narration line")
         self.assertLess(tone_level(preview, 660, 1.0, 0.9), 0.012, "no marker over the narration line")
 
+    def test_a_preview_made_with_the_chime_says_that_the_word_is_not_spoken(self):
+        said = 'The marker sound in this preview is a chime, not the spoken word "preview".'
+        self.assertIn(said, MADE["preview_cli"][1])
+        self.assertIn("tools/film_settings.json (preview_marker.file)", MADE["preview_cli"][1])
+        self.assertNotIn(said, MADE["final_cli"][1])
+        recorded = json.loads(json.dumps(self.settings))
+        recorded["preview_marker"]["file"] = "media/made_up_spoken_preview.wav"
+        self.assertIsNone(film.marker_sound_note(recorded))
+
     def test_the_narration_is_well_above_the_music(self):
         pitch = 220 + int(hashlib.sha256(SCRIPT.encode("utf-8")).hexdigest()[:4], 16) % 220
         for kind in film.KINDS:

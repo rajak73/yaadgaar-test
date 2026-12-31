@@ -1288,7 +1288,9 @@ Things to know:
 - **The sound marker is a tone, not a spoken word.** The founders asked for a
   soft spoken "preview". No voice is chosen yet, so the tool ships a soft tone.
   To use a recording of the word, put its path in `preview_marker.file` in the
-  settings.
+  settings. Until then every preview the tool makes says so in its output: the
+  page and message 05A promise a spoken word, so a preview with the tone is not
+  for a buyer.
 - **The sound marker sits in the pauses, and never over a name.** A marker is
   wanted about every 20 seconds (`first_at_seconds`, then every
   `interval_seconds`). For each of those points that falls inside the
