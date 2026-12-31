@@ -14,6 +14,11 @@ A message marked "LOCK: card_route_live" is for buyers abroad. Until that value
 is true in config.js the tool does not print it for sending: with --show and
 --lang it prints nothing and exits with code 3.
 
+A message may hold a blank that starts "[TEAM:". It says what only the team can
+confirm (for example where a buyer's photos are kept). The team fills it once,
+in the pack file. Until then --show with --lang prints nothing for that message
+and exits with code 4, so a half-written message is never copied into a chat.
+
 Blanks such as [FOUNDER NAME] come from config.js. Blanks such as [DATE] are for
 one buyer: give them with --set, or type them in the chat. With --show and
 --lang, the message alone goes to standard output, ready to copy; the team
@@ -30,6 +35,7 @@ import kitconfig
 PACK_PATH = os.path.join(kitconfig.ROOT, "whatsapp", "message_pack.txt")
 LANGS = ("hinglish", "hindi", "english")
 EXIT_LOCKED = 3
+EXIT_TEAM_BLANK = 4
 
 # Blank in the pack -> key in config.js.
 CONFIG_BLANKS = {
@@ -39,12 +45,19 @@ CONFIG_BLANKS = {
     "BUSINESS NAME": "business_name",
     "WHATSAPP NUMBER": "whatsapp_display",
     "SITE URL": "site_url",
+    "PAYMENT NAME": "payment_name",
+    "WRITING SERVICE": "writing_service",
+    "VOICE SERVICE": "voice_service",
+    "CARD PROVIDER": "card_provider",
+    "CARD STATEMENT NAME": "card_statement_name",
 }
 # Blanks a person fills for one buyer.
 BUYER_BLANKS = (
     "BUYER NAME", "OCCASION", "DATE", "TIME", "AMOUNT", "60 SECOND OR 2 MINUTE",
-    "UPI QR OR PAYMENT LINK", "PAYMENT ID", "LANGUAGE", "1 OR 2", "REFERRAL CODE",
+    "UPI QR OR UPI ID", "CARD PAYMENT LINK", "PAYMENT ID", "LANGUAGE", "REFERRAL CODE",
 )
+# A blank that starts with this is filled once by the team, in the pack file.
+TEAM_BLANK = "TEAM:"
 
 # A message may carry "LOCK: key". It is not printed for sending until that
 # config value is true. Today there is one lock: the card route for buyers abroad.
@@ -160,6 +173,11 @@ def fill(text, config, values=None):
     return BLANK_RE.sub(swap, text)
 
 
+def team_blanks(text):
+    """The blanks in the text that only the team can fill, in order."""
+    return [name for name in blanks_in(text) if name.startswith(TEAM_BLANK)]
+
+
 def is_locked(message, config):
     """True when the message carries a lock and config.js has not opened it.
     Only the value true opens a lock: a missing key or any other value keeps it shut."""
@@ -200,6 +218,8 @@ def check(messages):
         per_lang = {name: set(blanks_in(message["text"][name])) for name in LANGS}
         for name in LANGS:
             for blank in sorted(per_lang[name] - known):
+                if blank.startswith(TEAM_BLANK):
+                    continue
                 problems.append("%s %s: unknown blank [%s]" % (message["id"], name, blank))
         if not (per_lang["hinglish"] == per_lang["hindi"] == per_lang["english"]):
             problems.append("%s: the three languages do not use the same blanks" % message["id"])
@@ -252,6 +272,14 @@ def main(argv=None):
                 print()
                 continue
             if alone:
+                open_team = team_blanks(message["text"][args.lang])
+                if open_team:
+                    print("fill_pack: NOT PRINTED. Message %s holds %d blank(s) only the team can fill. Fill them "
+                          "in whatsapp/message_pack.txt, in all three languages:" % (message["id"], len(open_team)),
+                          file=sys.stderr)
+                    for blank in open_team:
+                        print("  [%s]" % blank, file=sys.stderr)
+                    return EXIT_TEAM_BLANK
                 for note in message["notes"]:
                     print("TEAM NOTE (do not send): " + note, file=sys.stderr)
             else:

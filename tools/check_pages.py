@@ -171,10 +171,10 @@ FIRST_PLAN = [(re.compile(p, re.I), why) for p, why in (
     (r"20[- ]second voice message|20 second ka voice message", "the buyer's own voice message at the end"),
     (r"parents' number|Mummy-Papa ke number par", "timed delivery to the parents' number"),
 )]
-# Files held to the first-plan rules. The message pack and the policy drafts
-# join this list when they are brought to offer v3.
+# Files held to the first-plan rules: the offer pages, the message pack and the
+# ad drafts. The policy drafts join this list when they are brought to offer v3.
 FIRST_PLAN_PAGES = (INDIA_PAGE, ABROAD_PAGE)
-FIRST_PLAN_PACK = False
+FIRST_PLAN_PACK = True
 FIRST_PLAN_ADS = True
 
 # --- the two delete periods, said the standard way ------------------------------------
@@ -187,7 +187,7 @@ UNPAID_WORDS = re.compile(
     r"nahi khareed|na khareed|pay nahi|नहीं ख़रीद|नहीं खरीद|न ख़रीद|न खरीद", re.I)
 PAID_WORDS = re.compile(
     r"\bif you buy\b|\byou buy\b|\bbuyer who (?:has )?paid\b|\bpaid\b|after payment|"
-    r"khareedte hain|khareed lete|ख़रीदते हैं|खरीदते हैं", re.I)
+    r"khareedte hain|khareed lete|khareed li\b|ख़रीदते हैं|खरीदते हैं|ख़रीद ली|खरीद ली", re.I)
 ARRIVE_WORDS = re.compile(r"arriv|aane ke din|आने के दिन", re.I)
 
 SPOKEN_PREVIEW = re.compile(

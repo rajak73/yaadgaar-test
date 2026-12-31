@@ -62,7 +62,7 @@ abroad.html                  offer page for buyers abroad: dollars, card. LOCKED
 policies/                    about, contact, delivery, refund, terms, privacy (.html) + policy.js
 docs/offer_v3.txt            where the words on the offer page come from, and what was left out
 docs/ad_drafts.txt           six ad drafts: three for India, three for abroad (locked)
-whatsapp/message_pack.txt    29 ready replies, each in three languages
+whatsapp/message_pack.txt    34 ready replies (offer v3), each in three languages
 media/                       real photo, music and sample films go here; git ignores them
 made_up/order_files/         four made-up families (one per occasion) for the dry run and tests
 made_up/reply_files/         four fixed replies written by hand, for the dry run and tests
@@ -155,21 +155,24 @@ The points a program cannot check stay with people:
    and `payment_name` is the name that payment screen showed.
 8. Every `[TEAM:` note in the page text is filled or confirmed and then
    deleted.
-9. The wording in the message pack and in the policy drafts says what the
-   founders' decision of 31 December 2026 says. The offer page for India
-   (`index.html`) does: it was rewritten to offer v3. The message pack and
-   the policy drafts are not yet; until they are, nothing here goes in
-   front of a buyer. The lines that are out of date there:
-   - the price abroad: the text says $29 and $39 and UPI from abroad; the
-     decision says $49 and $69 by card (messages 01 and 07B, the terms draft);
-   - the preview: the text says "a 15-second preview clip"; the buyer now
-     sees the whole film, small and marked (messages 05A and 06, the delivery
-     and refund drafts);
-   - the files: the text promises a Full HD file, a WhatsApp copy and a
-     30-second status cut; the film maker makes one Full HD file (message 08A);
-   - deleting: the text says photos are deleted within 30 days; for a buyer
-     who does not pay it is now within 7 days of the day the photos arrive
-     (message 04A, the privacy draft).
+9. The wording in the policy drafts says what the founders' decision of
+   31 December 2026 says. The offer pages and the message pack do: they were
+   rewritten to offer v3. The policy drafts are not yet; until they are,
+   nothing here goes in front of a buyer. The lines that are out of date
+   there:
+   - the price abroad: the terms draft says $29 and $39; the decision says
+     $49 and $69 by card;
+   - the preview: the delivery and refund drafts say "a 15-second preview
+     clip"; the buyer now sees the whole film, small and marked;
+   - changes: the terms and refund drafts give free rounds of changes; the
+     decision fixes four kinds of change and sets no number of rounds;
+   - deleting: the privacy draft says photos are deleted within 30 days; for
+     a buyer who does not pay it is now within 7 days of the day the photos
+     arrive.
+10. The two blanks in the consent message (04A) are filled, in all three
+    languages: the lawyer's line about photos that show people outside the
+    family, and where a buyer's photos and voice notes are kept. The pack
+    tool does not print 04A for sending until they are.
 
 
 ## 5. The three stages, day by day
@@ -529,10 +532,18 @@ lawyer has signed them off.
 
 ### WhatsApp message pack (tools/fill_pack.py)
 
-`whatsapp/message_pack.txt` holds 29 replies (01 to 15, some with letters),
+`whatsapp/message_pack.txt` holds 34 replies (01 to 20, some with letters),
 each in Hinglish, Hindi and English, with a note for the team on when to use
-it. The tool fills in the team's names from `config.js` and prints the text to
-copy. It sends nothing.
+it. They follow offer v3: the short first reply, the whole-film preview
+described in full (05A), one clean film (08A), the four fixed kinds of change
+(09A, 09B), two deletion notices (16A, 16B), the request to call a person who
+did not buy (17), photos from a brother or sister (18), someone else pays
+(19) and "Can I make this myself?" (20). The tool fills in the team's names
+from `config.js` and prints the text to copy. It sends nothing.
+
+The Hinglish and Hindi in every message were written by AI, and every message
+carries a note that says so. A native Hindi speaker on the team must read them
+before use.
 
 ```
 python3 tools/fill_pack.py --list
@@ -548,6 +559,20 @@ blanks still open go to standard error. If a blank is left, the tool says
 NOT READY TO SEND. Edit the wording only in `message_pack.txt`, keep the three
 languages saying the same thing, and run `--check` afterwards. Paste the
 replies into the WhatsApp Business app's saved replies if that is easier.
+
+Three things stop a message from being printed for sending (`--show` with
+`--lang`). Nothing goes to standard output in any of them:
+
+| Exit code | Why |
+|---|---|
+| 3 | The message is for buyers abroad (`LOCK: card_route_live`) and the card route is not live: 01-ABROAD and 07B. |
+| 4 | The message holds a blank that starts `[TEAM:`. Only the team can fill it, once, in the pack file, in all three languages. Today that is the consent message 04A: the lawyer's line about photos that show people outside the family, and where a buyer's photos and voice notes are kept. |
+| 2 | No such message, or a `--set` name that is not a per-buyer blank. |
+
+Not in the pack, on purpose: an answer for a buyer abroad who asks for the
+India price, and an answer for a family that asks for a memorial film. The
+founders have not decided either. Refund messages in dollars are not written
+either; write them before the card route is opened.
 
 ### Order tracker (tools/tracker.py)
 
@@ -1103,8 +1128,8 @@ pack and the ad drafts, and fails (exit code 1) if it finds any of these:
 | first-plan | A phrase of the first plan: $29 or $39, the 15-second clip, face movement, a payment provider's name, "6 tracks", the extra delivery files, the names recording, free rounds of changes, UPI for buyers abroad, or a delete period for an unpaid buyer that is not the one in `config.js`. |
 | lock | One of the two locks is weakened (see "Abroad page (abroad.html) and the two locks"). |
 
-The first-plan rule reads the two offer pages and the ad drafts today. The
-message pack and the policy pages join it in the commits that bring them to
+The first-plan rule reads the two offer pages, the message pack and the ad
+drafts today. The policy pages join it in the commit that brings them to
 offer v3; until then section 4 lists what is still out of date in them.
 
 The review rules allow the honest lines the pages carry today ("We have no
@@ -1180,7 +1205,8 @@ before every commit.
    `add-lead`. Reply with message 01, then 02 and the question set (02A to
    02D), 03 (say each name) and 04A (consent).
 2. If the language asked for is not Hindi or Hinglish: message 11. If the date
-   is too close or the day's limit is reached: message 12D. If the buyer wants
+   is too close for the team to be sure: message 12D, at once, before any
+   photos are sent. If photos will come from a brother or sister: message 18. If the buyer wants
    a late relative to speak, a film song or a celebrity: 12A, 12B, 12C, and a
    `note` with the tag.
 3. Photos, answers and the HAAN or YES are all in: `photos`. The tracker
@@ -1192,16 +1218,18 @@ before every commit.
 5. Run the voice step: `names`, then the whole `narration`. Listen to the
    names. Put the photos in `orders/<lead>/photos/`, write `film.json`, and
    make the preview: `python3 tools/film.py preview orders/<lead>`. It is the
-   whole film, small and marked. Watch it once to the end. Send the script,
-   the names clip and the preview with message 06: `preview`. If the buyer
+   whole film, small and marked. Watch it once to the end. Send the preview
+   with message 06: `preview`. (The names clip is for the team to listen to.
+   The buyer hears the names in the preview.) If the buyer
    corrects a name, fix it in `say_as.json`, and make the names clip, the
    narration and the preview again. Log `minutes` for `name-check` and
    `preview-watch`, and answer `edited <lead> --script yes|no --film yes|no`.
-6. The buyer likes it: message 07A. When the money is in the account: `paid`.
+6. The buyer likes it: message 07A (if someone else in the family will pay,
+   message 19 first). When the money is in the account: `paid`.
    Write the delivery time in the chat with message 05B.
 7. Make the clean film from the same timeline:
    `python3 tools/film.py final orders/<lead>`. Watch it to the end. Send it
-   with message 08A (or 08B and 08C): `delivered`. Log `minutes` (the step is
+   with message 08A, as a document: `delivered`. Log `minutes` (the step is
    `preview-watch` for watching the film) and `cost`.
 8. Changes asked: message 09A or 09B, `change-round`, and one
    `change-request` for each change with its type (`name`, `fact`, `photo` or
@@ -1215,14 +1243,15 @@ before every commit.
     A paid order: within 30 days of delivery (the tracker prints the date),
     `python3 tools/delete_media.py order <lead> --confirm`. A family asks:
     the same command, at once. Each one marks the tracker and adds a line to
-    the deletion log. Then delete the copies in the WhatsApp chat by hand.
+    the deletion log. Then delete the copies in the WhatsApp chat by hand,
+    and only then tell the buyer: message 16A (did not buy) or 16B (bought).
 
 
 ## 10. Not built, on purpose
 
-The founders' decision asks for a dollar page for buyers abroad (stage 2). It
-is not built yet: it was not part of this pass. The tracker can already count
-abroad leads, orders and ads apart from India.
+The dollar page for buyers abroad (stage 2) is built and locked: see "Abroad
+page (abroad.html) and the two locks". No card checkout is built; the buyer
+pays on the provider's own page, from a link sent in the chat.
 
 The plan lists these as "do not build yet". None of them is in this kit:
 
@@ -1376,13 +1405,12 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   with the lead number.
 - **Token use is printed, cost in rupees is not.** Log the tool cost by hand
   with `cost`.
-- **The page, the message pack and the policy drafts still carry the first
-  plan's wording** on four points: the price abroad ($29 and $39, not $49 and
-  $69 by card), a 15-second preview clip (not the whole film), three files
-  (the film maker makes one) and deletion within 30 days (7 days for a buyer
-  who does not pay). That wording is being rewritten elsewhere and was not
-  changed here. Section 4, point 8 lists the lines. The only wording removed
-  here is the offer of face movement, which the decision rules out.
+- **The policy drafts still carry the first plan's wording** on four points:
+  the price abroad ($29 and $39, not $49 and $69 by card), a 15-second
+  preview clip (not the whole film), free rounds of changes (the decision
+  fixes four kinds of change) and deletion within 30 days (7 days for a buyer
+  who does not pay). Section 4, point 9 lists the lines. The offer pages and
+  the message pack were rewritten to offer v3.
 - **The tracker's India dates are the first plan's** (day 0 is 31 December
   2026) until a person runs `stage-start india DATE`. The decision puts stage
   0 before the India ads, so set the real date, or the India day-14 line is

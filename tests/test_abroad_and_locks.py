@@ -312,7 +312,7 @@ class EnglishNarrationLock(unittest.TestCase):
             ("index.html", "The narration is in Hindi or Hinglish only today.",
              "The narration is in Hindi, Hinglish or English.", "index.html:"),
             (os.path.join("whatsapp", "message_pack.txt"), "Software writes the story and makes the narrator's voice.",
-             "Software writes the story and makes the narrator's voice, in Hindi or English.", "message 01-ABROAD"),
+             "Software writes the story and makes the narrator's voice, in Hindi or English.", "message 01 (english)"),
             (os.path.join("docs", "ad_drafts.txt"), "A narrator tells the story in Hindi or Hinglish.",
              "A narrator tells the story in Hindi, Hinglish or English.", "ad IN-2"),
         )

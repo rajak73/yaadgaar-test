@@ -1,11 +1,16 @@
-# WHATSAPP MESSAGE PACK
+# WHATSAPP MESSAGE PACK (offer v3)
 #
-# Ready replies for the two-week hand-run test, in Hinglish, Hindi and English.
-# Fixed wording keeps the promises the same for every buyer. Do not improve a
-# promise in the chat: if it is not written here or on the offer page, do not say it.
+# Ready replies for the test, in Hinglish, Hindi and English. They follow the
+# founders' decision of 31 December 2026 and the offer page: Rs 999 and
+# Rs 1,499 by UPI, the whole film as a small marked preview before payment,
+# one clean film after payment, four fixed kinds of change, photos that stay
+# still. Fixed wording keeps the promises the same for every buyer. Do not
+# improve a promise in the chat: if it is not written here or on the offer
+# page, do not say it.
 #
 # BEFORE USE
-# - A native Hindi speaker on the team must read every Hinglish and Hindi message.
+# - Every Hinglish and Hindi text here was written by AI.
+#   A native Hindi speaker on the team must read every Hinglish and Hindi message.
 # - A lawyer must read the consent messages (04A, 04B) before the first buyer.
 # - Lines starting with NOTE are for the team. Never send them.
 #
@@ -22,15 +27,29 @@
 # BLANKS
 # Filled from config.js by the tool:
 #   [BRAND NAME] [FOUNDER NAME] [CITY] [BUSINESS NAME] [WHATSAPP NUMBER] [SITE URL]
+#   [PAYMENT NAME] [WRITING SERVICE] [VOICE SERVICE] [CARD PROVIDER] [CARD STATEMENT NAME]
+#   ([FOUNDER NAME] is the front person: the one person the buyer talks to.)
 # Filled by hand for each buyer:
 #   [BUYER NAME] [OCCASION] [DATE] [TIME] [AMOUNT] [60 SECOND OR 2 MINUTE]
-#   [UPI QR OR PAYMENT LINK] [PAYMENT ID] [LANGUAGE] [1 OR 2] [REFERRAL CODE]
+#   [UPI QR OR UPI ID] [CARD PAYMENT LINK] [PAYMENT ID] [LANGUAGE] [REFERRAL CODE]
+# Filled once by the team, in this file, in all three languages:
+#   a blank that starts [TEAM: ...] says what only the team can confirm. The
+#   tool does not print a message for sending while it holds one.
 #
 # LOCKS
 # - A message with the line "LOCK: card_route_live" is for buyers abroad. The
 #   tool does not print it for sending until that value is true in config.js.
 # - No message may mention narration in any language but Hindi and Hinglish
 #   while english_voice_checked_by is empty in config.js. The page check holds this.
+#
+# NOT IN THIS PACK, ON PURPOSE
+# - What to answer when a buyer abroad asks for the India price: the founders
+#   have not decided it.
+# - What to answer when a family asks for a memorial film (a film about someone
+#   who has died): the founders have not decided it. 12A covers only the
+#   request to make such a person speak or move, which is always refused.
+# - Delivery to the parents' number at a set time, the buyer's own voice
+#   message, the status cut: they are not part of offer v3.
 #
 # FILE SHAPE (the tool and the tests read it)
 #   === ID | TITLE | when to use it ===
@@ -40,33 +59,28 @@
 #   --- HINDI ---
 #   --- ENGLISH ---
 
-=== 01 | GREETING | first reply to a new chat ===
+=== 01 | GREETING | first reply to a new chat from India ===
 NOTE: Use the person's name. Log the chat the same day: tracker add-lead, with the code from their first message as the source.
-NOTE: For a buyer abroad, give the prices as $29 and $39 and send 07B with it.
+NOTE: A buyer who writes from abroad: 01-ABROAD and 07B stay locked until the card route is live. Until then there is no price abroad to quote. Ask the founders what to say; they have not decided it.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Namaste [BUYER NAME] ji! Main [FOUNDER NAME], [CITY] se. Hum [BRAND NAME] hain. Aapki family photos se 1-2 minute ki film banate hain, Hindi ya Hinglish narration ke saath.
+Namaste [BUYER NAME] ji! Main [FOUNDER NAME], [CITY] se, [BRAND NAME] ki taraf se. Film kis mauke ke liye chahiye, aur function kis tareekh ko hai?
 
-Daam pehle hi bata dete hain: 60 second ki film Rs 999. 2 minute ki film Rs 1,499. Apni film ka preview dekhne ke baad hi paisa dena hai.
+Daam: 60 second ki film Rs 999. 2 minute ki film Rs 1,499. Paisa pehle nahi dena hai. Pehle aap apni poori film dekhte hain: chhoti, aur us par "PREVIEW" likha rehta hai. Pasand aaye tabhi UPI se pay kijiye.
 
-Saaf baat: film AI ki madad se banti hai. Script mein AI madad karta hai aur narration AI ki awaaz mein hota hai. Har film ek insaan check karta hai.
-
-Kis mauke ke liye film chahiye, aur function kis tareekh ko hai?
+Saaf baat: film AI ki madad se banti hai. Kahani aur awaaz software banata hai. Photos jaisi hain waisi rehti hain. Har naam aur har film ek insaan check karta hai. Hum naye hain, abhi koi customer review nahi hai.
 --- HINDI ---
-नमस्ते [BUYER NAME] जी! मैं [FOUNDER NAME], [CITY] से। हम [BRAND NAME] हैं। आपकी फ़ैमिली फ़ोटो से 1-2 मिनट की फ़िल्म बनाते हैं, हिंदी या हिंग्लिश नैरेशन के साथ।
+नमस्ते [BUYER NAME] जी! मैं [FOUNDER NAME], [CITY] से, [BRAND NAME] की तरफ़ से। फ़िल्म किस मौके के लिए चाहिए, और फ़ंक्शन किस तारीख़ को है?
 
-दाम पहले ही बता देते हैं: 60 सेकंड की फ़िल्म ₹999। 2 मिनट की फ़िल्म ₹1,499। अपनी फ़िल्म का प्रीव्यू देखने के बाद ही पैसा देना है।
+दाम: 60 सेकंड की फ़िल्म ₹999। 2 मिनट की फ़िल्म ₹1,499। पैसा पहले नहीं देना है। पहले आप अपनी पूरी फ़िल्म देखते हैं: छोटी, और उस पर "PREVIEW" लिखा रहता है। पसंद आए तभी UPI से पे कीजिए।
 
-साफ़ बात: फ़िल्म AI की मदद से बनती है। स्क्रिप्ट में AI मदद करता है और नैरेशन AI की आवाज़ में होता है। हर फ़िल्म एक इंसान चेक करता है।
-
-किस मौके के लिए फ़िल्म चाहिए, और फ़ंक्शन किस तारीख़ को है?
+साफ़ बात: फ़िल्म AI की मदद से बनती है। कहानी और आवाज़ सॉफ़्टवेयर बनाता है। फ़ोटो जैसी हैं वैसी रहती हैं। हर नाम और हर फ़िल्म एक इंसान चेक करता है। हम नए हैं, अभी कोई कस्टमर रिव्यू नहीं है।
 --- ENGLISH ---
-Namaste [BUYER NAME]! I am [FOUNDER NAME], from [CITY]. We are [BRAND NAME]. We make a 1 to 2 minute film from your family photos, with Hindi or Hinglish narration.
+Namaste [BUYER NAME]! I am [FOUNDER NAME], from [CITY], for [BRAND NAME]. Which occasion is the film for, and what is the date of the function?
 
-The price first: Rs 999 for 60 seconds. Rs 1,499 for 2 minutes. You pay only after you have seen the preview of your own film.
+The price: Rs 999 for 60 seconds. Rs 1,499 for 2 minutes. You do not pay first. You watch your whole film first, small and marked "PREVIEW". Pay by UPI only if you like it.
 
-To be clear: the film is AI-assisted. AI helps write the script. The narrator is an AI voice. A person checks every script and every film.
-
-Which occasion is the film for, and what is the date of the function?
+To be clear: the film is AI-assisted. Software writes the story and makes the narrator's voice. Your photos stay as they are. A person checks every name and every film. We are new and have no customer reviews yet.
 
 === 01-ABROAD | GREETING (ABROAD) | first reply to a new chat that came from an abroad ad or the dollar page ===
 LOCK: card_route_live
@@ -93,7 +107,8 @@ The price: $49 for 60 seconds. $69 for 2 minutes. By card. You do not pay first.
 To be clear: the film is AI-assisted. Software writes the story and makes the narrator's voice. Your photos stay as they are. A person checks every name and every film. We are new and have no customer reviews yet. I reply between 9 am and 9 pm India time.
 
 === 02 | PHOTOS AND QUESTIONS | once the occasion and date are known, before the question set ===
-NOTE: If the function is less than 3 days away, do not send this. Decide within 1 hour and say yes only if you are sure (12D if not).
+NOTE: If the function is less than 3 days away, do not send this. Say yes only if you are sure. If you are not, send 12D at once, before the buyer sends any photos.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Photos isi chat mein bhejiye: 60 second ki film ke liye 10 se 15, 2 minute ki film ke liye 20 se 30. Phir neeche ke sawaalon ke jawab likh kar ya voice note mein dijiye. Form zaroori nahi.
 
@@ -108,6 +123,7 @@ Please send the photos in this chat: 10 to 15 for a 60-second film, 20 to 30 for
 Leave out anything you do not remember. We write only what you tell us.
 
 === 02A | QUESTIONS: ANNIVERSARY | Mummy-Papa's anniversary ===
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 1. Mummy-Papa ke poore naam kya hain, aur ghar mein unhe kya bulate hain?
 2. Shaadi kis saal aur kis shehar mein hui? Yeh kaun si anniversary hai?
@@ -131,6 +147,7 @@ Leave out anything you do not remember. We write only what you tell us.
 6. At the end, what do you all want to say to them?
 
 === 02B | QUESTIONS: MILESTONE BIRTHDAY | a 50th, 60th or 70th birthday ===
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 1. Jinka birthday hai unka poora naam kya hai, aur ghar mein unhe kya bulate hain? Kaun sa birthday hai (50, 60, 70)?
 2. Janm kis saal aur kahan hua? Bachpan kahan beeta?
@@ -154,6 +171,7 @@ Leave out anything you do not remember. We write only what you tell us.
 6. What do you all want to say to them on this day?
 
 === 02C | QUESTIONS: RETIREMENT | a retirement function ===
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 1. Unka poora naam kya hai, aur office mein log unhe kya bulate the?
 2. Naukri kis saal shuru hui aur retirement kis tareekh ko hai? Kul kitne saal ki service?
@@ -177,8 +195,9 @@ Leave out anything you do not remember. We write only what you tell us.
 6. What do they want to do after retirement, and what do you want to say to them?
 
 === 02D | QUESTIONS: WEDDING FUNCTION | a film for a sangeet, haldi or reception ===
-NOTE: Say before taking the order: the Full HD file is right for a TV or projector. It is not made for a large LED wall.
+NOTE: Say before taking the order: the film is made for a phone, a TV or a projector. We have not tested it on a large LED wall, so we do not promise it there.
 NOTE: If the family wants a relative who has died to speak, send 12A.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 1. Dulha aur dulhan ke poore naam kya hain, aur ghar mein unhe kya bulate hain?
 2. Film kis function mein chalegi (sangeet, haldi, reception) aur kis tareekh ko?
@@ -202,217 +221,263 @@ NOTE: If the family wants a relative who has died to speak, send 12A.
 6. What does the family want to say to the couple?
 
 === 03 | SAY EACH NAME | with the question set ===
-NOTE: Write each name's say-it-like-this spelling into the order file from this voice note.
+NOTE: Write each name's say-it-like-this spelling into the order file from this voice note, with how each person is addressed and the order in which the family is named.
+NOTE: No separate recording of the names is sent. The buyer hears every name inside the whole-film preview. A person on the team listens to every name before the preview goes out.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Ek chhoti si request: film mein jin logon ke naam aayenge, un sab ke naam ek voice note mein bol kar bhej dijiye, jaise ghar mein bolte hain.
 
-AI ki awaaz naam galat bol sakti hai. Isliye hum pehle aapse sunte hain, aur phir narrator ki awaaz mein naamon ki recording aapko sunate hain.
+Software ki awaaz naam galat bol sakti hai. Isliye hamari team ka ek insaan har naam sunta hai, film aap tak pahunchne se pehle, aur paisa dene se pehle aap apne preview mein har naam sun lete hain.
+
+Yeh bhi bataiye ki har vyakti ko kaise bulana hai (jaise "Sharma ji", ya jo ab nahi rahe unke liye "Swargiya") aur parivaar ke naam kis kram mein lene hain. Hum waisa hi karte hain.
 --- HINDI ---
 एक छोटा-सा अनुरोध: फ़िल्म में जिन लोगों के नाम आएँगे, उन सबके नाम एक वॉइस नोट में बोलकर भेज दीजिए, जैसे घर में बोलते हैं।
 
-AI की आवाज़ नाम ग़लत बोल सकती है। इसलिए हम पहले आपसे सुनते हैं, और फिर नैरेटर की आवाज़ में नामों की रिकॉर्डिंग आपको सुनाते हैं।
+सॉफ़्टवेयर की आवाज़ नाम ग़लत बोल सकती है। इसलिए हमारी टीम का एक इंसान हर नाम सुनता है, फ़िल्म आप तक पहुँचने से पहले, और पैसा देने से पहले आप अपने प्रीव्यू में हर नाम सुन लेते हैं।
+
+यह भी बताइए कि हर व्यक्ति को कैसे बुलाना है (जैसे "शर्मा जी", या जो अब नहीं रहे उनके लिए "स्वर्गीय") और परिवार के नाम किस क्रम में लेने हैं। हम वैसा ही करते हैं।
 --- ENGLISH ---
 One small request: please say the names of everyone who will be named in the film in one voice note, the way you say them at home.
 
-An AI voice can say names wrongly. So we listen to you first, and then send you a recording of the narrator saying each name.
+A software voice can say names wrongly. So a person on our team listens to every name before the film reaches you, and you hear every name in your preview before you pay.
+
+Please also tell us how to address each person (for example "Sharma ji", or "Swargiya" for someone who has died) and in which order to name the family. We follow it.
 
 === 04A | CONSENT | before any work starts; the buyer must answer HAAN or YES ===
-NOTE: Do not start the script or the preview until the buyer has answered HAAN or YES. Keep the reply in the chat.
+NOTE: Do not start the script or the preview until the buyer has answered HAAN or YES. Keep the reply in the chat, and write its date in the tracker: tracker note LEAD --tag consent-yes
+NOTE: A lawyer must read this message before the first buyer. It has two blanks only the team can fill; the tool does not print it for sending while they are open. Fill them in this file, in all three languages.
+NOTE: The two delete periods here are unpaid_delete_days and paid_delete_days in config.js. The page, the policies and this message must say the same; the page check in publish mode compares them.
+NOTE: What goes to outside services is said as the tools do it: the script writer sends the answers and the names (text), the voice step sends the script text, the film maker sends nothing. If the team works any other way (a photo editor in the cloud, a transcription service for voice notes, a cloud backup), this message is false: change it first.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Shuru karne se pehle teen baatein. Sahi hon to jawab mein HAAN likh dijiye:
 1. Yeh photos aapki hain, ya aapko inhe share karne ka haq hai.
 2. Parivaar is baat se raazi hai ki in photos se film bane.
 3. Jin photos mein bachche hain, unke maata-pita ne ijaazat di hai.
+[TEAM: the lawyer's line about photos that show people outside the family goes here. Delete this line only if the lawyer says none is needed.]
 
-Photos sirf aapki film ke liye hain. 30 din mein delete, ya aap kahein to pehle.
-Jaankari: script likhne ke liye aapke jawab aur naam ek AI service ko bheje jaate hain. Photos use nahi bheji jaatin.
+Aapki photos aur jawabon ka kya hota hai:
+Hum unhe sirf aapki film ke liye istemaal karte hain. Hamare film banane wale tools aapki photos kisi AI service ko nahi bhejte: film hamare apne computer par jodi jaati hai. Do bahar ki AI services ko sirf text jaata hai: [WRITING SERVICE] ko aapke jawab aur naam, kahani likhne ke liye. [VOICE SERVICE] ko kahani ka text, awaaz banane ke liye. Yeh services us text ko apni tay ki hui avadhi tak rakh sakti hain. Wahan se hum use delete nahi kar sakte.
+[TEAM: say here, truthfully, where the buyer's photos and voice notes are kept (which phone, which computer, any backup) and who can see them.]
+Agar aap film nahi khareedte, to hum aapki photos unke aane ke din se 7 din ke andar delete kar dete hain. Agar aap film khareedte hain, to saaf film bhejne ke din se 30 din ke andar photos delete kar dete hain, ya aap kahein to pehle.
+Jo chhota, nishaan wala preview hum bhejte hain, woh aapke phone mein rehta hai. Use hum wapas nahi le sakte.
 --- HINDI ---
 शुरू करने से पहले तीन बातें। सही हों तो जवाब में HAAN लिख दीजिए:
 1. ये फ़ोटो आपकी हैं, या आपको इन्हें शेयर करने का हक़ है।
 2. परिवार इस बात से राज़ी है कि इन फ़ोटो से फ़िल्म बने।
 3. जिन फ़ोटो में बच्चे हैं, उनके माता-पिता ने इजाज़त दी है।
+[TEAM: the lawyer's line about photos that show people outside the family goes here. Delete this line only if the lawyer says none is needed.]
 
-फ़ोटो सिर्फ़ आपकी फ़िल्म के लिए हैं। 30 दिन में डिलीट, या आप कहें तो पहले।
-जानकारी: स्क्रिप्ट लिखने के लिए आपके जवाब और नाम एक AI सर्विस को भेजे जाते हैं। फ़ोटो उसे नहीं भेजी जातीं।
+आपकी फ़ोटो और जवाबों का क्या होता है:
+हम उन्हें सिर्फ़ आपकी फ़िल्म के लिए इस्तेमाल करते हैं। हमारे फ़िल्म बनाने वाले टूल आपकी फ़ोटो किसी AI सर्विस को नहीं भेजते: फ़िल्म हमारे अपने कंप्यूटर पर जोड़ी जाती है। दो बाहर की AI सर्विस को सिर्फ़ टेक्स्ट जाता है: [WRITING SERVICE] को आपके जवाब और नाम, कहानी लिखने के लिए। [VOICE SERVICE] को कहानी का टेक्स्ट, आवाज़ बनाने के लिए। ये सर्विस उस टेक्स्ट को अपनी तय की हुई अवधि तक रख सकती हैं। वहाँ से हम उसे डिलीट नहीं कर सकते।
+[TEAM: say here, truthfully, where the buyer's photos and voice notes are kept (which phone, which computer, any backup) and who can see them.]
+अगर आप फ़िल्म नहीं ख़रीदते, तो हम आपकी फ़ोटो उनके आने के दिन से 7 दिन के अंदर डिलीट कर देते हैं। अगर आप फ़िल्म ख़रीदते हैं, तो साफ़ फ़िल्म भेजने के दिन से 30 दिन के अंदर फ़ोटो डिलीट कर देते हैं, या आप कहें तो पहले।
+जो छोटा, निशान वाला प्रीव्यू हम भेजते हैं, वह आपके फ़ोन में रहता है। उसे हम वापस नहीं ले सकते।
 --- ENGLISH ---
 Before we start, three things. If they are true, please reply YES:
 1. The photos are yours to share.
 2. Your family agrees to these photos being used for the film.
 3. For photos of children, a parent has given consent.
+[TEAM: the lawyer's line about photos that show people outside the family goes here. Delete this line only if the lawyer says none is needed.]
 
-We use the photos only for your film. We delete them within 30 days, or sooner if you ask.
-For your information: to write the script, your answers and the names are sent to an AI service. The photos are not sent to it.
+What happens to your photos and answers:
+We use them only for your film. Our film tools do not send your photos to any AI service: the film is put together on our own computer. Two outside AI services get text only: [WRITING SERVICE] gets your answers and the names, to write the story. [VOICE SERVICE] gets the story text, to make the voice. Those services may keep that text for their own period. We cannot delete it there.
+[TEAM: say here, truthfully, where the buyer's photos and voice notes are kept (which phone, which computer, any backup) and who can see them.]
+If you do not buy, we delete your photos within 7 days of the day they arrive. If you buy, we delete your photos within 30 days of the day we send the clean film, or sooner if you ask.
+The small marked preview we send you stays on your phone. We cannot take it back.
 
 === 04B | SAMPLE CONSENT (OPTIONAL, SEPARATE) | only after delivery, and only if the team wants this film as a sample ===
-NOTE: Separate from 04A. Never bundle the two. No reply means NO. Write the date of the SAMPLE reply in config.js with the sample.
+NOTE: Separate from 04A. Never bundle the two. No reply means NO. A lawyer must read this message before use.
+NOTE: Write the date of the reply in config.js with the sample: page_consent_date for A, ads_consent_date for B, social_consent_date for C. A film goes only where its letter was given. If the buyer takes the yes back, remove the film from all three the same day.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Yeh alag sawaal hai aur poori tarah aapki marzi hai. Mana karne par bhi aapki film par koi asar nahi padta.
 
-Kya hum aapki film ko sample ki tarah apne page, ads aur social media par dikha sakte hain?
-Agar haan, to likhiye: SAMPLE HAAN
-Agar nahi, to kuch likhne ki zaroorat nahi. Baad mein mann badle to bata dijiye, hum hata denge.
+Kya hum aapki film ko sample ki tarah dikha sakte hain? Teen jagah hain. Aap kisi ek ke liye, sab ke liye, ya kisi ke liye bhi nahi, haan keh sakte hain:
+A. hamare page par
+B. hamare paid ads mein
+C. hamare social media posts mein
+Agar haan, to akshar ke saath likhiye, jaise: SAMPLE A, ya SAMPLE A B C.
+Agar nahi, to kuch likhne ki zaroorat nahi. Baad mein mann badle to bata dijiye, hum teenon jagah se hata denge.
 --- HINDI ---
 यह अलग सवाल है और पूरी तरह आपकी मर्ज़ी है। मना करने पर भी आपकी फ़िल्म पर कोई असर नहीं पड़ता।
 
-क्या हम आपकी फ़िल्म को सैंपल की तरह अपने पेज, विज्ञापनों और सोशल मीडिया पर दिखा सकते हैं?
-अगर हाँ, तो लिखिए: SAMPLE HAAN
-अगर नहीं, तो कुछ लिखने की ज़रूरत नहीं। बाद में मन बदले तो बता दीजिए, हम हटा देंगे।
+क्या हम आपकी फ़िल्म को सैंपल की तरह दिखा सकते हैं? तीन जगह हैं। आप किसी एक के लिए, सबके लिए, या किसी के लिए भी नहीं, हाँ कह सकते हैं:
+A. हमारे पेज पर
+B. हमारे पेड विज्ञापनों में
+C. हमारे सोशल मीडिया पोस्ट में
+अगर हाँ, तो अक्षर के साथ लिखिए, जैसे: SAMPLE A, या SAMPLE A B C।
+अगर नहीं, तो कुछ लिखने की ज़रूरत नहीं। बाद में मन बदले तो बता दीजिए, हम तीनों जगह से हटा देंगे।
 --- ENGLISH ---
 This is a separate question and it is entirely your choice. Saying no changes nothing about your film.
 
-May we show your film as a sample on our page, in our ads and on our social media?
-If yes, reply: SAMPLE YES
-If not, you do not need to write anything. If you change your mind later, tell us and we will take it down.
+May we show your film as a sample? There are three places. You can say yes to any one, to all, or to none:
+A. on our page
+B. in our paid ads
+C. in our social media posts
+If yes, reply with the letters, for example: SAMPLE A, or SAMPLE A B C.
+If not, you do not need to write anything. If you change your mind later, tell us and we will take it down from all three.
 
 === 05A | WRITTEN TIME: PREVIEW | when photos, answers and the HAAN or YES are all in ===
-NOTE: The rule: photos and answers in by 6 pm, preview by 10 am next day. Write a real date and time. Then: tracker photos.
+NOTE: The rule: all photos and answers in by 6 pm, preview by 10 am next day. Write a real date and time. Then: tracker photos.
+NOTE: This message describes the preview in full, so the buyer knows what will arrive. It says a soft voice says "preview": true only once the team has recorded that word and named the file in tools/film_settings.json (preview_marker.file). Until then the preview plays a chime; the page check in publish mode says so.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Photos aur jawab mil gaye, dhanyavaad. Aapka FREE preview (script, naamon ki recording aur aapki apni film ka 15 second ka clip) [DATE] ko [TIME] baje tak (India time) isi chat mein aa jaayega.
+Photos aur jawab mil gaye, dhanyavaad. Aapka preview [DATE] ko [TIME] baje tak (India time) isi chat mein aa jaayega.
+
+Preview aapki poori film hai, shuru se ant tak. Iske liye kuch nahi dena. Yeh chhota aur thoda dhundhla hota hai, jaise WhatsApp par forward kiya hua video. Us par "PREVIEW" ki patti chalti rehti hai, aur lagbhag har 20 second par halki awaaz mein "preview" sunai deta hai. Saaf film payment ke baad aati hai: saaf aur poore size ki, bina patti ke aur bina bole gaye "preview" ke.
 --- HINDI ---
-फ़ोटो और जवाब मिल गए, धन्यवाद। आपका FREE प्रीव्यू (स्क्रिप्ट, नामों की रिकॉर्डिंग और आपकी अपनी फ़िल्म का 15 सेकंड का क्लिप) [DATE] को [TIME] बजे तक (भारतीय समय) इसी चैट में आ जाएगा।
+फ़ोटो और जवाब मिल गए, धन्यवाद। आपका प्रीव्यू [DATE] को [TIME] बजे तक (भारतीय समय) इसी चैट में आ जाएगा।
+
+प्रीव्यू आपकी पूरी फ़िल्म है, शुरू से अंत तक। इसके लिए कुछ नहीं देना। यह छोटा और थोड़ा धुँधला होता है, जैसे WhatsApp पर फ़ॉरवर्ड किया हुआ वीडियो। उस पर "PREVIEW" की पट्टी चलती रहती है, और लगभग हर 20 सेकंड पर हल्की आवाज़ में "preview" सुनाई देता है। साफ़ फ़िल्म पेमेंट के बाद आती है: साफ़ और पूरे साइज़ की, बिना पट्टी के और बिना बोले गए "preview" के।
 --- ENGLISH ---
-We have your photos and answers, thank you. Your free preview (the written script, a recording of the narrator saying each name, and a 15-second clip of your own film) will reach you in this chat by [TIME] on [DATE], India time.
+We have your photos and answers, thank you. Your preview will reach you in this chat by [TIME] on [DATE], India time.
+
+The preview is your whole film, start to end. You pay nothing for it. It is small and a little blurry, like a video forwarded on WhatsApp, with a "PREVIEW" band that keeps moving across the picture, and a soft voice that says "preview" about every 20 seconds. The clean film comes after payment: sharp and full size, with no band and no spoken "preview".
 
 === 05B | WRITTEN TIME: FILM | as soon as the payment is seen in the account ===
-NOTE: The film is due within 24 hours of payment. Write a real date and time. Then: tracker paid, with the same promised time.
+NOTE: The clean film is due within 24 hours of payment. Write a real date and time. Then: tracker paid, with the same promised time.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Payment mil gaya, dhanyavaad. Aapki film [DATE] ko [TIME] baje tak (India time) isi chat mein pahunch jaayegi. Agar late hui to poora paisa wapas, aur film bhi milegi.
+Payment mil gaya, dhanyavaad. Aapki saaf film [DATE] ko [TIME] baje tak (India time) isi chat mein pahunch jaayegi. Agar late hui to poora paisa wapas, aur film bhi milegi.
 --- HINDI ---
-पेमेंट मिल गया, धन्यवाद। आपकी फ़िल्म [DATE] को [TIME] बजे तक (भारतीय समय) इसी चैट में पहुँच जाएगी। अगर लेट हुई तो पूरा पैसा वापस, और फ़िल्म भी मिलेगी।
+पेमेंट मिल गया, धन्यवाद। आपकी साफ़ फ़िल्म [DATE] को [TIME] बजे तक (भारतीय समय) इसी चैट में पहुँच जाएगी। अगर लेट हुई तो पूरा पैसा वापस, और फ़िल्म भी मिलेगी।
 --- ENGLISH ---
-Payment received, thank you. Your film will reach you in this chat by [TIME] on [DATE], India time. If it is late: full refund, and you still get the film.
+Payment received, thank you. Your clean film will reach you in this chat by [TIME] on [DATE], India time. If it is late: full refund, and you still get the film.
 
-=== 06 | PREVIEW | with the script, the names recording and the 15-second clip ===
-NOTE: Send the script with its facts list from the script writer. A person must read the script against the buyer's answers first. Then: tracker preview.
+=== 06 | PREVIEW | with the whole-film preview ===
+NOTE: Before this is sent a person must read the script against the buyer's answers and the facts list from the script writer, listen to every name, and watch the preview once to the end. Then: tracker preview.
+NOTE: Send the preview file the film maker made for this order (640x360, marked). Never send a clean film before payment.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Yeh raha aapka FREE preview:
-1. Script (kahani), aur uske neeche facts ki list: har naam, jagah, saal aur rishta. Kripya list dhyan se dekh lijiye. Kuch galat ho to bata dijiye.
-2. Naamon ki recording, narrator ki awaaz mein. Koi naam galat lage to voice note mein sahi bol kar bhej dijiye.
-3. Aapki apni film ka 15 second ka clip, watermark ke saath.
+Yeh raha aapka preview: aapki poori film, chhoti, aur us par "PREVIEW" likha hai. Iske liye kuch nahi dena.
 
-Narrator AI ki awaaz hai, aur film ke kone mein chhota 'AI-assisted' likha rehta hai.
-Preview aap apne bhai-behnon ko forward kar sakte hain. Pasand aaye to bataiye, phir payment ki jaankari bhejte hain. Pasand na aaye to kuch nahi dena.
+Ek baar ant tak dekh lijiye, aur suniye ki har naam kaise bola gaya hai.
+Aap chaar cheezein theek karwa sakte hain: naam, koi fact, photo ya music. Fact galat ho to hum use theek karte hain ya hata dete hain. Kahani ke shabd hum dobara nahi likhte. Kahani theek na lage to pay mat kijiye. Aap par kuch baaki nahi. Ek message ya voice note mein bata dijiye.
+
+Film AI ki madad se bani hai (AI-assisted): awaaz software se bani hai, aur film ke neeche ke kone mein chhota "AI-assisted" likha rehta hai.
+Faisla karne se pehle preview parivaar mein forward kar sakte hain. Pasand aaye to bataiye, phir payment ki jaankari bhejte hain. Pasand na aaye to kuch nahi dena.
 --- HINDI ---
-यह रहा आपका FREE प्रीव्यू:
-1. स्क्रिप्ट (कहानी), और उसके नीचे तथ्यों की सूची: हर नाम, जगह, साल और रिश्ता। कृपया सूची ध्यान से देख लीजिए। कुछ ग़लत हो तो बता दीजिए।
-2. नामों की रिकॉर्डिंग, नैरेटर की आवाज़ में। कोई नाम ग़लत लगे तो वॉइस नोट में सही बोलकर भेज दीजिए।
-3. आपकी अपनी फ़िल्म का 15 सेकंड का क्लिप, वॉटरमार्क के साथ।
+यह रहा आपका प्रीव्यू: आपकी पूरी फ़िल्म, छोटी, और उस पर "PREVIEW" लिखा है। इसके लिए कुछ नहीं देना।
 
-नैरेटर AI की आवाज़ है, और फ़िल्म के कोने में छोटा 'AI-assisted' लिखा रहता है।
-प्रीव्यू आप अपने भाई-बहनों को फ़ॉरवर्ड कर सकते हैं। पसंद आए तो बताइए, फिर पेमेंट की जानकारी भेजते हैं। पसंद न आए तो कुछ नहीं देना।
+एक बार अंत तक देख लीजिए, और सुनिए कि हर नाम कैसे बोला गया है।
+आप चार चीज़ें ठीक करवा सकते हैं: नाम, कोई फ़ैक्ट, फ़ोटो या म्यूज़िक। फ़ैक्ट ग़लत हो तो हम उसे ठीक करते हैं या हटा देते हैं। कहानी के शब्द हम दोबारा नहीं लिखते। कहानी ठीक न लगे तो पे मत कीजिए। आप पर कुछ बाक़ी नहीं। एक मैसेज या वॉइस नोट में बता दीजिए।
+
+फ़िल्म AI की मदद से बनी है (AI-assisted): आवाज़ सॉफ़्टवेयर से बनी है, और फ़िल्म के नीचे के कोने में छोटा "AI-assisted" लिखा रहता है।
+फ़ैसला करने से पहले प्रीव्यू परिवार में फ़ॉरवर्ड कर सकते हैं। पसंद आए तो बताइए, फिर पेमेंट की जानकारी भेजते हैं। पसंद न आए तो कुछ नहीं देना।
 --- ENGLISH ---
-Here is your free preview:
-1. The written script, and below it a list of facts: every name, place, year and relation. Please check the list carefully. Tell us if anything is wrong.
-2. A recording of the narrator saying each name. If a name sounds wrong, send a voice note saying it the right way.
-3. A 15-second clip of your own film, with a watermark.
+Here is your preview: your whole film, small and marked "PREVIEW". You pay nothing for it.
 
-The narrator is an AI voice, and a small "AI-assisted" line sits in the corner of the film.
-You can forward the preview to your brothers and sisters. If you like it, tell us and we will send the payment details. If you do not, you pay nothing.
+Please watch it once to the end, and listen to how each name is said.
+You can ask us to fix four things: a name, a fact, a photo or the music. If a fact is wrong, we correct it or take it out. We do not reword the story. If the story does not feel right to you, do not pay. You owe nothing. Tell us in one message or voice note.
+
+The film is AI-assisted: the narrator's voice is made by software, and a small "AI-assisted" line stays in a bottom corner of the film.
+You can forward the preview in the family before you decide. If you like it, tell us and we will send the payment details. If you do not, you pay nothing.
 
 === 07A | PAYMENT | only after the buyer says they like the preview ===
 NOTE: Rs 999 for 60 seconds, Rs 1,499 for 2 minutes. Never ask for an OTP, a PIN or a screen share. Never send a "collect request".
+NOTE: [PAYMENT NAME] is payment_name in config.js: the name the Rs 1 test payment showed on the payment screen.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Film: [60 SECOND OR 2 MINUTE]. Daam: Rs [AMOUNT]. Ek hi payment, koi subscription nahi.
-Pay karne ke liye: [UPI QR OR PAYMENT LINK]
-Payment page par yeh naam dikhega: [BUSINESS NAME]. Koi aur naam dikhe to pay mat kijiye aur humse poochiye.
-Hum kabhi OTP ya PIN nahi maangte.
-Payment hote hi hum film pahunchne ki tareekh aur samay likh kar bhejenge. Film payment ke 24 ghante ke andar aati hai.
+UPI se pay karne ke liye: [UPI QR OR UPI ID]
+Pay karte samay yeh naam dikhega: [PAYMENT NAME]. Koi aur naam dikhe to pay mat kijiye aur humse poochiye.
+Hum kabhi OTP ya PIN nahi maangte. Hum kabhi collect request nahi bhejte.
+Payment hote hi hum saaf film pahunchne ki tareekh aur samay likh kar bhejenge. Film payment ke 24 ghante ke andar aati hai.
 --- HINDI ---
 फ़िल्म: [60 SECOND OR 2 MINUTE]। दाम: ₹[AMOUNT]। एक ही पेमेंट, कोई सब्सक्रिप्शन नहीं।
-पे करने के लिए: [UPI QR OR PAYMENT LINK]
-पेमेंट पेज पर यह नाम दिखेगा: [BUSINESS NAME]। कोई और नाम दिखे तो पे मत कीजिए और हमसे पूछिए।
-हम कभी OTP या PIN नहीं माँगते।
-पेमेंट होते ही हम फ़िल्म पहुँचने की तारीख़ और समय लिखकर भेजेंगे। फ़िल्म पेमेंट के 24 घंटे के अंदर आती है।
+UPI से पे करने के लिए: [UPI QR OR UPI ID]
+पे करते समय यह नाम दिखेगा: [PAYMENT NAME]। कोई और नाम दिखे तो पे मत कीजिए और हमसे पूछिए।
+हम कभी OTP या PIN नहीं माँगते। हम कभी कलेक्ट रिक्वेस्ट नहीं भेजते।
+पेमेंट होते ही हम साफ़ फ़िल्म पहुँचने की तारीख़ और समय लिखकर भेजेंगे। फ़िल्म पेमेंट के 24 घंटे के अंदर आती है।
 --- ENGLISH ---
 Film: [60 SECOND OR 2 MINUTE]. Price: Rs [AMOUNT]. One payment. No subscription.
-To pay: [UPI QR OR PAYMENT LINK]
-The name you see when you pay is: [BUSINESS NAME]. If you see any other name, do not pay, and ask us.
-We never ask for an OTP or PIN.
-As soon as you pay, we write the date and time your film will reach you. The film reaches you within 24 hours of payment.
+To pay by UPI: [UPI QR OR UPI ID]
+The name you see when you pay is: [PAYMENT NAME]. If you see any other name, do not pay, and ask us.
+We never ask for an OTP or PIN. We never send a collect request.
+As soon as you pay, we write the date and time your clean film will reach you. The film reaches you within 24 hours of payment.
 
-=== 07B | PAYMENT FROM ABROAD | a buyer outside India asks how to pay ===
+=== 07B | PAYMENT BY CARD (ABROAD) | only after a buyer abroad says they like the preview ===
 LOCK: card_route_live
-NOTE: LOCKED with everything else for buyers abroad. This text is still the first plan's and is replaced when the pack is brought to offer v3.
-NOTE: The plan gives $29 and $39 for buyers abroad but does not say the rupee amount when they pay by UPI. The founder must set it before this is used.
+NOTE: LOCKED. Do not use this message until the card route is live: a foreign card charge and a refund have both worked, and the provider has accepted the description in writing. Then a person sets card_route_live to true in config.js.
+NOTE: $49 for 60 seconds, $69 for 2 minutes. Never ask for card details, an OTP or a PIN in the chat. Write every time in the buyer's local time as well as India time.
+NOTE: If the lawyer says buyers in the UK or the EU need a consent line at card payment, a person writes it in card_consent_line in config.js and adds it to this message. Not legal advice. The accountant's tax line for buyers abroad is tax_line_abroad.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Videsh se card payment abhi chalu nahi hai. Indian bank account ke UPI se pay kar sakte hain. Jab card payment chalu hoga, hamare page par likha hoga.
+Film: [60 SECOND OR 2 MINUTE]. Daam: $[AMOUNT]. Ek hi payment, koi subscription nahi.
+Card se pay karne ke liye: [CARD PAYMENT LINK]
+Payment page [CARD PROVIDER] ka hai. Aapke card statement par yeh naam aayega: [CARD STATEMENT NAME].
+Daam US dollar mein hai. Aapka card kisi aur currency ka ho to aapka bank use badalta hai aur fees le sakta hai.
+Hum chat mein kabhi card ki jaankari, OTP ya PIN nahi maangte.
+Payment hote hi hum saaf film pahunchne ki tareekh aur samay likh kar bhejenge, aapke yahan ke time aur India time, dono mein. Film payment ke 24 ghante ke andar aati hai.
 --- HINDI ---
-विदेश से कार्ड पेमेंट अभी चालू नहीं है। भारतीय बैंक खाते के UPI से पे कर सकते हैं। जब कार्ड पेमेंट चालू होगा, हमारे पेज पर लिखा होगा।
+फ़िल्म: [60 SECOND OR 2 MINUTE]। दाम: $[AMOUNT]। एक ही पेमेंट, कोई सब्सक्रिप्शन नहीं।
+कार्ड से पे करने के लिए: [CARD PAYMENT LINK]
+पेमेंट पेज [CARD PROVIDER] का है। आपके कार्ड स्टेटमेंट पर यह नाम आएगा: [CARD STATEMENT NAME]।
+दाम US डॉलर में है। आपका कार्ड किसी और करेंसी का हो तो आपका बैंक उसे बदलता है और फ़ीस ले सकता है।
+हम चैट में कभी कार्ड की जानकारी, OTP या PIN नहीं माँगते।
+पेमेंट होते ही हम साफ़ फ़िल्म पहुँचने की तारीख़ और समय लिखकर भेजेंगे, आपके यहाँ के टाइम और भारत के टाइम, दोनों में। फ़िल्म पेमेंट के 24 घंटे के अंदर आती है।
 --- ENGLISH ---
-Card payment from abroad is not live yet. Today you can pay by UPI from an Indian bank account. Our page will say when card payment is live.
+Film: [60 SECOND OR 2 MINUTE]. Price: $[AMOUNT]. One payment. No subscription.
+To pay by card: [CARD PAYMENT LINK]
+The payment page is run by [CARD PROVIDER]. The name on your card statement will be: [CARD STATEMENT NAME].
+The price is in US dollars. If your card is in another currency, your bank converts it and may add a fee.
+We never ask for card details, an OTP or a PIN in the chat.
+As soon as you pay, we write the date and time your clean film will reach you, in your local time and in India time. The film reaches you within 24 hours of payment.
 
-=== 08A | DELIVERY | with the finished film ===
-NOTE: A person must watch the whole film first: faces, names, facts, the "AI-assisted" line. Then: tracker delivered.
+=== 08A | DELIVERY | with the clean film ===
+NOTE: A person must watch the whole clean film first: faces, names, facts, the "AI-assisted" line. Then: tracker delivered.
+NOTE: The buyer gets one file: the clean Full HD film. Send it as a document, so that WhatsApp does not shrink it. Nobody on the team has yet checked how the file arrives on a second phone: do that before the first delivery.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Aapki film taiyaar hai! Teen files bhej rahe hain:
-1. Full HD file: TV ya projector ke liye
-2. WhatsApp par seedha chalne wala video
-3. 30 second ka status video
+Aapki film taiyaar hai. Yeh saaf film hai: saaf aur poore size ki (Full HD), bina "PREVIEW" patti ke aur bina bole gaye "preview" ke. Yeh ek hi file hai.
 
-Ek baar poori film dekh lijiye. Kuch badalna ho to bata dijiye: 60 second ki film mein ek baar badlav free hai, 2 minute ki film mein do baar.
-Badlav ke baad bhi pasand na aaye to delivery ke 3 din ke andar bata dijiye, poora paisa wapas.
-Aapki photos 30 din mein delete ho jaayengi. Pehle delete karwani hon to bata dijiye.
+Ek baar poori film dekh lijiye. Naam, koi fact, photo ya music galat ho to ek message ya voice note mein bata dijiye.
+Pasand nahi aayi: saaf film milne ke 3 din ke andar bata dijiye. Poora paisa wapas. Refund hum usi din shuru karte hain.
+Aapki photos: aapne film khareed li hai, isliye saaf film bhejne ke din se 30 din ke andar hum unhe delete kar dete hain, ya aap kahein to pehle. Uske baad hum film ko badal ya dobara bhej nahi sakte, isliye ise sambhal kar rakh lijiye.
 --- HINDI ---
-आपकी फ़िल्म तैयार है! तीन फ़ाइलें भेज रहे हैं:
-1. Full HD फ़ाइल: टीवी या प्रोजेक्टर के लिए
-2. WhatsApp पर सीधा चलने वाला वीडियो
-3. 30 सेकंड का स्टेटस वीडियो
+आपकी फ़िल्म तैयार है। यह साफ़ फ़िल्म है: साफ़ और पूरे साइज़ की (Full HD), बिना "PREVIEW" पट्टी के और बिना बोले गए "preview" के। यह एक ही फ़ाइल है।
 
-एक बार पूरी फ़िल्म देख लीजिए। कुछ बदलना हो तो बता दीजिए: 60 सेकंड की फ़िल्म में एक बार बदलाव फ़्री है, 2 मिनट की फ़िल्म में दो बार।
-बदलाव के बाद भी पसंद न आए तो डिलीवरी के 3 दिन के अंदर बता दीजिए, पूरा पैसा वापस।
-आपकी फ़ोटो 30 दिन में डिलीट हो जाएँगी। पहले डिलीट करवानी हों तो बता दीजिए।
+एक बार पूरी फ़िल्म देख लीजिए। नाम, कोई फ़ैक्ट, फ़ोटो या म्यूज़िक ग़लत हो तो एक मैसेज या वॉइस नोट में बता दीजिए।
+पसंद नहीं आई: साफ़ फ़िल्म मिलने के 3 दिन के अंदर बता दीजिए। पूरा पैसा वापस। रिफ़ंड हम उसी दिन शुरू करते हैं।
+आपकी फ़ोटो: आपने फ़िल्म ख़रीद ली है, इसलिए साफ़ फ़िल्म भेजने के दिन से 30 दिन के अंदर हम उन्हें डिलीट कर देते हैं, या आप कहें तो पहले। उसके बाद हम फ़िल्म को बदल या दोबारा भेज नहीं सकते, इसलिए इसे सँभालकर रख लीजिए।
 --- ENGLISH ---
-Your film is ready! We are sending three files:
-1. A Full HD file for a TV or projector
-2. A normal WhatsApp video that plays with one tap
-3. A 30-second vertical cut for status
+Your film is ready. This is the clean film: sharp and full size (Full HD), with no "PREVIEW" band and no spoken "preview". It is one file.
 
-Please watch the whole film once. If you want something changed, tell us: one free round of changes on the 60-second film, two on the 2-minute film.
-Not happy after the changes: tell us within 3 days of delivery. Full refund.
-Your photos will be deleted within 30 days. Tell us if you want them deleted sooner.
+Please watch the whole film once. If a name, a fact, a photo or the music is wrong, tell us in one message or voice note.
+Not happy: tell us within 3 days of getting the clean film. Full refund. We start the refund the same day.
+Your photos: because you have paid, we delete them within 30 days of the day we send the clean film, or sooner if you ask. After that we cannot change the film or send it again, so please keep it in a safe place.
 
-=== 08B | DELIVERY TO THE PARENTS' NUMBER | sent to the parents at the time the buyer chose ===
-NOTE: Only when the buyer asked for it and gave the number and the time. Send 08C to the buyer straight after.
+=== 09A | CHANGES: THE FOUR FIXED TYPES | the buyer asks to fix a name, a fact, a photo or the music ===
+NOTE: Log each change: tracker change-request LEAD --type name (or fact, photo, track). Before payment the changed film is again a marked preview; after payment it is the clean film.
+NOTE: The founders' decision fixes the four types and sets no number of rounds. If a buyer keeps asking, ask the founder, and log it.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Namaste! [BUYER NAME] ne aapke liye yeh film banwayi hai. [OCCASION] ki bahut-bahut badhai!
-(Film AI ki madad se bani hai. Narration AI ki awaaz mein hai.)
+Zaroor. Hum chaar cheezein theek karte hain: naam, koi fact, photo ya music. Jo-jo theek karna hai, ek hi message ya voice note mein bata dijiye: kaun sa naam, kaun sa fact, kaun si photo, ya music.
+Theek ki hui film [DATE] ko [TIME] baje tak (India time) bhej denge.
 --- HINDI ---
-नमस्ते! [BUYER NAME] ने आपके लिए यह फ़िल्म बनवाई है। [OCCASION] की बहुत-बहुत बधाई!
-(फ़िल्म AI की मदद से बनी है। नैरेशन AI की आवाज़ में है।)
+ज़रूर। हम चार चीज़ें ठीक करते हैं: नाम, कोई फ़ैक्ट, फ़ोटो या म्यूज़िक। जो-जो ठीक करना है, एक ही मैसेज या वॉइस नोट में बता दीजिए: कौन-सा नाम, कौन-सा फ़ैक्ट, कौन-सी फ़ोटो, या म्यूज़िक।
+ठीक की हुई फ़िल्म [DATE] को [TIME] बजे तक (भारतीय समय) भेज देंगे।
 --- ENGLISH ---
-Namaste! [BUYER NAME] had this film made for you. Many congratulations on your [OCCASION]!
-(The film is AI-assisted. The narrator is an AI voice.)
+Of course. We fix four things: a name, a fact, a photo or the music. Please tell us everything in one message or voice note: which name, which fact, which photo, or the music.
+We will send the changed film by [TIME] on [DATE], India time.
 
-=== 08C | CONFIRM TO THE BUYER | straight after 08B ===
+=== 09B | A CHANGE WE DO NOT MAKE | the buyer asks to reword the story, or for anything outside the four types ===
+NOTE: Do not argue. Log it: tracker change-request LEAD --type with what was asked; anything outside the four types is recorded as such.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Film aapke Mummy-Papa ke number par [DATE] ko [TIME] baje (India time) bhej di gayi hai.
+Hum chaar cheezein theek karte hain: naam, koi fact, photo ya music. Fact galat ho to hum use theek karte hain ya hata dete hain. Kahani ke shabd hum dobara nahi likhte.
+Kahani theek na lage aur aapne pay nahi kiya hai: pay mat kijiye. Aap par kuch baaki nahi. Agar pay kar chuke hain: saaf film milne ke 3 din ke andar bata dijiye. Poora paisa wapas.
 --- HINDI ---
-फ़िल्म आपके मम्मी-पापा के नंबर पर [DATE] को [TIME] बजे (भारतीय समय) भेज दी गई है।
+हम चार चीज़ें ठीक करते हैं: नाम, कोई फ़ैक्ट, फ़ोटो या म्यूज़िक। फ़ैक्ट ग़लत हो तो हम उसे ठीक करते हैं या हटा देते हैं। कहानी के शब्द हम दोबारा नहीं लिखते।
+कहानी ठीक न लगे और आपने पे नहीं किया है: पे मत कीजिए। आप पर कुछ बाक़ी नहीं। अगर पे कर चुके हैं: साफ़ फ़िल्म मिलने के 3 दिन के अंदर बता दीजिए। पूरा पैसा वापस।
 --- ENGLISH ---
-The film was sent to your parents' number at [TIME] on [DATE], India time.
-
-=== 09A | CHANGE ROUND | the buyer asks for changes and has a free round left ===
-NOTE: One free round on the 60-second film, two on the 2-minute film. Then: tracker change-round.
---- HINGLISH ---
-Zaroor. Jo-jo badalna hai, ek hi message ya voice note mein bata dijiye: kaun sa naam, kaun si photo, kaun si line.
-Yeh aapka badlav number [1 OR 2] hai. Badli hui film [DATE] ko [TIME] baje tak (India time) bhej denge.
---- HINDI ---
-ज़रूर। जो-जो बदलना है, एक ही मैसेज या वॉइस नोट में बता दीजिए: कौन-सा नाम, कौन-सी फ़ोटो, कौन-सी लाइन।
-यह आपका बदलाव नंबर [1 OR 2] है। बदली हुई फ़िल्म [DATE] को [TIME] बजे तक (भारतीय समय) भेज देंगे।
---- ENGLISH ---
-Of course. Please tell us everything you want changed in one message or voice note: which name, which photo, which line.
-This is change round [1 OR 2]. We will send the changed film by [TIME] on [DATE], India time.
-
-=== 09B | NO FREE ROUND LEFT | the buyer asks for changes after the free rounds are used ===
---- HINGLISH ---
-Is film ke free badlav poore ho chuke hain (60 second ki film mein ek, 2 minute ki film mein do). Agar film ab bhi pasand nahi hai, to delivery ke 3 din ke andar bata dijiye: poora paisa wapas.
---- HINDI ---
-इस फ़िल्म के फ़्री बदलाव पूरे हो चुके हैं (60 सेकंड की फ़िल्म में एक, 2 मिनट की फ़िल्म में दो)। अगर फ़िल्म अब भी पसंद नहीं है, तो डिलीवरी के 3 दिन के अंदर बता दीजिए: पूरा पैसा वापस।
---- ENGLISH ---
-The free rounds of changes on this film are used (one on the 60-second film, two on the 2-minute film). If you are still not happy with the film, tell us within 3 days of delivery: full refund.
+We fix four things: a name, a fact, a photo or the music. If a fact is wrong, we correct it or take it out. We do not reword the story.
+If the story does not feel right to you and you have not paid: do not pay. You owe nothing. If you have paid: tell us within 3 days of getting the clean film. Full refund.
 
 === 10A | REFUND: WE WERE LATE | the film missed the written time ===
 NOTE: Pay the refund the same day, then: tracker refund-asked and refund-paid. The buyer still gets the film.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Maaf kijiye. Film us samay par nahi pahunchi jo humne likh kar diya tha. Vaade ke mutabiq aapka poora paisa (Rs [AMOUNT]) aaj hi wapas bhej rahe hain, aur film bhi aapko milegi: [DATE] ko [TIME] baje tak.
 Refund ka reference: [PAYMENT ID]
@@ -423,8 +488,9 @@ Refund ka reference: [PAYMENT ID]
 We are sorry. Your film did not reach you by the time we wrote. As promised, we are sending your full payment (Rs [AMOUNT]) back today, and you still get the film: by [TIME] on [DATE].
 Refund reference: [PAYMENT ID]
 
-=== 10B | REFUND: BUYER NOT HAPPY | asked within 3 days of delivery, after the changes ===
+=== 10B | REFUND: BUYER NOT HAPPY | asked within 3 days of getting the clean film ===
 NOTE: Start the refund the same day. Do not argue. Then: tracker refund-asked and refund-paid. If asked after 3 days, the founder decides; log it either way.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Theek hai. Aapka poora paisa (Rs [AMOUNT]) wapas kar rahe hain. Refund aaj hi shuru kar diya hai, usi account mein jisse aapne pay kiya tha.
 Refund ka reference: [PAYMENT ID]
@@ -439,7 +505,8 @@ Refund reference: [PAYMENT ID]
 If you can tell us what you did not like, it will help us learn. You do not have to.
 
 === 11 | LANGUAGE NOT READY | the buyer wants narration in a language other than Hindi or Hinglish ===
-NOTE: Log the language in the tracker (add-lead --language). Do not promise a date.
+NOTE: Log the language every time, whether or not the buyer joins the list: tracker add-lead --language, so that the team can count which languages were asked for. Do not promise a date.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Abhi hum narration sirf Hindi aur Hinglish mein banate hain. [LANGUAGE] abhi taiyaar nahi hai, aur bina jaanche hum use bhejna nahi chahte.
 Kya hum aapka number [LANGUAGE] ki list mein likh lein? Taiyaar hote hi aapko bata denge. Haan ho to likhiye: HAAN [LANGUAGE]
@@ -452,6 +519,7 @@ May we put your number on the [LANGUAGE] list? We will tell you when it is ready
 
 === 12A | REFUSAL: A LATE RELATIVE SPEAKING | the buyer wants a person who has died to speak or move ===
 NOTE: Refuse every time, even when it costs the sale. Log it: tracker note --tag late-relative.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Hum samajhte hain ki yeh aapke liye kitna maayne rakhta hai. Lekin jo log ab hamare beech nahi hain, unhe hum bolta ya hilta hua nahi dikhate, aur kisi ki awaaz copy nahi karte. Yeh hamara pakka niyam hai.
 Unki photo film mein still photo ki tarah zaroor aa sakti hai, aur narrator unke baare mein wahi kahega jo aap batayenge.
@@ -464,14 +532,16 @@ Their photo can appear in the film as a still photo, and the narrator will say a
 
 === 12B | REFUSAL: FILM SONG | the buyer wants a film song in the film ===
 NOTE: Do not suggest playing their own song over the film; the lawyer has not approved that line. Log it: tracker note --tag song.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Filmi gaane hum film mein nahi lagate, kyonki unka licence hamare paas nahi hai. Aap 6 licensed dhunon mein se ek chun sakte hain, ya bina music wali film le sakte hain, jisme sirf narration hota hai.
+Filmi gaane hum film mein kabhi nahi lagate, kyonki unka licence hamare paas nahi hai. Film ka music ek dhun hoti hai jiska licence hamare paas hai. Agar gaane ke bina film aapko khaali lagegi, to order na karna behtar hai.
 --- HINDI ---
-फ़िल्मी गाने हम फ़िल्म में नहीं लगाते, क्योंकि उनका लाइसेंस हमारे पास नहीं है। आप 6 लाइसेंस वाली धुनों में से एक चुन सकते हैं, या बिना म्यूज़िक वाली फ़िल्म ले सकते हैं, जिसमें सिर्फ़ नैरेशन होता है।
+फ़िल्मी गाने हम फ़िल्म में कभी नहीं लगाते, क्योंकि उनका लाइसेंस हमारे पास नहीं है। फ़िल्म का म्यूज़िक एक धुन होती है जिसका लाइसेंस हमारे पास है। अगर गाने के बिना फ़िल्म आपको ख़ाली लगेगी, तो ऑर्डर न करना बेहतर है।
 --- ENGLISH ---
-We never put a film song in the film, because we do not hold a licence for film songs. You can choose 1 of 6 licensed instrumental tracks, or take a version with narration and no music.
+We never put a film song in the film, because we do not hold a licence for film songs. The music in the film is an instrumental track we hold a licence for. If the film will feel empty to you without the song, it is better not to order.
 
 === 12C | REFUSAL: CELEBRITY | the buyer wants a celebrity's face or voice, or anyone's voice copied ===
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Hum kisi celebrity ka chehra ya awaaz istemal nahi karte, aur kisi ki awaaz copy nahi karte. Narration hamare narrator ki AI awaaz mein hota hai.
 --- HINDI ---
@@ -479,50 +549,54 @@ Hum kisi celebrity ka chehra ya awaaz istemal nahi karte, aur kisi ki awaaz copy
 --- ENGLISH ---
 We do not use any celebrity's face or voice, and we do not copy anyone's voice. The narration is in our narrator's AI voice.
 
-=== 12D | CANNOT TAKE THIS ORDER | the date is too close or the day's limit is reached ===
-NOTE: Answer within 1 hour. Say yes only if you are sure.
+=== 12D | CANNOT TAKE THIS ORDER | the date is too close for us to be sure ===
+NOTE: Tell the buyer at once, before any photos are sent. Say yes only if you are sure.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Maaf kijiye, is tareekh ke liye hum film ka vaada nahi kar sakte. Hum din mein gin kar hi filmein banate hain, aur aisa vaada nahi karna chahte jo nibha na sakein. Aage koi function ho to zaroor yaad kijiye.
+Maaf kijiye, is tareekh ke liye hum film ka vaada nahi kar sakte, aur aisa vaada nahi karna chahte jo nibha na sakein. Is tareekh ke liye photos mat bhejiye. Aage koi function ho to zaroor yaad kijiye.
 --- HINDI ---
-माफ़ कीजिए, इस तारीख़ के लिए हम फ़िल्म का वादा नहीं कर सकते। हम दिन में गिनकर ही फ़िल्में बनाते हैं, और ऐसा वादा नहीं करना चाहते जो निभा न सकें। आगे कोई फ़ंक्शन हो तो ज़रूर याद कीजिए।
+माफ़ कीजिए, इस तारीख़ के लिए हम फ़िल्म का वादा नहीं कर सकते, और ऐसा वादा नहीं करना चाहते जो निभा न सकें। इस तारीख़ के लिए फ़ोटो मत भेजिए। आगे कोई फ़ंक्शन हो तो ज़रूर याद कीजिए।
 --- ENGLISH ---
-We are sorry, we cannot promise a film for this date. We make a limited number of films each day, and we do not want to make a promise we cannot keep. Please think of us for your next function.
+We are sorry, we cannot promise a film for this date, and we do not want to make a promise we cannot keep. Please do not send photos for this date. Please think of us for your next function.
 
 === 13 | FOR A PARENT TO FORWARD | a parent wants a film and a son or daughter will order ===
 NOTE: Send it as its own message, and tell the parent they can forward it to their son or daughter.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
-Namaste! Main [FOUNDER NAME], [BRAND NAME] se. Hum family photos se 1-2 minute ki film banate hain, Hindi ya Hinglish narration ke saath: anniversary, 50th-60th-70th birthday ya retirement function ke liye.
-60 second ki film Rs 999. 2 minute ki film Rs 1,499. Apni film ka preview dekhne ke baad hi paisa dena hai.
-Film AI ki madad se banti hai, aur har film ek insaan check karta hai.
+Namaste! Main [FOUNDER NAME], [BRAND NAME] se. Hum family photos se 60 second ya 2 minute ki film banate hain, Hindi ya Hinglish mein kahani ke saath: anniversary, 60th birthday ya retirement function ke liye.
+60 second ki film Rs 999. 2 minute ki film Rs 1,499. Pehle aap apni poori film dekhte hain: chhoti, aur us par "PREVIEW" likha rehta hai. Pasand aaye tabhi UPI se pay kijiye.
+Film AI ki madad se banti hai: kahani aur awaaz software banata hai, aur har naam aur har film ek insaan check karta hai. Hum naye hain, abhi koi customer review nahi hai.
 Photos aur baat-cheet isi WhatsApp number par: [WHATSAPP NUMBER]
 --- HINDI ---
-नमस्ते! मैं [FOUNDER NAME], [BRAND NAME] से। हम फ़ैमिली फ़ोटो से 1-2 मिनट की फ़िल्म बनाते हैं, हिंदी या हिंग्लिश नैरेशन के साथ: सालगिरह, 50वें-60वें-70वें जन्मदिन या रिटायरमेंट फ़ंक्शन के लिए।
-60 सेकंड की फ़िल्म ₹999। 2 मिनट की फ़िल्म ₹1,499। अपनी फ़िल्म का प्रीव्यू देखने के बाद ही पैसा देना है।
-फ़िल्म AI की मदद से बनती है, और हर फ़िल्म एक इंसान चेक करता है।
+नमस्ते! मैं [FOUNDER NAME], [BRAND NAME] से। हम फ़ैमिली फ़ोटो से 60 सेकंड या 2 मिनट की फ़िल्म बनाते हैं, हिंदी या हिंग्लिश में कहानी के साथ: सालगिरह, 60वें जन्मदिन या रिटायरमेंट फ़ंक्शन के लिए।
+60 सेकंड की फ़िल्म ₹999। 2 मिनट की फ़िल्म ₹1,499। पहले आप अपनी पूरी फ़िल्म देखते हैं: छोटी, और उस पर "PREVIEW" लिखा रहता है। पसंद आए तभी UPI से पे कीजिए।
+फ़िल्म AI की मदद से बनती है: कहानी और आवाज़ सॉफ़्टवेयर बनाता है, और हर नाम और हर फ़िल्म एक इंसान चेक करता है। हम नए हैं, अभी कोई कस्टमर रिव्यू नहीं है।
 फ़ोटो और बातचीत इसी WhatsApp नंबर पर: [WHATSAPP NUMBER]
 --- ENGLISH ---
-Namaste! I am [FOUNDER NAME], from [BRAND NAME]. We make a 1 to 2 minute film from family photos, with Hindi or Hinglish narration: for an anniversary, a 50th, 60th or 70th birthday, or a retirement function.
-Rs 999 for 60 seconds. Rs 1,499 for 2 minutes. You pay only after you have seen the preview of your own film.
-The film is AI-assisted, and a person checks every film.
+Namaste! I am [FOUNDER NAME], from [BRAND NAME]. We make a 60-second or 2-minute film from family photos, with a narrator in Hindi or Hinglish: for an anniversary, a 60th birthday or a retirement function.
+Rs 999 for 60 seconds. Rs 1,499 for 2 minutes. You watch your whole film first, small and marked "PREVIEW". Pay by UPI only if you like it.
+The film is AI-assisted: software writes the story and makes the narrator's voice, and a person checks every name and every film. We are new and have no customer reviews yet.
 Photos and chat on this WhatsApp number: [WHATSAPP NUMBER]
 
 === 14 | REMINDER | 2 to 3 weeks before the function date, to someone who asked earlier ===
 NOTE: Send once, and only to a person who messaged us first. If they answer NAHI or NO, never message them again.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Namaste [BUYER NAME] ji, main [FOUNDER NAME], [BRAND NAME] se. Aapne [OCCASION] ki film ke baare mein poocha tha. Function [DATE] ko hai, yaani ab 2-3 hafte bache hain.
-Shaam 6 baje tak photos aa jaayein to agli subah 10 baje tak FREE preview bhej dete hain. Function se kam se kam 3 din pehle order zaroori hai.
+Shaam 6 baje tak saari photos aur jawab aa jaayein to aapki poori film ka preview agli subah 10 baje tak pahunchta hai. Pasand aaye tabhi paisa dena hai. Function se kam se kam 3 din pehle order zaroori hai.
 Agar ab film nahi chahiye to bas NAHI likh dijiye. Hum dobara message nahi karenge.
 --- HINDI ---
 नमस्ते [BUYER NAME] जी, मैं [FOUNDER NAME], [BRAND NAME] से। आपने [OCCASION] की फ़िल्म के बारे में पूछा था। फ़ंक्शन [DATE] को है, यानी अब 2-3 हफ़्ते बचे हैं।
-शाम 6 बजे तक फ़ोटो आ जाएँ तो अगली सुबह 10 बजे तक FREE प्रीव्यू भेज देते हैं। फ़ंक्शन से कम से कम 3 दिन पहले ऑर्डर ज़रूरी है।
+शाम 6 बजे तक सारी फ़ोटो और जवाब आ जाएँ तो आपकी पूरी फ़िल्म का प्रीव्यू अगली सुबह 10 बजे तक पहुँचता है। पसंद आए तभी पैसा देना है। फ़ंक्शन से कम से कम 3 दिन पहले ऑर्डर ज़रूरी है।
 अगर अब फ़िल्म नहीं चाहिए तो बस NAHI लिख दीजिए। हम दोबारा मैसेज नहीं करेंगे।
 --- ENGLISH ---
 Namaste [BUYER NAME], this is [FOUNDER NAME] from [BRAND NAME]. You asked about a film for [OCCASION]. The function is on [DATE], so there are 2 to 3 weeks left.
-Photos in by 6 pm: you get the free preview by 10 am next day. Please order at least 3 days before the function.
+All photos and answers in by 6 pm: the preview of your whole film reaches you by 10 am the next day. You pay only if you like it. Please order at least 3 days before the function.
 If you no longer want a film, just reply NO. We will not message you again.
 
 === 15 | REFERRAL LINE | a few days after a delivered film, to a buyer who was happy ===
 NOTE: No reward is promised and none may be offered. The code lets the tracker count orders that came from a delivered film.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---
 Agar film pasand aayi ho aur aapke kisi rishtedaar ya dost ke ghar koi function aane wala ho, to yeh link unhe bhej sakte hain:
 [SITE URL]?ref=[REFERRAL CODE]
@@ -532,3 +606,72 @@ Agar film pasand aayi ho aur aapke kisi rishtedaar ya dost ke ghar koi function 
 --- ENGLISH ---
 If you liked the film and a relative or friend has a function coming up, you can send them this link:
 [SITE URL]?ref=[REFERRAL CODE]
+
+=== 16A | DELETION NOTICE: DID NOT BUY | on the day the photos and files of a buyer who did not buy are deleted ===
+NOTE: Send it only on the day it is true, after both of these are done: (1) python3 tools/delete_media.py order N --confirm has run for this order; (2) a person has done by hand everything that tool cannot reach: the photos, voice notes and films in this chat on the team's phone and on the computer's WhatsApp, the download folder, the phone gallery, any backup, the trash. If one is not done, do not send this.
+NOTE: Then: tracker photos-deleted. The text the two outside AI services hold is not covered by this message; 04A told the buyer so.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
+--- HINGLISH ---
+Aapki photos, voice notes aur film ki files aaj hamare computer se aur is chat ki hamari taraf se delete kar di gayi hain. Chhota, nishaan wala preview aapke phone mein rehta hai; use hum wapas nahi le sakte.
+--- HINDI ---
+आपकी फ़ोटो, वॉइस नोट और फ़िल्म की फ़ाइलें आज हमारे कंप्यूटर से और इस चैट की हमारी तरफ़ से डिलीट कर दी गई हैं। छोटा, निशान वाला प्रीव्यू आपके फ़ोन में रहता है; उसे हम वापस नहीं ले सकते।
+--- ENGLISH ---
+Your photos, voice notes and film files were deleted from our computer and from our side of this chat today. The small marked preview stays on your phone; we cannot take it back.
+
+=== 16B | DELETION NOTICE: AFTER A PURCHASE | on the day the photos and files of a buyer who bought are deleted ===
+NOTE: The same two conditions as 16A: the delete tool has run for this order, and a person has done by hand what the tool cannot reach. If one is not done, do not send this. Then: tracker photos-deleted.
+NOTE: Do not send this unchanged to a buyer whose film is kept as a sample under 04B: that copy is not deleted. Ask the founder for the wording.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
+--- HINGLISH ---
+Aapki photos, voice notes aur film ki files aaj hamare computer se aur is chat ki hamari taraf se delete kar di gayi hain. Jo saaf film humne bheji, woh aapke paas rehti hai. Use hum ab badal ya dobara bhej nahi sakte.
+--- HINDI ---
+आपकी फ़ोटो, वॉइस नोट और फ़िल्म की फ़ाइलें आज हमारे कंप्यूटर से और इस चैट की हमारी तरफ़ से डिलीट कर दी गई हैं। जो साफ़ फ़िल्म हमने भेजी, वह आपके पास रहती है। उसे हम अब बदल या दोबारा भेज नहीं सकते।
+--- ENGLISH ---
+Your photos, voice notes and film files were deleted from our computer and from our side of this chat today. The clean film we sent you stays with you. We cannot change it or send it again.
+
+=== 17 | A CALL ABOUT THE PREVIEW | to a person who watched the preview and did not buy ===
+NOTE: Ask once. Call only after a yes, and keep to three minutes. Do not sell and do not offer a lower price. Write the result in the tracker, with the person's own words and no names or numbers.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
+--- HINGLISH ---
+Kya preview ke baare mein teen minute ki call ho sakti hai? Yeh call kuch bechne ke liye nahi hai. Mann na ho to bas NAHI likh dijiye.
+--- HINDI ---
+क्या प्रीव्यू के बारे में तीन मिनट की कॉल हो सकती है? यह कॉल कुछ बेचने के लिए नहीं है। मन न हो तो बस NAHI लिख दीजिए।
+--- ENGLISH ---
+May I call you for three minutes about the preview? I am not selling anything. If you would rather not, just reply NO.
+
+=== 18 | PHOTOS FROM A BROTHER OR SISTER | the buyer says some photos are with someone else in the family ===
+NOTE: Do not open a second lead for the brother or sister: their photos belong to the buyer's lead.
+NOTE: Send 04A to the second sender as well and wait for their own HAAN or YES before using their photos. This is the simplest safe reading until the lawyer rules. The days for deleting count from the day the first photos arrived.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
+--- HINGLISH ---
+Haan. Photos ek se zyada log bhej sakte hain. Jo bhejenge, unka naam humein bata dijiye. Woh apni photos isi WhatsApp number par bhej sakte hain: [WHATSAPP NUMBER]. Unse kahiye ki pehle message mein aapka naam likh dein, taaki unki photos aapki film ke saath rakhi jaayein. Album ke panne ki phone se kheenchi photo chalegi.
+Jaldi nahi hai: agli subah wala samay tabhi shuru hota hai jab saari photos aur jawab aa jaate hain.
+--- HINDI ---
+हाँ। फ़ोटो एक से ज़्यादा लोग भेज सकते हैं। जो भेजेंगे, उनका नाम हमें बता दीजिए। वे अपनी फ़ोटो इसी WhatsApp नंबर पर भेज सकते हैं: [WHATSAPP NUMBER]। उनसे कहिए कि पहले मैसेज में आपका नाम लिख दें, ताकि उनकी फ़ोटो आपकी फ़िल्म के साथ रखी जाएँ। एल्बम के पन्ने की फ़ोन से खींची फ़ोटो चलेगी।
+जल्दी नहीं है: अगली सुबह वाला समय तभी शुरू होता है जब सारी फ़ोटो और जवाब आ जाते हैं।
+--- ENGLISH ---
+Yes. Photos can come from more than one person. Please tell us the name of the person who will send them. They can send their photos to this same WhatsApp number: [WHATSAPP NUMBER]. Please ask them to write your name in their first message, so that their photos go with your film. Phone pictures of album pages are fine.
+There is no rush: the next-morning time starts only when all photos and answers are in.
+
+=== 19 | SOMEONE ELSE WILL PAY | the buyer says another person in the family will pay ===
+NOTE: India only (UPI). Mark in the tracker that the payer is someone else. Send 07A to the buyer, who forwards it. A refund goes back to the account that paid.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
+--- HINGLISH ---
+Bilkul theek hai. Pay parivaar ka koi aur bhi kar sakta hai. Woh pehle preview dekh sakte hain: unhe forward kar dijiye. Daam wahi rehta hai, aur pay karte samay dikhne wala naam bhi wahi: [PAYMENT NAME]. Koi aur naam dikhe to woh pay na karein.
+Jab woh pay kar dein, humein bata dijiye, taaki hum payment ko aapki film se mila sakein. Hum kisi se kabhi OTP ya PIN nahi maangte.
+--- HINDI ---
+बिल्कुल ठीक है। पे परिवार का कोई और भी कर सकता है। वे पहले प्रीव्यू देख सकते हैं: उन्हें फ़ॉरवर्ड कर दीजिए। दाम वही रहता है, और पे करते समय दिखने वाला नाम भी वही: [PAYMENT NAME]। कोई और नाम दिखे तो वे पे न करें।
+जब वे पे कर दें, हमें बता दीजिए, ताकि हम पेमेंट को आपकी फ़िल्म से मिला सकें। हम किसी से कभी OTP या PIN नहीं माँगते।
+--- ENGLISH ---
+That is fine. The person who pays can be someone else in the family. They can watch the preview first: please forward it to them. The price is the same, and so is the name they will see when they pay: [PAYMENT NAME]. If they see any other name, they should not pay.
+When they have paid, please tell us, so that we match the payment to your film. We never ask anyone for an OTP or a PIN.
+
+=== 20 | CAN I MAKE THIS MYSELF? | the buyer asks why they should not make it with a phone app ===
+NOTE: Do not argue, and do not run the apps down. Log it: tracker note --tag diy.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
+--- HINGLISH ---
+Haan. Phone ke free apps photo slideshow bana dete hain. Hum yeh jodte hain: aapke jawabon se likhi kahani, naam bolne wali awaaz, har naam check karne wala ek insaan, aur paisa dene se pehle preview. Khud banana achchha lagta ho to zaroor banaiye.
+--- HINDI ---
+हाँ। फ़ोन के फ़्री ऐप फ़ोटो स्लाइड शो बना देते हैं। हम यह जोड़ते हैं: आपके जवाबों से लिखी कहानी, नाम बोलने वाली आवाज़, हर नाम चेक करने वाला एक इंसान, और पैसा देने से पहले प्रीव्यू। ख़ुद बनाना अच्छा लगता हो तो ज़रूर बनाइए।
+--- ENGLISH ---
+Yes. Free phone apps make a photo slideshow. What we add: a story written from your answers, a narrator who says the names, a person who checks every name, and a preview before you pay. If you enjoy making it yourself, please do.
