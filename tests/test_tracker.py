@@ -70,6 +70,7 @@ class PlanNumbers(unittest.TestCase):
         self.assertEqual(tracker.TEST_END, dt.date(2027, 1, 14))
         self.assertEqual((tracker.TEST_END - tracker.TEST_DAY0).days, 14)
         self.assertEqual(tracker.DELETE_AFTER_DAYS, 30)
+        self.assertEqual(tracker.UNPAID_DELETE_AFTER_DAYS, 7)
         self.assertEqual(tracker.DELIVERY_HOURS, 24)
         self.assertEqual(tracker.FREE_ROUNDS, {60: 1, 120: 2})
         self.assertEqual(tracker.OFFER_PRICES_INR, {60: 999, 120: 1499})
@@ -407,10 +408,20 @@ class Steps(TrackerCase):
 
     def test_delete_by_dates_and_deleted_on(self):
         no_order = self.lead(day=5)
-        self.t.photos(no_order, at(5, 10))
-        self.assertEqual(self.t.lead(no_order)["delete_photos_by"], "2027-02-04")
+        said = self.t.photos(no_order, at(5, 10))
+        self.assertIn("Delete the photos by 2027-01-12 if no payment comes (7 days)", said)
+        self.assertEqual(self.t.lead(no_order)["delete_photos_by"], "2027-01-12")   # unpaid: 5 Jan + 7
         self.t.photos(no_order, at(9, 10))                       # more photos: the date does not move
-        self.assertEqual(self.t.lead(no_order)["delete_photos_by"], "2027-02-04")
+        self.assertEqual(self.t.lead(no_order)["delete_photos_by"], "2027-01-12")
+        self.assertEqual(self.t.numbers(at(11, 9))["delete_due"], [])
+        self.assertEqual(self.t.numbers(at(12, 9))["delete_due"], [no_order])
+        known = self.lead(day=5, stranger=False)
+        self.t.photos(known, at(5, 10))                          # a family the team knows: 30 days
+        self.assertEqual(self.t.lead(known)["delete_photos_by"], "2027-02-04")
+        self.t.photos_deleted(known, "2027-01-20")
+        waiting = self.buyer(day=5, deliver=False)
+        self.assertEqual(self.t.lead(waiting)["delete_photos_by"], "2027-02-04")  # paid 5 Jan + 30
+        self.t.photos_deleted(waiting, "2027-01-20")
         order = self.buyer(day=5)
         self.assertEqual(self.t.lead(order)["delete_photos_by"], "2027-02-05")   # delivered 6 Jan + 30
         n = self.t.numbers(dt.datetime(2027, 2, 5, 9, 0))

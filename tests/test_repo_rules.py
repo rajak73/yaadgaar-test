@@ -436,6 +436,39 @@ class ReadmeCommandsRun(unittest.TestCase):
                     self.assertEqual(code, 2)
         self.assertEqual(os.listdir(self.folder), [])
 
+    def test_the_delete_commands_run_and_the_ones_without_confirm_delete_nothing(self):
+        import delete_media
+        commands = readme_commands("delete_media.py")
+        self.assertGreaterEqual(len(commands), 6)
+        self.assertEqual({argv[0] for argv in commands}, {"order", "unpaid"})
+        self.assertTrue(any("--confirm" in argv for argv in commands))
+        orders = os.path.join(self.folder, "work")
+        database = os.path.join(orders, "t.sqlite")
+        book = tracker.Tracker(database)
+        book.close()
+        for argv in commands:
+            lead = os.path.join(orders, "7", "photos")
+            os.makedirs(lead, exist_ok=True)
+            with open(os.path.join(lead, "made_up.jpg"), "wb") as handle:
+                handle.write(b"made-up bytes")
+            argv = [word.replace("<lead>", "7") for word in argv]
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = delete_media.main(argv + ["--orders-dir", orders, "--db", database])
+            with self.subTest(" ".join(argv)):
+                self.assertEqual(code, 0, err.getvalue())
+                if argv[0] == "order":
+                    self.assertEqual(os.path.isdir(lead), "--confirm" not in argv)
+                if "--confirm" not in argv:
+                    self.assertIn("DRY RUN", out.getvalue())
+        with open(os.path.join(orders, "deletion_log.txt"), encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+        example = [line for line in readme_blocks() if line.endswith("order 7 deleted")]
+        self.assertEqual(len(example), 1)
+        for line in lines:
+            self.assertRegex(line, r"^\d{4}-\d{2}-\d{2} order 7 deleted$")
+            self.assertEqual(len(line), len(example[0]))
+
     def test_the_film_json_fields_it_lists_are_the_ones_the_tool_knows(self):
         text = read(README)
         start = text.index("`film.json`:")

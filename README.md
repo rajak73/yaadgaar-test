@@ -37,6 +37,7 @@ here only help people do that the same way every time:
 | `tools/script_writer.py` | Drafts the narration script, a facts-used checklist and a list of gaps. | **Yes.** The draft comes from an AI writing service (Claude, made by Anthropic). A person reads every script. |
 | `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice service is chosen yet: the two voices shipped are stand-ins for testing. |
 | `tools/film.py` | Builds one timeline from an order and renders it twice: the whole film as a small marked preview, and the clean Full HD film. | **Yes, in what it shows.** It joins the AI-drafted script's narration to the photos and puts an "AI-assisted" line on every frame. It calls no AI service itself. |
+| `tools/delete_media.py` | Deletes one order's photos, audio and films on request, and the media of unpaid orders past 7 days. A dry run is the default. | No |
 | `tools/check_pages.py` | Fails if a page carries a testimonial or review section. | No |
 
 Every film is AI-assisted: the script is drafted by AI and the narrator's voice
@@ -69,6 +70,7 @@ tools/kitmedia.py            shared sound and video helpers (runs ffmpeg, one at
 tools/film.py                film maker: one timeline, a marked preview and a clean final film
 tools/film_settings.json     sizes, bitrates, the PREVIEW band and the sound marker, in one place
 tools/kitpng.py              writes PNG pictures and block letters (this ffmpeg has no text filter)
+tools/delete_media.py        delete tools: one order on request, and unpaid orders past 7 days
 tools/check_pages.py         the testimonial and review check
 tests/                       the tests (standard library, no network)
 .github/workflows/ci.yml     runs the page check and the tests on every push
@@ -175,8 +177,16 @@ Dates are from the plan. Day 0 is 31 December 2026. Day 14 is 14 January 2027.
 python3 tools/tracker.py report
 ```
 
-Every week, and on day 14: list the leads whose photos are past their
-delete-by date, delete their files, and mark them.
+Every morning: delete the media of unpaid orders whose photos arrived 7 or
+more days ago. The first command only lists them; the second deletes.
+
+```
+python3 tools/delete_media.py unpaid
+python3 tools/delete_media.py unpaid --confirm
+```
+
+Every week, and on day 14: list the paid orders whose photos are past their
+delete-by date (30 days after delivery), and delete each one.
 
 ```
 python3 tools/tracker.py list --delete-due
@@ -265,8 +275,9 @@ No tool here can do these, and no one should try to automate them.
 - Phone or voice-chat with every buyer and every person who took a preview and
   did not pay. Log exact words, without names. Aim for at least 15 talks.
 - Pay any refund the same day it is asked for. Log it.
-- Delete photos, audio and renders on time, every week, and sign the deletion
-  log.
+- Run the delete tool every morning (section 8). Then do what it cannot:
+  delete the photos and films in the WhatsApp chat on the team's phone, and
+  tell the family it is done.
 - Create the AI service key, keep it out of every file, and read the service's
   data terms (section 8, script writer).
 - Hold the decision meeting on day 14. Apply the pass and kill numbers exactly
@@ -752,6 +763,72 @@ take longer and be larger. Measure again with real photos.
 Exit codes: `0` done, `2` the order's files or the command are wrong, `5`
 ffmpeg is missing or failed.
 
+### Delete tools (tools/delete_media.py)
+
+No AI is used here. The tool removes files from this computer and sends
+nothing anywhere. **A dry run is the default:** without `--confirm` it only
+looks and says what it would delete.
+
+```
+python3 tools/delete_media.py order 7
+python3 tools/delete_media.py order 7 --confirm
+python3 tools/delete_media.py unpaid
+python3 tools/delete_media.py unpaid --confirm
+```
+
+- `order 7` is for one order, on request: a family asks, or a paid order has
+  reached 30 days after delivery. It shows what is there (how many photos,
+  audio files, films and text files, and their size). With `--confirm` it
+  deletes them.
+- `unpaid` lists the unpaid orders whose photos arrived 7 or more days ago,
+  the orders that fall due in the next 2 days, and anything it will not touch.
+  With `--confirm` it deletes the media of every order in the first list.
+  **Run it every morning**, so that an order goes on its 7th day and not
+  after it. This is the founders' rule: an unpaid buyer's photos are deleted
+  within 7 days.
+
+What is deleted: the order's whole folder (`orders/7/`: photos, the voice
+step's audio, the buyer's own voice message, and the order's text files,
+because the answers, the script and the name spellings hold names and family
+facts too) and its films folder (`renders/7/`). The files are removed outright,
+not moved to the Trash.
+
+What is kept: the tracker's row (no name, no phone number),
+`orders/voice_cost_log.csv` (order number and counts), and
+`orders/deletion_log.txt`, which gains one line per deletion:
+
+```
+2027-01-12 order 7 deleted
+```
+
+The date and the order number. No name, no file name, no reason. After a
+deletion the tool also marks the lead in the tracker (`photos-deleted`).
+
+How "unpaid" is read. From the tracker: a stranger's lead with photos logged
+and no payment. Days count from the date the photos were logged. The command
+needs the tracker file and refuses to run without it. It does not touch:
+
+- a paid order (30 days after delivery applies; use `order`);
+- a family the team knows, such as a free sample film (listed; use `order`);
+- a folder in `orders/` that matches no lead in the tracker (listed; look at
+  it by hand);
+- a lead with no files on this computer (listed; if the photos are only in
+  the chat, delete them there and mark the tracker by hand).
+
+What the tool cannot reach, so a person does it by hand after every deletion:
+
+- the photos and films in the WhatsApp chat on the team's phone;
+- any copy saved outside this kit's folders, and any backup of the laptop;
+- a sample film on the web host (`media/samples/`), which has its own consent;
+- a film that was made with `--out-dir` into some other folder.
+
+Options: `--orders-dir FOLDER`, `--db FILE` (the tracker file) and
+`--today 2027-01-12` (for a dry run of another day).
+
+Exit codes: `0` done, or a dry run that only looked; `2` the order number or
+the command is wrong, nothing deleted; `5` something could not be deleted, and
+the message says what is still there.
+
 ### Page check (tools/check_pages.py)
 
 ```
@@ -824,9 +901,12 @@ tests on every push and pull request. Run both before every commit.
 8. Changes asked: message 09A or 09B, and `change-round`.
 9. Money back asked, or the film was late: message 10A or 10B, `refund-asked`,
    pay it the same day, `refund-paid`.
-10. Within 30 days of delivery (the tracker prints the date): delete the
-    photos, audio and renders, then `photos-deleted`. Delete at once when a
-    family asks.
+10. No payment within 7 days of the photos: `python3 tools/delete_media.py
+    unpaid --confirm` deletes the order's media (run it every morning).
+    A paid order: within 30 days of delivery (the tracker prints the date),
+    `python3 tools/delete_media.py order <lead> --confirm`. A family asks:
+    the same command, at once. Each one marks the tracker and adds a line to
+    the deletion log. Then delete the copies in the WhatsApp chat by hand.
 
 
 ## 10. Not built, on purpose
@@ -865,8 +945,8 @@ any depth. That is on purpose, to protect families. It also means a test
 fixture in a folder with one of those names is silently left out of the commit.
 A test (`tests/test_repo_rules.py`) fails if that happens.
 
-**One order's files.** Everything for one lead sits in two folders, for the
-delete tool. The line marked "proposed" does not exist yet:
+**One order's files.** Everything for one lead sits in two folders, and the
+delete tool removes both:
 
 ```
 orders/tracker.sqlite          tracker data
@@ -881,7 +961,7 @@ orders/<lead>/photos/          the buyer's photos, put there by hand
 orders/<lead>/film.json        optional, by hand: photo order, music, voice message, end card
 orders/<lead>/<voice message>  the buyer's own recording, if any, named in film.json
 renders/<lead>/                preview_360p.mp4, film_1080p.mp4 and renders.json
-orders/deletion_log.txt        proposed: lead number and date only
+orders/deletion_log.txt        written by delete_media.py: date and order number only
 ```
 
 **`audio/narration.json`.** Written by the voice step and read by the film
@@ -921,10 +1001,12 @@ the tracker counts such orders as coming from a delivered film's link.
 
 **Tracker hooks.** `tracker.Tracker(path)` has `leads()`, `lead(id)`,
 `add_minutes`, `add_cost` and `photos_deleted`. Log the voice cost per order
-with `add_cost`. For the delete tool, `list --delete-due` gives the leads past
-their delete-by date (30 days after delivery, or after the photos arrived if
-there was no order), and `photos-deleted` records the date. The privacy draft
-promises a deletion log that holds the order number and date only.
+with `add_cost`. `list --delete-due` gives the leads past their delete-by date
+(a stranger who has not paid: 7 days after the photos arrived; a paid order:
+30 days after delivery; a family the team knows: 30 days), and
+`photos-deleted` records the date. The delete tool calls `photos_deleted`
+itself. The privacy draft promises a deletion log that holds the order number
+and date only, and that is all `tools/delete_media.py` writes.
 
 **Settings.** Per-tool settings sit next to the tool as JSON, like
 `tools/script_settings.json`. Keys for outside services come from environment

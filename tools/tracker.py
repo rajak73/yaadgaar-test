@@ -63,7 +63,8 @@ DAY9_AD_SPEND_INR = 5000                  # the one mid-test check: after Rs 5,0
 DAY9_MIN_STRANGERS_WITH_PHOTOS = 15       # ... fewer than 15 strangers with photos: change once
 
 READY_LANGUAGES = ("hindi", "hinglish")   # narration languages that are ready today
-DELETE_AFTER_DAYS = 30                    # photos are deleted within 30 days
+DELETE_AFTER_DAYS = 30                    # a paid order's photos are deleted within 30 days of delivery
+UNPAID_DELETE_AFTER_DAYS = 7              # founders' decision: an unpaid buyer's photos go within 7 days
 DELIVERY_HOURS = 24                       # the film is due within 24 hours of payment
 PREVIEW_CUTOFF_HOUR = 18                  # photos in by 6 pm: preview by 10 am next day
 OFFER_PRICES_INR = {60: 999, 120: 1499}   # the offer's India prices
@@ -326,13 +327,17 @@ class Tracker:
             self.db.commit()
             return "Lead %d: photos were already marked at %s. That time is kept. Delete the photos by %s." % (
                 lead_id, show_time(lead["photos_at"]), lead["delete_photos_by"])
-        delete_by = (at.date() + dt.timedelta(days=DELETE_AFTER_DAYS)).isoformat()
+        # An unpaid buyer's photos are deleted within 7 days. A family the team knows
+        # (a free sample film) is not a buyer: the 30-day rule applies to them.
+        days = UNPAID_DELETE_AFTER_DAYS if lead["stranger"] else DELETE_AFTER_DAYS
+        delete_by = (at.date() + dt.timedelta(days=days)).isoformat()
         self._set(lead_id, photos_at=stamp(at), delete_photos_by=delete_by)
         self._add_work(lead_id, minutes, tool_cost)
         self._log(lead_id, at, "photos")
         self.db.commit()
-        lines = ["Lead %d: photos received at %s. Delete the photos by %s." % (
-            lead_id, show_time(stamp(at)), delete_by)]
+        lines = ["Lead %d: photos received at %s. Delete the photos by %s%s." % (
+            lead_id, show_time(stamp(at)), delete_by,
+            (" if no payment comes (%d days)" % days) if lead["stranger"] else "")]
         if at <= at.replace(hour=PREVIEW_CUTOFF_HOUR, minute=0):
             lines.append(
                 "The offer's rule: in by 6 pm, preview by 10 am next day. For this lead that is 10 am on %s."
@@ -386,9 +391,12 @@ class Tracker:
             )
         if promised < at:
             raise TrackerError("the promised delivery time is before the payment time")
+        # Paid: the 7-day rule for unpaid buyers no longer applies. Delivery sets the final date.
+        delete_by = (at.date() + dt.timedelta(days=DELETE_AFTER_DAYS)).isoformat()
         self._set(
             lead_id, paid_at=stamp(at), amount_inr=amount, payment_method=method,
             payment_ref=(ref or None), promised_delivery_at=stamp(promised), film_seconds=seconds,
+            delete_photos_by=delete_by,
         )
         self._log(lead_id, at, "paid")
         self.db.commit()
