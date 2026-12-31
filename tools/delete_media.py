@@ -145,6 +145,22 @@ def total_files(found):
     return sum(count for count, _ in found.values())
 
 
+def oldest_file_day(order_dir, renders_dir):
+    """The date of the oldest file in an order's folders, or None. A hint for the person, nothing more."""
+    oldest = None
+    for top in (order_dir, renders_dir):
+        if not os.path.isdir(top):
+            continue
+        for folder, _, files in os.walk(top):
+            for name in files:
+                try:
+                    changed = os.path.getmtime(os.path.join(folder, name))
+                except OSError:
+                    continue
+                oldest = changed if oldest is None else min(oldest, changed)
+    return None if oldest is None else dt.datetime.fromtimestamp(oldest, tracker.IST).date()
+
+
 def survey_text(found):
     bits = []
     for kind in ("photos", "audio", "films", "text and other files"):
@@ -242,20 +258,29 @@ def delete_order(orders_dir, order_id, confirm=False, today=None, db_path=None):
 def unpaid_orders(book, orders_dir, today):
     """Sort the tracker's leads for the 7-day rule.
 
-    Returns {"due": [...], "soon": [...], "known": [...], "strays": [names]}. Each row:
-    lead, photos_on (date), days (age in days), files (count on this computer).
+    Returns {"due": [...], "soon": [...], "known": [...], "unlogged": [...], "strays": [names]}.
+    Each row of due, soon and known: lead, photos_on (date), days (age in days), files (count
+    on this computer). "unlogged" holds the unpaid leads that have files here but that the
+    7-day count cannot see: the tracker has no photos date for them, or already marks them
+    deleted. Each row: lead, files, oldest (date of the oldest file), why.
     """
-    due, soon, known = [], [], []
+    due, soon, known, unlogged = [], [], [], []
     seen = set()
     for lead in book.leads():
         seen.add(str(lead["id"]))
-        if not lead["photos_at"] or lead["paid_at"] or lead["deleted_on"]:
+        if lead["paid_at"]:
+            continue
+        order_dir, renders_dir = folders_for(orders_dir, str(lead["id"]))
+        files = total_files(survey(order_dir, renders_dir))
+        if not lead["photos_at"] or lead["deleted_on"]:
+            if files:
+                unlogged.append({"lead": lead["id"], "files": files,
+                                 "oldest": oldest_file_day(order_dir, renders_dir),
+                                 "why": "marked deleted" if lead["deleted_on"] else "no photos date"})
             continue
         photos_on = dt.date.fromisoformat(lead["photos_at"][:10])
         days = (today - photos_on).days
-        order_dir, renders_dir = folders_for(orders_dir, str(lead["id"]))
-        row = {"lead": lead["id"], "photos_on": photos_on, "days": days,
-               "files": total_files(survey(order_dir, renders_dir))}
+        row = {"lead": lead["id"], "photos_on": photos_on, "days": days, "files": files}
         if not lead["stranger"]:
             if row["files"]:
                 known.append(row)
@@ -263,12 +288,16 @@ def unpaid_orders(book, orders_dir, today):
             due.append(row)
         elif days >= UNPAID_DAYS - SOON_DAYS:
             soon.append(row)
-    strays = []
-    if os.path.isdir(orders_dir):
-        for name in sorted(os.listdir(orders_dir)):
-            if os.path.isdir(os.path.join(orders_dir, name)) and name not in seen:
-                strays.append(name)
-    return {"due": due, "soon": soon, "known": known, "strays": strays}
+    def folders_in(top):
+        if not os.path.isdir(top):
+            return []
+        return [name for name in sorted(os.listdir(top))
+                if os.path.isdir(os.path.join(top, name)) and name not in seen]
+
+    strays = folders_in(orders_dir)
+    renders_top = os.path.dirname(film.renders_dir_for(os.path.join(os.path.abspath(orders_dir), "x")))
+    strays += ["renders/" + name for name in folders_in(renders_top) if name not in strays]
+    return {"due": due, "soon": soon, "known": known, "unlogged": unlogged, "strays": strays}
 
 
 def sweep_unpaid(orders_dir, confirm=False, today=None, db_path=None):
@@ -300,6 +329,19 @@ def sweep_unpaid(orders_dir, confirm=False, today=None, db_path=None):
                      "Delete it with: delete_media.py order %s" % (
                          row["lead"], row["files"], "" if row["files"] == 1 else "s",
                          row["photos_on"].isoformat(), row["lead"]))
+    for row in groups["unlogged"]:
+        oldest = (" The oldest file here is from %s." % row["oldest"].isoformat()) if row["oldest"] else ""
+        if row["why"] == "marked deleted":
+            lines.append("LOOK AT THIS: lead %s is marked deleted in the tracker, but %d file%s are here.%s "
+                         "Delete them with: delete_media.py order %s"
+                         % (row["lead"], row["files"], "" if row["files"] == 1 else "s", oldest, row["lead"]))
+        else:
+            lines.append("LOOK AT THIS: lead %s is unpaid and has %d file%s here, but the tracker has no "
+                         "photos date for it, so no delete-by date is being counted.%s Log the day the photos "
+                         'came (python3 tools/tracker.py photos %s --at "DATE TIME"), or delete them with: '
+                         "delete_media.py order %s"
+                         % (row["lead"], row["files"], "" if row["files"] == 1 else "s", oldest,
+                            row["lead"], row["lead"]))
     if groups["strays"]:
         lines.append("Not touched: folders that match no lead in the tracker: %s. Look at them by hand."
                      % ", ".join(groups["strays"]))

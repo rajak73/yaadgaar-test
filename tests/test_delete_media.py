@@ -269,6 +269,42 @@ class UnpaidPastSevenDays(DeleteCase):
         self.assertIn("folders that match no lead in the tracker: sample-x", "\n".join(lines))
         self.assertTrue(os.path.isdir(stray))
 
+    def test_films_left_with_no_order_folder_and_no_lead_are_pointed_out_too(self):
+        stray, stray_renders = self.fill("sample-y")
+        shutil.rmtree(stray)
+        lines = delete_media.sweep_unpaid(self.orders, confirm=True, today=TODAY, db_path=self.db)
+        self.assertIn("folders that match no lead in the tracker: renders/sample-y", "\n".join(lines))
+        self.assertTrue(os.path.isdir(stray_renders))
+
+    def test_files_of_an_unpaid_lead_with_no_photos_date_are_pointed_out(self):
+        # The person put the photos in the folder and never ran 'photos': the 7 days never began.
+        self.b.add_lead("ad-meta1", True, "birthday", None, "hindi", 60, dt.datetime(2027, 1, 1, 9, 0))
+        forgotten = self.b.last_id
+        order_dir, _ = self.fill(forgotten)
+        groups = delete_media.unpaid_orders(self.b, self.orders, TODAY)
+        self.assertEqual([(row["lead"], row["why"]) for row in groups["unlogged"]], [(forgotten, "no photos date")])
+        self.assertNotIn(forgotten, [row["lead"] for row in groups["due"]])
+        code, out, err = run_cli(["unpaid", "--confirm", "--orders-dir", self.orders, "--db", self.db,
+                                  "--today", "2027-01-13"])
+        self.assertEqual(code, 0, err)
+        self.assertIn("LOOK AT THIS: lead %d is unpaid and has 14 files here, but the tracker has no "
+                      "photos date" % forgotten, out)
+        self.assertIn("delete_media.py order %d" % forgotten, out)
+        self.assertTrue(os.path.isfile(os.path.join(order_dir, "photos", "01.jpg")),
+                        "without a photos date the sweep must not guess; a person decides")
+        self.assertNotIn("order %d deleted" % forgotten, self.log())
+
+    def test_files_that_came_back_after_a_lead_was_marked_deleted_are_pointed_out(self):
+        self.b.photos_deleted(self.old_unpaid, "2027-01-12")
+        lines = "\n".join(delete_media.sweep_unpaid(self.orders, confirm=False, today=TODAY, db_path=self.db))
+        self.assertIn("LOOK AT THIS: lead %d is marked deleted in the tracker, but 14 files are here"
+                      % self.old_unpaid, lines)
+
+    def test_a_lead_with_no_photos_date_and_no_files_is_not_mentioned(self):
+        self.b.add_lead("organic", True, "birthday", None, "hindi", 60, dt.datetime(2027, 1, 1, 9, 0))
+        lines = "\n".join(delete_media.sweep_unpaid(self.orders, confirm=False, today=TODAY, db_path=self.db))
+        self.assertNotIn("LOOK AT THIS", lines)
+
     def test_without_a_tracker_file_it_refuses_and_makes_none(self):
         missing = os.path.join(self.base, "nowhere.sqlite")
         code, out, err = run_cli(["unpaid", "--confirm", "--orders-dir", self.orders, "--db", missing])

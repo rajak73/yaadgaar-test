@@ -949,8 +949,14 @@ needs the tracker file and refuses to run without it. It does not touch:
 
 - a paid order (30 days after delivery applies; use `order`);
 - a family the team knows, such as a free sample film (listed; use `order`);
-- a folder in `orders/` that matches no lead in the tracker (listed; look at
-  it by hand);
+- a folder in `orders/` or `renders/` that matches no lead in the tracker
+  (listed; look at it by hand);
+- an unpaid lead that has files here but no photos date in the tracker. The
+  7 days are counted from the day `photos` was logged, so files put in the
+  folder without that step are never due. The tool prints LOOK AT THIS for
+  each one, with the date of its oldest file: log `photos` with the true
+  date, or delete it with `order`. **Log `photos` the day the photos come.**
+- files of a lead the tracker already marks as deleted (LOOK AT THIS too);
 - a lead with no files on this computer (listed; if the photos are only in
   the chat, delete them there and mark the tracker by hand).
 
