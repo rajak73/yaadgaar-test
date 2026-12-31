@@ -26,7 +26,8 @@ USE
         List the providers and say whether each can run here.
     python3 tools/voice.py names orders/7
         Make the "names only" clip: the narrator says each name in the script,
-        with a pause between them. Send it with message 06.
+        with a pause between them. It is for the team to listen to before the
+        preview is made; it is not sent. The buyer hears the names in the preview.
     python3 tools/voice.py narration orders/7 --checked-by "NAME" --first 2
         Make only the first 2 lines, to hear the voice on this script cheaply.
         The film maker needs the whole narration, for the preview too.

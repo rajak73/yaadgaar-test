@@ -1105,8 +1105,9 @@ python3 tools/voice.py cost orders/7
 
 - `providers` lists the three and says whether each can run on this computer.
 - `names` makes the "names only" clip (`audio/names_only.m4a`): the narrator
-  says each name in the script, with a pause between them. It goes to the buyer
-  with message 06, so they hear the names before they pay.
+  says each name in the script, with a pause between them. It is for the team:
+  listen to every name before the preview is made. It is not sent. The buyer
+  hears the names in the preview (message 06), before they pay.
 - `narration` makes the narration one line at a time. The preview is the
   whole film, so the whole narration is needed before the buyer pays.
   `--first 2` makes only the first two lines: a cheap way to hear the voice on
