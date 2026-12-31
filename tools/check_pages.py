@@ -8,9 +8,21 @@ would be a lie to a buyer. This check runs in CI and in the tests, so such a
 section cannot come back by accident.
 
 USE
-    python3 tools/check_pages.py              every page in the repo
-    python3 tools/check_pages.py index.html   named files only
+    python3 tools/check_pages.py              every page in the repo, and the two locks
+    python3 tools/check_pages.py index.html   named files only (the review rules only)
+    python3 tools/check_pages.py --publish abroad
+                                              refuses while card_route_live is false
     exit 0: nothing found.  exit 1: something found.  exit 2: no page to check.
+
+THE TWO LOCKS (held on every run without file names)
+  card_route_live            While this value in config.js is not true, everything
+                             for buyers abroad stays shut. On a page, dollar prices
+                             and card payment may appear only inside an element with
+                             data-lock="card_route_live" that starts hidden; no other
+                             page links to abroad.html; a message or an ad for buyers
+                             abroad carries the line "LOCK: card_route_live".
+  english_voice_checked_by   While this value is empty, no page, message or ad may
+                             mention narration in English.
 
 WHAT IT READS
 Every .html file, and every .js file except config.js (config.js holds the
@@ -48,9 +60,38 @@ import re
 import sys
 from html.parser import HTMLParser
 
+import fill_pack
+import kitconfig
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {"orders", "renders", "__pycache__", "node_modules"}
 CONFIG_FILE = "config.js"
+PACK_FILE = os.path.join("whatsapp", "message_pack.txt")
+ADS_FILE = os.path.join("docs", "ad_drafts.txt")
+INDIA_PAGE = "index.html"
+ABROAD_PAGE = "abroad.html"
+
+# --- the two locks -------------------------------------------------------------
+# LOCK 1: everything for buyers abroad (dollars, by card) stays shut until this
+# config value is true. LOCK 2: no narration language but Hindi and Hinglish is
+# mentioned anywhere until this config value names the person who checked the voice.
+CARD_LOCK = "card_route_live"
+ENGLISH_LOCK = "english_voice_checked_by"
+# Pages whose text is held to the card lock. (The policy drafts join this list
+# when they are brought to offer v3.)
+CARD_LOCK_PAGES = (INDIA_PAGE, ABROAD_PAGE)
+ABROAD_WORDS = re.compile(
+    r"\$\s?\d|\bUS dollars?\b|\bdollars?\b|\bby card\b|\bcard payment\b|\bpayment card se\b"
+    r"|\bcard se\b|कार्ड से|डॉलर", re.I)
+ENGLISH_WORDS = re.compile(r"\benglish\b|\bangre[zj]i\b|अंग्रेज़ी|अंग्रेजी|इंग्लिश|इंगलिश", re.I)
+# "English" in these phrases explains the word Hinglish. It offers nothing.
+ENGLISH_ALLOWED = [re.compile(p, re.I) for p in (
+    r"Hindi with some English words",
+    r"Hindi-English mili-juli",
+    r"हिंदी-इंग्लिश मिली-जुली",
+)]
+AD_PARTS = ("PICTURE OR CLIP", "PRIMARY TEXT", "HEADLINE")
+AD_MARKETS = ("INDIA", "ABROAD")
 
 VOID_TAGS = {
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
@@ -439,6 +480,334 @@ def check_file(path, shown=None):
     return check_html(text, shown)
 
 
+# ---------------------------------------------------------------------------
+# What a visitor can read on a page, and the two locks
+# ---------------------------------------------------------------------------
+class Reader(HTMLParser):
+    """The words a visitor can read on a page, block by block.
+
+    blocks  dicts: line, text, lock. A value filled in from config.js shows as
+            {cfg:key}. lock is the data-lock key the block sits inside, or "".
+    locks   every element that carries data-lock: (line, tag, key, has hidden)
+    links   every href: (line, href)
+    cfg     every data-cfg key the page uses: (line, key, lock)
+    Left out: scripts, styles, the hidden team note (id="team-note") and the
+    language switch (<label class="lang">), which names a page language, not a
+    narration language. Text that starts hidden is kept: the page may show it.
+    """
+
+    SKIP_TAGS = {"script", "style", "template"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.blocks, self.locks, self.links, self.cfg = [], [], [], []
+        self.open = []                   # (tag, mode, lock): mode is "skip", "cfg" or "text"
+        self.parts, self.part_line, self.part_lock = [], None, ""
+
+    def line(self):
+        return self.getpos()[0]
+
+    def lock_now(self):
+        for _, _, lock in reversed(self.open):
+            if lock:
+                return lock
+        return ""
+
+    def mode_now(self):
+        modes = [mode for _, mode, _ in self.open]
+        return "skip" if "skip" in modes else "cfg" if "cfg" in modes else "text"
+
+    def cut(self):
+        text = squash("".join(self.parts))
+        if text:
+            self.blocks.append({"line": self.part_line, "text": text, "lock": self.part_lock})
+        self.parts, self.part_line = [], None
+
+    def add(self, text):
+        if self.part_line is None:
+            self.part_line, self.part_lock = self.line(), self.lock_now()
+        self.parts.append(text)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in BLOCK_TAGS or "data-lock" in attrs:
+            self.cut()
+        if "href" in attrs:
+            self.links.append((self.line(), attrs["href"] or ""))
+        if tag == "meta" and (attrs.get("name") or "").lower() == "description" and self.mode_now() != "skip":
+            self.blocks.append({"line": self.line(), "text": squash(attrs.get("content") or ""),
+                                "lock": self.lock_now()})
+        if tag in VOID_TAGS:
+            return
+        lock = attrs.get("data-lock") or ""
+        if "data-lock" in attrs:
+            self.locks.append((self.line(), tag, lock, "hidden" in attrs))
+        classes = (attrs.get("class") or "").split()
+        if (tag in self.SKIP_TAGS or attrs.get("id") == "team-note"
+                or (tag == "label" and "lang" in classes) or self.mode_now() == "skip"):
+            mode = "skip"
+        elif "data-cfg" in attrs:
+            mode = "cfg"
+            if self.mode_now() == "text":
+                self.cfg.append((self.line(), attrs["data-cfg"], lock or self.lock_now()))
+                self.open.append((tag, mode, lock))
+                self.add("{cfg:%s}" % attrs["data-cfg"])
+                return
+        else:
+            mode = "text"
+        self.open.append((tag, mode, lock))
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID_TAGS:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        if tag in VOID_TAGS:
+            return
+        for index in range(len(self.open) - 1, -1, -1):
+            if self.open[index][0] == tag:
+                if tag in BLOCK_TAGS or any(lock for _, _, lock in self.open[index:]):
+                    self.cut()
+                del self.open[index:]
+                break
+
+    def handle_data(self, data):
+        if self.mode_now() == "text":
+            self.add(data)
+
+    def finish(self):
+        self.cut()
+
+
+def read_page(text):
+    """A Reader that has walked the text of one page."""
+    reader = Reader()
+    reader.feed(text)
+    reader.close()
+    reader.finish()
+    return reader
+
+
+class AdsError(Exception):
+    """The ad drafts file is not in the expected shape."""
+
+
+def parse_ads(text):
+    """The ad drafts in file order: id, market, title, notes, lock and parts (name -> text)."""
+    ads, current, part = [], None, None
+    for number, line in enumerate(text.splitlines(), 1):
+        head = re.match(r"^=== (.+) ===$", line)
+        if head:
+            fields = [field.strip() for field in head.group(1).split("|")]
+            if len(fields) != 3 or not all(fields):
+                raise AdsError("line %d: a heading must be '=== ID | INDIA or ABROAD | what the ad is ==='" % number)
+            if fields[1] not in AD_MARKETS:
+                raise AdsError("line %d: the market must be INDIA or ABROAD, not %r" % (number, fields[1]))
+            current = {"id": fields[0], "market": fields[1], "title": fields[2], "notes": [], "lock": "",
+                       "parts": {}, "line": number}
+            ads.append(current)
+            part = None
+            continue
+        if current is None:
+            if line.strip() and not line.startswith("#"):
+                raise AdsError("line %d: text before the first ad heading" % number)
+            continue
+        marker = re.match(r"^--- (.+) ---$", line)
+        if marker:
+            part = marker.group(1)
+            if part not in AD_PARTS or part in current["parts"]:
+                raise AdsError("line %d: ad %s: unknown or repeated part %r" % (number, current["id"], part))
+            current["parts"][part] = []
+            continue
+        if part is None:
+            if line.startswith("NOTE:"):
+                current["notes"].append(line[5:].strip())
+            elif line.startswith("LOCK:"):
+                current["lock"] = line[5:].strip()
+            elif line.strip():
+                raise AdsError("line %d: ad %s: only NOTE and LOCK lines may come before the first part"
+                               % (number, current["id"]))
+            continue
+        if line.startswith(("NOTE:", "LOCK:")):
+            raise AdsError("line %d: ad %s: a NOTE or LOCK line inside the ad text" % (number, current["id"]))
+        current["parts"][part].append(line)
+    seen = set()
+    for ad in ads:
+        if ad["id"] in seen:
+            raise AdsError("ad id %s is used twice" % ad["id"])
+        seen.add(ad["id"])
+        for name in AD_PARTS:
+            body = "\n".join(ad["parts"].get(name, [])).strip("\n")
+            if not body.strip():
+                raise AdsError("ad %s has no %s" % (ad["id"], name))
+            ad["parts"][name] = body
+    return ads
+
+
+def load_kit(root=ROOT):
+    """Everything a buyer could read, loaded once: the config, each page as a
+    Reader, the messages and the ad drafts. A file that is not there is left out."""
+    kit = {"root": root, "config": {}, "pages": {}, "messages": [], "ads": [], "problems": []}
+    config_path = os.path.join(root, CONFIG_FILE)
+    if os.path.isfile(config_path):
+        try:
+            kit["config"] = kitconfig.load_config(config_path)
+        except kitconfig.ConfigError as err:
+            kit["problems"].append(Problem(CONFIG_FILE, 1, "config", str(err)))
+    for rel in find_files(root):
+        if rel.endswith(".html"):
+            with open(os.path.join(root, rel), encoding="utf-8") as handle:
+                kit["pages"][rel.replace(os.sep, "/")] = read_page(handle.read())
+    pack_path = os.path.join(root, PACK_FILE)
+    if os.path.isfile(pack_path):
+        try:
+            kit["messages"] = fill_pack.load_pack(pack_path)
+        except fill_pack.PackError as err:
+            kit["problems"].append(Problem(PACK_FILE, 1, "pack", str(err)))
+    ads_path = os.path.join(root, ADS_FILE)
+    if os.path.isfile(ads_path):
+        try:
+            with open(ads_path, encoding="utf-8") as handle:
+                kit["ads"] = parse_ads(handle.read())
+        except AdsError as err:
+            kit["problems"].append(Problem(ADS_FILE, 1, "ads", str(err)))
+    return kit
+
+
+def card_route_open(config):
+    """Only the value true opens the card lock."""
+    return config.get(CARD_LOCK) is True
+
+
+def english_voice_open(config):
+    """The second lock opens when a person's name is written in the config."""
+    value = config.get(ENGLISH_LOCK)
+    return isinstance(value, str) and kitconfig.is_filled(value)
+
+
+def message_units(kit):
+    """(file, line, where, text, lock) for every message text a buyer could be sent."""
+    for message in kit["messages"]:
+        for lang in fill_pack.LANGS:
+            yield (PACK_FILE, 1, "message %s (%s)" % (message["id"], lang), message["text"][lang],
+                   message.get("lock", ""))
+
+
+def ad_units(kit):
+    for ad in kit["ads"]:
+        for part in AD_PARTS:
+            yield (ADS_FILE, ad["line"], "ad %s (%s)" % (ad["id"], part.lower()), ad["parts"][part], ad["lock"])
+
+
+def english_mention(text):
+    """The word that mentions narration in English, or ''."""
+    for pattern in ENGLISH_ALLOWED:
+        text = pattern.sub(" ", text)
+    found = ENGLISH_WORDS.search(text)
+    return found.group(0) if found else ""
+
+
+def lock_problems(kit):
+    """Problems with the two locks. Run in the everyday check, so a lock cannot
+    be weakened by accident: both locks ship shut."""
+    config, problems = kit["config"], []
+    card_open = card_route_open(config)
+
+    def add(path, line, message):
+        problems.append(Problem(path, line, "lock", message))
+
+    # LOCK 1 on the pages: locked text sits inside an element that starts hidden,
+    # and nothing outside such an element speaks of dollars or cards.
+    for rel, page in sorted(kit["pages"].items()):
+        for line, tag, key, hidden in page.locks:
+            if key != CARD_LOCK:
+                add(rel, line, "<%s data-lock=\"%s\">: unknown lock. The only page lock is %s" % (tag, key, CARD_LOCK))
+            if not hidden:
+                add(rel, line, "<%s data-lock=\"%s\"> must carry the hidden attribute: only config.js may open a lock"
+                    % (tag, key))
+        if rel in CARD_LOCK_PAGES:
+            for block in page.blocks:
+                found = ABROAD_WORDS.search(block["text"])
+                if found and block["lock"] != CARD_LOCK:
+                    add(rel, block["line"], "\"%s\" is outside the card lock: dollar prices and card payment "
+                        "may appear only inside an element with data-lock=\"%s\"" % (found.group(0), CARD_LOCK))
+        if not card_open and rel != ABROAD_PAGE:
+            for line, href in page.links:
+                if href.split("?")[0].split("#")[0].split("/")[-1] == ABROAD_PAGE:
+                    add(rel, line, "links to %s while %s is false" % (ABROAD_PAGE, CARD_LOCK))
+    abroad_path = os.path.join(kit["root"], ABROAD_PAGE)
+    if os.path.isfile(abroad_path):
+        with open(abroad_path, encoding="utf-8") as handle:
+            source = handle.read()
+        page = kit["pages"][ABROAD_PAGE]
+        if not any(key == CARD_LOCK and hidden for _, _, key, hidden in page.locks):
+            add(ABROAD_PAGE, 1, "the offer is not inside a hidden element with data-lock=\"%s\"" % CARD_LOCK)
+        if "C.%s === true" % CARD_LOCK not in source:
+            add(ABROAD_PAGE, 1, "the page script must open the lock only when C.%s === true" % CARD_LOCK)
+        if not card_open and not re.search(r'<meta name="robots" content="noindex">', source):
+            add(ABROAD_PAGE, 1, "while %s is false the page must carry <meta name=\"robots\" content=\"noindex\">"
+                % CARD_LOCK)
+        for block in page.blocks:
+            if block["lock"] != CARD_LOCK and re.search(r"\bRs\b|₹", block["text"]):
+                add(ABROAD_PAGE, block["line"], "a rupee price on the page for buyers abroad")
+
+    # LOCK 1 on the messages and the ads.
+    for path, line, where, text, lock in message_units(kit):
+        found = ABROAD_WORDS.search(text)
+        if (found or "ABROAD" in where.upper()) and lock != CARD_LOCK:
+            add(path, line, "%s is for buyers abroad (%s) and must carry the line \"LOCK: %s\""
+                % (where, found.group(0) if found else "its id", CARD_LOCK))
+    for ad in kit["ads"]:
+        if ad["lock"] and ad["lock"] != CARD_LOCK:
+            add(ADS_FILE, ad["line"], "ad %s: unknown lock %r" % (ad["id"], ad["lock"]))
+        if ad["market"] == "ABROAD" and ad["lock"] != CARD_LOCK:
+            add(ADS_FILE, ad["line"], "ad %s is for buyers abroad and must carry the line \"LOCK: %s\""
+                % (ad["id"], CARD_LOCK))
+        if ad["market"] == "INDIA":
+            for part in AD_PARTS:
+                found = ABROAD_WORDS.search(ad["parts"][part])
+                if found:
+                    add(ADS_FILE, ad["line"], "ad %s is for India but says \"%s\"" % (ad["id"], found.group(0)))
+
+    # LOCK 2: no mention of narration in English while nobody has checked an English voice.
+    if not english_voice_open(config):
+        note = " while %s is empty in config.js" % ENGLISH_LOCK
+        for rel, page in sorted(kit["pages"].items()):
+            for block in page.blocks:
+                word = english_mention(block["text"])
+                if word:
+                    add(rel, block["line"], "mentions \"%s\"%s: \"%s\"" % (word, note, short(block["text"])))
+        for path, line, where, text, _ in list(message_units(kit)) + list(ad_units(kit)):
+            word = english_mention(text)
+            if word:
+                add(path, line, "%s mentions \"%s\"%s" % (where, word, note))
+    return problems
+
+
+def locked_items(kit):
+    """What is behind the card lock, as short names for a message to the team."""
+    items = []
+    if ABROAD_PAGE in kit["pages"]:
+        items.append(ABROAD_PAGE)
+    items += ["message %s" % m["id"] for m in kit["messages"] if m.get("lock") == CARD_LOCK]
+    items += ["ad %s" % ad["id"] for ad in kit["ads"] if ad["lock"] == CARD_LOCK]
+    return items
+
+
+def publish_refusal(kit):
+    """Lines that refuse to publish anything for buyers abroad, or [] when the lock is open."""
+    if card_route_open(kit["config"]):
+        return []
+    return [
+        "REFUSED: %s is false in config.js." % CARD_LOCK,
+        "Locked, and not to be published, sent or run as an ad: %s." % ", ".join(locked_items(kit)),
+        "The founders' decision: abroad starts only when a foreign card charge and a refund have both",
+        "worked and the provider has accepted the truthful written description. Then a person sets",
+        "%s to true in config.js." % CARD_LOCK,
+    ]
+
+
 def find_files(root):
     """Every page and script to check, as paths relative to root."""
     found = []
@@ -452,11 +821,15 @@ def find_files(root):
 
 
 def check_tree(root=ROOT):
-    """(files checked, problems) for every page and script under root."""
+    """(files checked, problems) for every page and script under root: the
+    testimonial and review rules, and the two locks."""
     files = find_files(root)
     problems = []
     for rel in files:
         problems.extend(check_file(os.path.join(root, rel), rel))
+    kit = load_kit(root)
+    problems.extend(kit["problems"])
+    problems.extend(lock_problems(kit))
     return files, problems
 
 
@@ -466,6 +839,14 @@ def main(argv=None, out=None, root=None):
     if argv and argv[0] in ("-h", "--help"):
         out.write(__doc__)
         return 0
+    if argv and argv[0] == "--publish":
+        market = argv[1] if len(argv) > 1 else "india"
+        if market == "abroad":
+            refusal = publish_refusal(load_kit(root or ROOT))
+            if refusal:
+                out.write("\n".join(refusal) + "\n")
+                return 1
+        argv = []
     if argv:
         files, problems = list(argv), []
         for path in files:
@@ -492,6 +873,10 @@ def main(argv=None, out=None, root=None):
     scripts = len(files) - len(pages)
     out.write("OK: %d page%s and %d script%s checked. No testimonial or review section.\n"
               % (len(pages), "" if len(pages) == 1 else "s", scripts, "" if scripts == 1 else "s"))
+    if not argv:
+        kit = load_kit(root or ROOT)
+        if not card_route_open(kit["config"]) and locked_items(kit):
+            out.write("Both locks hold. Locked while %s is false: %s.\n" % (CARD_LOCK, ", ".join(locked_items(kit))))
     return 0
 
 

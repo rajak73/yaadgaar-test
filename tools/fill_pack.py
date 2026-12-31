@@ -10,6 +10,10 @@ Use:
     python3 tools/fill_pack.py                 (the whole pack, filled, with the team notes)
     python3 tools/fill_pack.py --check         (is the pack file in the right shape?)
 
+A message marked "LOCK: card_route_live" is for buyers abroad. Until that value
+is true in config.js the tool does not print it for sending: with --show and
+--lang it prints nothing and exits with code 3.
+
 Blanks such as [FOUNDER NAME] come from config.js. Blanks such as [DATE] are for
 one buyer: give them with --set, or type them in the chat. With --show and
 --lang, the message alone goes to standard output, ready to copy; the team
@@ -25,6 +29,7 @@ import kitconfig
 
 PACK_PATH = os.path.join(kitconfig.ROOT, "whatsapp", "message_pack.txt")
 LANGS = ("hinglish", "hindi", "english")
+EXIT_LOCKED = 3
 
 # Blank in the pack -> key in config.js.
 CONFIG_BLANKS = {
@@ -40,6 +45,10 @@ BUYER_BLANKS = (
     "BUYER NAME", "OCCASION", "DATE", "TIME", "AMOUNT", "60 SECOND OR 2 MINUTE",
     "UPI QR OR PAYMENT LINK", "PAYMENT ID", "LANGUAGE", "1 OR 2", "REFERRAL CODE",
 )
+
+# A message may carry "LOCK: key". It is not printed for sending until that
+# config value is true. Today there is one lock: the card route for buyers abroad.
+LOCK_KEYS = ("card_route_live",)
 
 HEAD_RE = re.compile(r"^=== (.+) ===$")
 LANG_RE = re.compile(r"^--- (HINGLISH|HINDI|ENGLISH) ---$")
@@ -65,7 +74,7 @@ def parse_pack(text):
             parts = [part.strip() for part in head.group(1).split("|")]
             if len(parts) != 3 or not all(parts):
                 raise PackError("line %d: a heading must be '=== ID | TITLE | when to use it ==='" % number)
-            current = {"id": parts[0], "title": parts[1], "when": parts[2], "notes": [], "text": {}}
+            current = {"id": parts[0], "title": parts[1], "when": parts[2], "notes": [], "lock": "", "text": {}}
             messages.append(current)
             lang = None
             continue
@@ -83,14 +92,20 @@ def parse_pack(text):
         if lang is None:
             if line.startswith("NOTE:"):
                 current["notes"].append(line[len("NOTE:"):].strip())
+            elif line.startswith("LOCK:"):
+                key = line[len("LOCK:"):].strip()
+                if key not in LOCK_KEYS:
+                    raise PackError("line %d: message %s: unknown lock %r. Known: %s"
+                                    % (number, current["id"], key, ", ".join(LOCK_KEYS)))
+                current["lock"] = key
             elif line.strip():
                 raise PackError(
-                    "line %d: message %s: only NOTE lines may come before the first language"
+                    "line %d: message %s: only NOTE and LOCK lines may come before the first language"
                     % (number, current["id"])
                 )
             continue
-        if line.startswith("NOTE:"):
-            raise PackError("line %d: message %s: a NOTE inside the message text would be sent to a buyer"
+        if line.startswith(("NOTE:", "LOCK:")):
+            raise PackError("line %d: message %s: a NOTE or LOCK line inside the message text would be sent to a buyer"
                             % (number, current["id"]))
         current["text"][lang].append(line)
 
@@ -143,6 +158,17 @@ def fill(text, config, values=None):
         return match.group(0)
 
     return BLANK_RE.sub(swap, text)
+
+
+def is_locked(message, config):
+    """True when the message carries a lock and config.js has not opened it.
+    Only the value true opens a lock: a missing key or any other value keeps it shut."""
+    return bool(message.get("lock")) and config.get(message["lock"]) is not True
+
+
+def locked_line(message):
+    return ("LOCKED: message %s is for buyers abroad. It is not shown for sending while %s is false "
+            "in config.js." % (message["id"], message["lock"]))
 
 
 def find_message(messages, wanted):
@@ -208,7 +234,8 @@ def main(argv=None):
 
         if args.list:
             for message in messages:
-                print("%-4s %-34s %s" % (message["id"], message["title"], message["when"]))
+                mark = "  [LOCKED]" if is_locked(message, config) else ""
+                print("%-9s %-34s %s%s" % (message["id"], message["title"], message["when"], mark))
             return 0
 
         chosen = [find_message(messages, args.show)] if args.show else messages
@@ -216,6 +243,14 @@ def main(argv=None):
         alone = bool(args.show and args.lang)
         left = []
         for message in chosen:
+            if is_locked(message, config):
+                if alone:
+                    print("fill_pack: " + locked_line(message), file=sys.stderr)
+                    return EXIT_LOCKED
+                print("=== %s | %s | %s ===" % (message["id"], message["title"], message["when"]))
+                print(locked_line(message))
+                print()
+                continue
             if alone:
                 for note in message["notes"]:
                     print("TEAM NOTE (do not send): " + note, file=sys.stderr)

@@ -144,7 +144,8 @@ class NoSecretsInTheRepo(unittest.TestCase):
 class EveryPageSaysAiAssisted(unittest.TestCase):
     def test_each_page_says_it(self):
         pages = html_pages()
-        self.assertEqual(len(pages), 7)
+        self.assertEqual(len(pages), 8)
+        self.assertIn("abroad.html", pages)
         for name in pages:
             with self.subTest(name):
                 self.assertIn("AI-assisted", page_text(read(name)))
@@ -164,7 +165,8 @@ class PhotosStayStill(unittest.TestCase):
     ALLOWED = (r"no moving[- ]photo", r"no paid extra", r"no paid add-?ons?", r"no moving photos")
 
     def customer_files(self):
-        files = ["index.html", "config.js", os.path.join("whatsapp", "message_pack.txt")]
+        files = ["index.html", "abroad.html", "config.js", os.path.join("whatsapp", "message_pack.txt"),
+                 os.path.join("docs", "ad_drafts.txt")]
         files += [os.path.join("policies", name) for name in sorted(os.listdir(os.path.join(ROOT, "policies")))]
         return files
 

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family photo film for your parents in India (AI-assisted)</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A short AI-assisted film made from your family photos, for your parents in India. Watch your whole film before you pay.">
+<!--
+  OFFER PAGE FOR BUYERS ABROAD, offer v3. Dollars, by card. One static file.
+
+  THIS PAGE IS LOCKED. The founders' decision: abroad starts only when a foreign
+  card charge and a refund have both worked and the provider has accepted a
+  truthful written description. Until a person sets card_route_live to true in
+  config.js for that reason:
+  - the offer below stays hidden (the element with data-lock carries "hidden") and a
+    visitor sees only "This page is not open yet";
+  - search engines are told not to list the page (the robots line above);
+  - no other page links here;
+  - tools/check_pages.py refuses to publish this page.
+  Do not remove the lock by hand. Change the one config value.
+
+  A second lock: this page does not offer narration in any language but Hindi
+  and Hinglish. Nothing about another narration language may be added while
+  english_voice_checked_by is empty in config.js. The page check holds this.
+
+  Blanks: a line in [SQUARE BRACKETS] or one that starts "TEAM:" is for the team.
+  Where the words come from: docs/offer_v3.txt.
+  Do not add a testimonials or reviews section, a countdown, or any count of
+  customers or films. CI fails if one appears.
+-->
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:16px;line-height:1.55;color:#2b1c14;background:#fff8ee;padding-bottom:84px}
+[hidden]{display:none!important}
+.wrap{max-width:680px;margin:0 auto}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px}
+.brand{font-weight:700;font-size:17px;color:#7a1f2b}
+.chip{display:inline-block;font-size:12px;border:1px solid #b9a48f;border-radius:999px;padding:1px 8px;color:#5a4636;background:#fff;white-space:nowrap}
+#locked{margin:24px 16px;padding:14px;background:#fff;border:1px solid #ecdcc8;border-radius:12px}
+section{padding:18px 16px;border-top:1px solid #ecdcc8}
+section.hero{border-top:0;padding-top:4px;padding-bottom:10px}
+h1{font-size:20px;line-height:1.25;margin:4px 0 6px;color:#3a1218}
+h2{font-size:19px;line-height:1.3;margin:0 0 10px;color:#7a1f2b}
+p{margin:0 0 10px}
+ul,ol{margin:0 0 10px;padding-left:22px}
+li{margin-bottom:6px}
+.sub{margin:0 0 4px;font-weight:600}
+.ai{background:#fff;border:1px solid #ecdcc8;border-radius:12px;padding:12px 14px;margin:0 16px 12px}
+.ai p:last-child{margin-bottom:0}
+.price{margin:0 16px 4px;padding:12px 14px;background:#fff;border:2px solid #7a1f2b;border-radius:12px}
+.price p{margin:0 0 4px}
+.price .big{font-size:18px;font-weight:700;color:#3a1218}
+.price .big span{display:block}
+.price .after{font-weight:600}
+.steps{list-style:none;padding:0;counter-reset:s}
+.steps>li{counter-increment:s;position:relative;padding:0 0 4px 44px;margin-bottom:12px;min-height:34px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:#7a1f2b;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.num{font-weight:700;white-space:nowrap}
+.slots{list-style:none;padding:0}
+.slots li{background:#fff;border:1px solid #ecdcc8;border-radius:10px;padding:8px 12px}
+.slots audio{display:block;width:100%;margin-top:6px}
+.card{background:#fff;border:1px solid #ecdcc8;border-radius:12px;padding:14px;display:flex;gap:14px;align-items:flex-start}
+.photo{flex:0 0 84px;width:84px;height:84px;border-radius:50%;background:#f3e6d4;border:1px dashed #b9a48f;display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;color:#6b5a4b;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover}
+.card p{margin:0 0 4px}
+#sample-top{border-top:0;padding-top:4px;padding-bottom:6px}
+.sample{margin:0 0 12px}
+.sample video{width:100%;border-radius:10px;background:#000;display:block}
+.sample p{font-size:14px;margin:6px 0 0}
+details{background:#fff;border:1px solid #ecdcc8;border-radius:10px;margin-bottom:8px;padding:0 12px}
+summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+details p{margin-bottom:10px}
+.promise{background:#eef7ee;border:1px solid #9cc79c;border-radius:12px;padding:12px 14px}
+.promise p:last-child{margin-bottom:0}
+.team{background:#fff3b0;border:1px dashed #b58900;border-radius:6px;padding:2px 6px;font-size:13px;color:#3d3000}
+p.team{margin:8px 16px;padding:8px 10px}
+footer{padding:18px 16px 8px;border-top:1px solid #ecdcc8;font-size:14px;color:#5a4636}
+footer a{color:#7a1f2b}
+.cta-bar{position:fixed;left:0;right:0;bottom:0;background:#fff8ee;border-top:1px solid #ecdcc8;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.cta{display:block;max-width:656px;margin:0 auto;text-align:center;text-decoration:none;background:#0b6b4f;color:#fff;font-weight:700;font-size:17px;line-height:1.3;border-radius:12px;padding:8px 12px;min-height:48px}
+.cta small{display:block;font-weight:400;font-size:12px;opacity:.95}
+.cta[aria-disabled="true"]{background:#8a8a8a;pointer-events:none}
+#team-note{margin:0;padding:10px 16px;background:#fff3b0;border-bottom:2px solid #b58900;font-size:13px;color:#3d3000}
+#team-note ul{margin:4px 0 0;padding-left:18px}
+#team-note li{margin:0}
+@media (min-width:700px){
+  body{font-size:17px}
+  h1{font-size:28px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<aside id="team-note" hidden>
+  <b>TEAM NOTE (buyers must never see this): this page is not ready to go live.</b>
+  <ul id="team-list"></ul>
+</aside>
+
+<header class="top">
+  <span class="brand" data-cfg="brand_name">[BRAND NAME]</span>
+  <span class="chip">AI-assisted</span>
+</header>
+
+<p id="locked">This page is not open yet.</p>
+<noscript><p style="margin:0 16px"><b>This page needs JavaScript.</b></p></noscript>
+
+<!-- Everything a buyer abroad would read is inside this one locked element. -->
+<div id="offer" data-lock="card_route_live" hidden>
+<main>
+
+<!-- SAMPLE FILMS, above all other text. Only real films that config.js lists with a
+     page-consent date are shown. The list ships empty, so this block ships hidden. -->
+<section id="sample-top" hidden>
+  <div id="sample-list"></div>
+  <p>Listen first. This is the software voice your film will have. This sample is of our own parents, shown with their written consent.</p>
+</section>
+
+<section id="headline" class="hero">
+  <h1>A 60-second or 2-minute film for your parents in India, made from your family photos. Watch the whole film before you pay.</h1>
+  <p class="sub">For an anniversary, a 60th birthday or a retirement function. A narrator tells their story in Hindi or Hinglish (Hindi with some English words, the way many families speak). $49 for 60 seconds, $69 for 2 minutes, by card. We are a new team in India and have no customer reviews yet.</p>
+</section>
+
+<div id="ai" class="ai">
+  <p><b>What AI does here:</b> it writes the words and makes the voice. Nothing is done to faces. Your photos are not changed and are not given to any AI tool. <span class="team">[TEAM: publish this block only after a person has confirmed that every sentence in it is true for the way the team really works. Then delete this note.]</span></p>
+  <p>This film is AI-assisted. Software writes the script, makes the narrator's voice and builds the film. A person checks the script against your answers, listens to every name and watches every film. A small "AI-assisted" line stays on the film and on the end card. We do not remove it.</p>
+</div>
+
+<div id="price" class="price">
+  <p class="big"><span>60-second film: $49.</span> <span>2-minute film: $69.</span></p>
+  <p>The 2-minute film uses twice the photos (20 to 30) and twice the story, and takes us twice the checking.</p>
+  <p>Prices are in US dollars. Your bank converts and may add a fee. One payment. No subscription. No paid extras.</p>
+  <p class="after">You pay only after you have watched your whole film.</p>
+  <p>Pay by card on the payment page of <span data-cfg="card_provider">[CARD PAYMENT PROVIDER]</span>. The name on your card statement will be <b data-cfg="card_statement_name">[NAME ON CARD STATEMENT]</b>.</p>
+  <p><b>We never ask for card details, an OTP or a PIN in the chat.</b></p>
+  <p data-cfg="tax_line_abroad">[TAX LINE ABROAD]</p>
+  <p id="card-consent-line" data-cfg="card_consent_line" hidden></p>
+</div>
+
+<section id="steps">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li>Message <span data-cfg="founder_name">[FOUNDER NAME]</span> on WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span>. Send your photos in the chat: 10 to 15 for a 60-second film, 20 to 30 for a 2-minute film. Answer a few questions about your parents, by text or voice note. No form is needed. If the albums are in India, someone there can photograph the pages and send them straight to us.</li>
+    <li>Say each name in a voice note, the way your family says it. A software voice can say names wrongly, so a person on our team listens to every name before the film reaches you. Tell us how to address each person (for example "Sharma ji", or "Swargiya" for someone who has died) and in which order to name the family. We follow it.</li>
+    <li>Software writes a short story from your answers, makes the narrator's voice and builds the film. Your photos stay still, with slow zoom and pan. We write only what you tell us.</li>
+    <li>A person reads the script against your answers, listens to every name and watches the film once. Then we send it to you.</li>
+    <li>You get your whole film to watch. You pay nothing for this. It is a preview: small and a little blurry, like a video forwarded on WhatsApp, with a "PREVIEW" band that keeps moving across the picture, and a soft voice that says "preview" about every 20 seconds. Picture and sound are lower quality than the final film.</li>
+    <li>All photos and answers in by 6 pm India time: the preview reaches you by 10 am India time the next day. We write the date and time in the chat, in your local time too.</li>
+    <li>You can ask us to fix four things: a name, a fact, a photo or the music. If a fact is wrong, we correct it or take it out. We do not reword the story. If the story does not feel right to you, do not pay. You owe nothing.</li>
+    <li>If you like it, we send you a card payment link. If you do not, you pay nothing. If you do not buy, we delete your photos within <span data-days="unpaid">7</span> days of the day they arrive.</li>
+    <li>After payment we send the same film clean: sharp and full size, made for a phone, a TV or a projector, with no "PREVIEW" band and no spoken "preview". It reaches you in the chat within 24 hours of payment. You send it to your parents or play it at the function.</li>
+    <li>Order at least 3 days before the function. If the date is closer, ask. We say yes only if we are sure. If your date is too close for us to be sure, we tell you at once, before you send any photos.</li>
+  </ol>
+</section>
+
+<section id="promise">
+  <div class="promise">
+    <h2>Money back</h2>
+    <p><b>Watch first.</b> You see your whole film before you pay anything.</p>
+    <p><b>Late:</b> if the film misses the date and time we wrote in the chat, you get a full refund, and you still get the film.</p>
+    <p><b>Not happy:</b> tell us within 3 days of getting the clean film. Full refund to the same card. We start the refund the same day. How soon it shows depends on your card.</p>
+    <p><b>If you do not buy:</b> nothing to pay. We delete your photos within <span data-days="unpaid">7</span> days of the day they arrive.</p>
+  </div>
+</section>
+
+<section id="film">
+  <h2>What the film is, and what we never do</h2>
+  <p><b>What the film is:</b> your own photos, kept still with slow zoom. A narrator's voice made by software. Music we hold a licence for. A small "AI-assisted" line.</p>
+  <p><b>What we never do:</b> make a face move or speak. Copy anyone's voice. Make a voice for someone who has died. Use film songs or celebrity faces. Show your film to anyone without your separate written yes.</p>
+</section>
+
+<section id="who">
+  <h2>Who you talk to</h2>
+  <div class="card">
+    <div class="photo founder-photo">[FOUNDER PHOTO]</div>
+    <div>
+      <p>You talk to one person: <b data-cfg="founder_name">[FOUNDER NAME]</b>, in <span data-cfg="city">[CITY]</span>, India.</p>
+      <p><span data-cfg="founder_name">[FOUNDER NAME]</span> answers 9 am to 9 pm India time. That is night in the US and Canada. Write at any hour. You get an answer after 9 am India time. We write every time in your local time too.</p>
+      <p>WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></p>
+    </div>
+  </div>
+  <p style="margin-top:10px" class="takes-calls" hidden>Want to hear us first? Ask <span data-cfg="founder_name">[FOUNDER NAME]</span> for a WhatsApp call, 9 am to 9 pm India time.</p>
+  <p style="margin-top:10px">We are a small new team in India.</p>
+  <p>You are buying from a seller in India: <span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span>.</p>
+  <p class="has-samples" hidden>The sample films on this page are of our own parents. Our team made them with our parents' written consent.</p>
+  <p class="no-samples">There are no sample films on this page yet.</p>
+</section>
+
+<section id="faq">
+  <h2>Questions and answers</h2>
+
+  <details id="faq-preview">
+    <summary>What does the preview look like?</summary>
+    <p>It is your whole film, start to end. It is small and a little blurry, like a video forwarded on WhatsApp (640x360). A "PREVIEW" band keeps moving across the picture. A soft voice says "preview" about every 20 seconds. The clean film comes after payment: sharp and full size (Full HD, 1080p), with no band and no spoken word.</p>
+  </details>
+
+  <details id="faq-free">
+    <summary>Why is the preview free?</summary>
+    <p>Because we are new and you have no reason to trust us yet. The preview is small and marked. The clean film is what you pay for. Some people will watch and not buy. That is fine.</p>
+  </details>
+
+  <details id="faq-family">
+    <summary>Can my brothers and sisters see the preview?</summary>
+    <p>Yes. Forward it in the family before you decide. It stays small and marked. The person who pays can be someone else in the family. They can watch the preview first. The price and the name on the card statement are the same.</p>
+  </details>
+
+  <details id="faq-change">
+    <summary>What can I change?</summary>
+    <p>You can ask us to fix four things: a name, a fact, a photo or the music. If a fact is wrong, we correct it or take it out. We do not reword the story. If the story does not feel right to you, do not pay. You owe nothing. Tell us in one message or voice note.</p>
+  </details>
+
+  <details id="faq-length">
+    <summary>Which lengths, and which language is the narration in?</summary>
+    <p>Two lengths: 60 seconds and 2 minutes. We do not make other lengths. The narration is in Hindi or Hinglish only today. You choose one. Other languages are not ready.</p>
+  </details>
+
+  <details id="faq-voice">
+    <summary>Whose voice is it?</summary>
+    <p>A narrator's voice made by software. It is not a human narrator and not anyone in your family. We do not copy voices.</p>
+  </details>
+
+  <details id="faq-late">
+    <summary>A parent or grandparent has passed away. Can they be in the film?</summary>
+    <p>Their photo can appear as a still photo, and the narrator can speak about them from your answers. We do not make a person who has died speak or move. Tell us how you want them named, for example with "Swargiya" or "ji". The narrator says it your way.</p>
+  </details>
+
+  <details id="faq-song">
+    <summary>Can you add a Bollywood song?</summary>
+    <p>No. We do not hold a licence for film songs, so we never put one in the file. <span class="has-tracks" hidden>You can listen to every track on this page before you write to us. </span>If the film will feel empty to you without the song, it is better not to order.</p>
+  </details>
+
+  <details id="faq-parents">
+    <summary>Do my parents have to do anything?</summary>
+    <p>No. You send the photos and answer the questions. We send the film to you. You forward it to them or play it at the function.</p>
+  </details>
+
+  <details id="faq-sibling">
+    <summary>The old photos are with my brother or sister</summary>
+    <p>Photos can come from more than one person. A brother or sister can send theirs to the same WhatsApp number. Tell us their name first. Phone pictures of album pages are fine. If the albums are in India, someone there can photograph the pages and send them straight to us. There is no rush: the next-morning time starts only when all photos and answers are in.</p>
+  </details>
+
+  <details id="faq-photos">
+    <summary>What happens to my photos?</summary>
+    <p>We use them only for your film. Your photos and answers come to our team in India. Our film tools do not send your photos to any AI service: the film is put together on our own computer. Two outside AI services get text only: <span data-cfg="writing_service">[WRITING SERVICE NAME]</span> gets your answers and the names, to write the story. <span data-cfg="voice_service">[VOICE SERVICE NAME]</span> gets the story text, to make the voice. Those services may keep that text for their own period. We cannot delete it there.</p>
+    <p><span class="team">[TEAM: say here, truthfully, where a buyer's photos are kept (which phone, which computer, any backup) and who can see them. Only the team can confirm this.]</span></p>
+    <p><span class="team">[TEAM: the lawyer decides what this page must tell buyers in the UK and the EU about their data coming to India and about their right to cancel. Put those words here, or delete this note if the lawyer says none are needed.]</span></p>
+    <p>If you do not buy, we delete your photos within <span data-days="unpaid">7</span> days of the day they arrive, and we write to you in the chat on the day it is done. If you buy, we delete your photos within <span data-days="paid">30</span> days of the day we send the clean film, or sooner if you ask. After that we cannot change the film or send it again.</p>
+    <p>The small marked preview we sent you stays on your phone. We cannot take it back. You may leave out any photo you do not want to send. For photos of children we need a parent's consent. We show your film as a sample or in an ad only with your separate written yes. Saying no changes nothing about your film.</p>
+  </details>
+
+  <details id="faq-ai">
+    <summary>Is this made by AI?</summary>
+    <p>It is AI-assisted. Software writes the script, makes the voice and builds the film. A person checks the script against your answers, listens to every name and watches every film. The "AI-assisted" line is small, in a bottom corner. You see exactly how it looks <span class="has-samples" hidden>in the sample film above and </span>in your own preview. We do not remove it.</p>
+  </details>
+
+  <details id="faq-pay">
+    <summary>How do I pay?</summary>
+    <p>By card, on the payment page of <span data-cfg="card_provider">[CARD PAYMENT PROVIDER]</span>, only after you have watched your whole film. The price is in US dollars. If your card is in another currency, your bank converts it and may add a fee. We never ask for card details in the chat.</p>
+  </details>
+
+  <details id="faq-refund">
+    <summary>When do I get my money back?</summary>
+    <p>If the film is late: full refund, and you still get the film. If you are not happy: tell us within 3 days of getting the clean film. Full refund to the same card. We start it the same day.</p>
+  </details>
+
+  <details id="faq-time">
+    <summary>What time zone are your times in?</summary>
+    <p>India time. Every date and time we write in the chat says India time, and we add your local time.</p>
+  </details>
+
+  <details id="faq-new">
+    <summary>Why are there no reviews?</summary>
+    <p>We are new. That is why you watch the whole film before you pay.</p>
+  </details>
+
+  <details id="faq-self">
+    <summary>Can I make this myself?</summary>
+    <p>Yes. Free phone apps make a photo slideshow. What we add: a story written from your answers, a narrator who says the names, a person who checks every name, and a preview before you pay. If you enjoy making it yourself, please do.</p>
+  </details>
+
+  <details id="faq-hall">
+    <summary>Will it look right in a hall?</summary>
+    <p>It is made for a phone, a TV or a projector. We have not tested it on a large LED wall, so we do not promise it there.</p>
+  </details>
+
+  <details id="faq-where">
+    <summary>Where are you based?</summary>
+    <p><b data-cfg="founder_name">[FOUNDER NAME]</b>, <span data-cfg="city">[CITY]</span>, India.<br><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span>.<br>WhatsApp: <span class="num" data-cfg="whatsapp_display">[WHATSAPP NUMBER]</span></p>
+  </details>
+</section>
+
+<!-- MUSIC TRACKS. Hidden until config.js lists licensed tracks a buyer can play here. -->
+<section id="music" hidden>
+  <h2>Music tracks</h2>
+  <p>Listen to every track here before you write to us. We do not use film songs.</p>
+  <ol class="slots" id="music-slots"></ol>
+</section>
+
+</main>
+
+<footer>
+  <p>This film is AI-assisted. Software writes the script, makes the narrator's voice and builds the film. A person checks every script, every name and every film.</p>
+  <p><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="city">[CITY]</span>, India</p>
+  <p id="policy-links">
+    <a href="policies/about.html">About</a> ·
+    <a href="policies/contact.html">Contact</a> ·
+    <a href="policies/delivery.html">Delivery</a> ·
+    <a href="policies/refund.html">Refund and cancellation</a> ·
+    <a href="policies/terms.html">Terms</a> ·
+    <a href="policies/privacy.html">Privacy</a>
+  </p>
+</footer>
+
+<!-- THE ONE BUTTON. It stays off while the page is locked. -->
+<div class="cta-bar">
+  <a id="wa" class="cta" aria-disabled="true" rel="noopener">
+    Chat on WhatsApp
+    <small id="wa-sub">9 am to 9 pm India time. Write at any hour.</small>
+  </a>
+</div>
+</div>
+
+</div>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.KIT_CONFIG || {};
+
+  // 0. THE LOCK. The offer stays hidden unless config.js says, in so many words,
+  //    that the card route is live. Anything else (false, missing, "yes") keeps it shut.
+  var live = C.card_route_live === true;
+  if (live) {
+    document.getElementById("offer").hidden = false;
+    document.getElementById("locked").hidden = true;
+  }
+
+  // A value is "filled" when a person has replaced the [PLACEHOLDER].
+  function filled(v) {
+    if (typeof v !== "string") { return false; }
+    v = v.trim();
+    return v !== "" && !(v.charAt(0) === "[" && v.charAt(v.length - 1) === "]");
+  }
+  function each(selector, fn) {
+    var found = document.querySelectorAll(selector);
+    for (var i = 0; i < found.length; i++) { fn(found[i]); }
+  }
+
+  // SOURCE TAG, taken from the page URL, so the team knows ad, organic or referral.
+  //   ?ref=CODE                      -> ref-CODE      (link on a delivered film)
+  //   ?src=ad-NAME or utm_medium=cpc -> ad-NAME       (paid ad)
+  //   ?src=NAME or utm_source=NAME   -> organic-NAME  (a post, a group, a friend)
+  //   nothing                        -> organic
+  function sourceTag(query) {
+    var p = new URLSearchParams(query || "");
+    function clean(s) {
+      return String(s || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
+    }
+    var ref = clean(p.get("ref"));
+    if (ref) { return "ref-" + ref; }
+    var src = clean(p.get("src") || p.get("utm_source"));
+    var medium = clean(p.get("utm_medium"));
+    var paid = /^(cpc|ppc|paid|paidsocial|paid-social|ad|ads)$/.test(medium);
+    if (src.indexOf("ad-") === 0 || src === "ad") { return src; }
+    if (paid) { return src ? "ad-" + src : "ad"; }
+    if (src.indexOf("ref-") === 0 || src.indexOf("organic") === 0) { return src; }
+    return src ? "organic-" + src : "organic";
+  }
+  window.kitSourceTag = sourceTag;
+
+  // 1. Fill every data-cfg element from config.js (text only, never HTML).
+  each("[data-cfg]", function (node) {
+    var val = C[node.getAttribute("data-cfg")];
+    if (typeof val === "string" && val.trim() !== "") { node.textContent = val; }
+  });
+  if (filled(C.brand_name)) {
+    document.title = C.brand_name + ": family photo film for your parents in India (AI-assisted)";
+  }
+
+  // 2. The delete periods are written in the page as plain numbers. If config.js
+  //    holds a different number, show the config's, and tell the team (step 9).
+  var periods = { unpaid: C.unpaid_delete_days, paid: C.paid_delete_days };
+  var periodsDiffer = false;
+  each("[data-days]", function (node) {
+    var want = periods[node.getAttribute("data-days")];
+    if (typeof want === "number" && String(want) !== node.textContent.trim()) {
+      periodsDiffer = true;
+      node.textContent = String(want);
+    }
+  });
+
+  // 3. The front person's photo, and the offer of a call if that person agreed.
+  if (filled(C.founder_photo)) {
+    each(".founder-photo", function (ph) {
+      var img = document.createElement("img");
+      img.src = C.founder_photo;
+      img.alt = filled(C.founder_name) ? C.founder_name : "";
+      ph.textContent = "";
+      ph.appendChild(img);
+    });
+  }
+  if (C.front_takes_calls === true) {
+    each(".takes-calls", function (node) { node.hidden = false; });
+  }
+
+  // 4. Music: only the tracks config.js names. None -> the section stays hidden.
+  var tracks = (Array.isArray(C.music_tracks) ? C.music_tracks : []).filter(function (t) {
+    return t && filled(t.file);
+  });
+  if (tracks.length > 0) {
+    var slots = document.getElementById("music-slots");
+    tracks.forEach(function (t, index) {
+      var li = document.createElement("li");
+      li.textContent = filled(t.title) ? t.title : "Track " + (index + 1);
+      var audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "none";
+      audio.src = t.file;
+      li.appendChild(audio);
+      slots.appendChild(li);
+    });
+    document.getElementById("music").hidden = false;
+    each(".has-tracks", function (node) { node.hidden = false; });
+  }
+
+  // 5. Sample films: only real ones with a page-consent date. None -> the block stays hidden.
+  var samples = (Array.isArray(C.samples) ? C.samples : []).filter(function (x) {
+    return x && filled(x.video) && filled(x.page_consent_date);
+  });
+  if (samples.length > 0) {
+    var list = document.getElementById("sample-list");
+    samples.forEach(function (x) {
+      var wrap = document.createElement("div");
+      wrap.className = "sample";
+      var v = document.createElement("video");
+      v.controls = true;
+      v.preload = "none";
+      v.setAttribute("playsinline", "");
+      v.src = x.video;
+      if (filled(x.poster)) { v.poster = x.poster; }
+      wrap.appendChild(v);
+      var cap = document.createElement("p");
+      cap.textContent = (filled(x.title) ? x.title + ". " : "") + "AI-assisted.";
+      wrap.appendChild(cap);
+      list.appendChild(wrap);
+    });
+    document.getElementById("sample-top").hidden = false;
+    each(".has-samples", function (node) { node.hidden = false; });
+    each(".no-samples", function (node) { node.hidden = true; });
+  }
+
+  // 6. The one WhatsApp button. It works only when the lock is open.
+  var digits = String(C.whatsapp_digits || "").replace(/\D/g, "");
+  var numberOk = digits.length >= 10 && digits.length <= 15;
+  var tag = sourceTag(window.location.search);
+  var wa = document.getElementById("wa");
+  if (numberOk && live) {
+    var msg = "Hello! I am writing from outside India about a family photo film. (code: " + tag + ")";
+    wa.href = "https://wa.me/" + digits + "?text=" + encodeURIComponent(msg);
+    wa.removeAttribute("aria-disabled");
+  }
+  var consentLine = document.getElementById("card-consent-line");
+  if (filled(C.card_consent_line)) { consentLine.hidden = false; }
+
+  // 8. Team note: what a person still has to fill. It shows only once the lock is
+  //    open, because a locked page shows a visitor nothing but "not open yet".
+  //    tools/check_pages.py --publish is the full check; this is the reminder.
+  var todo = [];
+  var need = [
+    ["founder_name", "the real name of the front person"],
+    ["founder_photo", "that person's real photo"],
+    ["city", "the city"],
+    ["business_name", "the business name"],
+    ["business_address", "the business address"],
+    ["card_provider", "the card payment provider whose page the buyer pays on"],
+    ["card_statement_name", "the name shown on the buyer's card statement"],
+    ["tax_line_abroad", "one true sentence on whether any tax is added to the dollar prices (ask the accountant)"],
+    ["whatsapp_display", "the WhatsApp Business number as people read it"],
+    ["voice_service", "the name of the AI voice service"]
+  ];
+  for (var k = 0; k < need.length; k++) {
+    if (!filled(C[need[k][0]])) { todo.push("config.js " + need[k][0] + ": " + need[k][1]); }
+  }
+  if (!numberOk) { todo.push("config.js whatsapp_digits: digits only, with country code. The button is off until then."); }
+  if (samples.length === 0) { todo.push("Sample films: none in config.js. The page does not go live without a real sample film that has consent for the page."); }
+  if (tracks.length === 0) { todo.push("Music: no licensed track in config.js yet."); }
+  if (periodsDiffer) { todo.push("Delete periods: config.js and the text of this page hold different numbers. Run the page check."); }
+  var open = document.querySelectorAll(".team").length;
+  if (open > 0) { todo.push("Blanks marked TEAM in the page text: " + open + ". Fill or confirm each one, then delete the note."); }
+  if (todo.length && live) {
+    var ul = document.getElementById("team-list");
+    todo.forEach(function (line) {
+      var li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    });
+    document.getElementById("team-note").hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

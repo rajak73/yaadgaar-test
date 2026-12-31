@@ -1,7 +1,7 @@
 /*
   ONE CONFIG FILE FOR THE WHOLE KIT.
 
-  The offer page, the six policy pages, the message-pack filler and the
+  The two offer pages, the six policy pages, the message-pack filler and the
   Python tools all read their names, numbers and addresses from here.
   Change a value here and it changes everywhere. Nothing else in the repo
   may spell the brand name (a test checks this).
@@ -31,6 +31,26 @@
                       code, no plus sign. Example shape: "9198XXXXXXXX".
   whatsapp_display    The same number as people read it.
   email               Contact email.
+  card_route_live     LOCK 1. false keeps everything for buyers abroad shut:
+                      abroad.html hides its offer, and the page check refuses
+                      to publish abroad.html, the abroad messages and the
+                      abroad ads. Set it to true only when a foreign card
+                      charge and a refund have both worked AND the provider
+                      has accepted the truthful written description of the
+                      service, in writing. Not before.
+  card_provider       The card payment provider whose page the buyer pays on.
+  card_statement_name The name the buyer sees on the card statement.
+  tax_line_abroad     One true sentence: is any tax added to $49 and $69?
+                      Ask the accountant.
+  card_consent_line   Off while empty. If the lawyer says a buyer abroad must
+                      be told something at payment (for example about a right
+                      to cancel), put the lawyer's sentence here.
+  english_voice_checked_by
+                      LOCK 2. While this is empty, no page, message or ad may
+                      mention narration in English: the page check fails if
+                      one does. Write a name here only after an English voice
+                      has been judged by outside listeners, with Indian names
+                      in the test.
   tax_line_en         One true sentence about GST and bills, in English,
   tax_line_hinglish   and the same in Hinglish. Ask the accountant first.
   site_url            The live address of the page, once the domain is bought.
@@ -75,6 +95,12 @@ window.KIT_CONFIG = {
   "business_name": "[BUSINESS NAME]",
   "business_address": "[BUSINESS ADDRESS]",
   "payment_name": "[NAME ON PAYMENT SCREEN]",
+  "card_route_live": false,
+  "card_provider": "[CARD PAYMENT PROVIDER]",
+  "card_statement_name": "[NAME ON CARD STATEMENT]",
+  "tax_line_abroad": "[TAX LINE ABROAD]",
+  "card_consent_line": "",
+  "english_voice_checked_by": "",
   "whatsapp_digits": "",
   "whatsapp_display": "[WHATSAPP NUMBER]",
   "email": "[EMAIL]",

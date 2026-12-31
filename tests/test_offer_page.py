@@ -198,6 +198,8 @@ class OfferText(unittest.TestCase):
         for name in ("index.html", "config.js"):
             text = read(name)
             for pattern in FIRST_PLAN:
+                if name == "config.js" and pattern == r"\$\s?\d":
+                    continue          # config.js explains the abroad lock and names the abroad prices
                 with self.subTest(name, pattern=pattern):
                     self.assertIsNone(re.search(pattern, text, re.I))
         # 30 days appears only for buyers who paid.

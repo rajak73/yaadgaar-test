@@ -1,7 +1,8 @@
 # Runs on every push and pull request.
 # 1. Installs ffmpeg, which the sound and film tests need (the tools install nothing by themselves),
 #    and checks that it has every filter and encoder the film maker uses.
-# 2. Fails if any page carries a testimonial or review section.
+# 2. Fails if any page carries a testimonial or review section, or if one of the two locks
+#    (the card route for buyers abroad, narration in English) has been weakened.
 # 3. Fails if a test file listed below is missing, so a test cannot drop out unseen.
 # 4. Runs the tests. They use the Python standard library only and no network.
 #    KIT_REQUIRE_FFMPEG makes a missing ffmpeg a failure here, not a skipped test.
@@ -38,7 +39,7 @@ jobs:
       - name: Check that this ffmpeg has what the film maker needs
         run: python3 tools/film.py check
 
-      - name: Fail if a page has a testimonial or review section
+      - name: Fail if a page has a testimonial or review section, or a lock does not hold
         run: python3 tools/check_pages.py
 
       # Every test file is named here. A test in tests/test_repo_rules.py fails
@@ -46,7 +47,7 @@ jobs:
       - name: Check that every test file is here
         run: |
           for name in \
-            test_check_pages test_config test_delete_media test_film test_kitpng \
+            test_abroad_and_locks test_check_pages test_config test_delete_media test_film test_kitpng \
             test_message_pack test_offer_page test_policies test_repo_rules \
             test_script_writer test_tracker test_voice
           do

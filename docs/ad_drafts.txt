@@ -1,0 +1,137 @@
+# AD DRAFTS, offer v3
+#
+# Six drafts for click-to-WhatsApp ads: three for India, three for buyers abroad.
+# They are drafts. Nothing here has been sent to an ad platform, and this kit
+# cannot send one.
+#
+# BEFORE USE
+# - A native Hindi speaker on the team must read every Hinglish ad.
+# - A person must read the ad platform's rules in a browser. The launch desk
+#   could not open two of them (the prohibited commercial practices page for
+#   ads and the help page on AI labels in ads). In the ads account, look for an
+#   AI disclosure control, and switch off the platform's automatic edits to
+#   pictures and text.
+# - Every price and promise in an ad is on the offer page and in the first reply,
+#   in the same words. If the page changes, change the ad.
+# - A picture or clip comes only from a sample film whose people have given
+#   written consent for PAID ADS (ads_consent_date in config.js). Consent for
+#   the page is not consent for ads. Music in a clip must be a track whose
+#   licence covers ads.
+# - An ad says "Hum naye hain", "New service" or "New team in India". It claims
+#   no review and no customer count, and it has no deadline.
+# - An ad never says anything about the viewer (age, religion, ethnicity,
+#   health, money). It names an occasion, not a person.
+# - Do not write that names "will be right". Describe the check only.
+#
+# LOCKS (tools/check_pages.py holds both)
+# - An ad marked ABROAD carries the line "LOCK: card_route_live". It must not
+#   run until that value is true in config.js: an ad that offers card payment
+#   before it works would mislead.
+# - No ad may mention narration in any language but Hindi and Hinglish while
+#   english_voice_checked_by is empty in config.js.
+#
+# BLANKS
+#   [FOUNDER NAME] and [CITY] are the front person and the city, from config.js.
+#
+# FILE SHAPE (the page check and the tests read it)
+#   === ID | INDIA or ABROAD | what the ad is ===
+#   NOTE: ...        for the team, never part of the ad
+#   LOCK: key        the config value that must be true before the ad may run
+#   --- PICTURE OR CLIP ---
+#   --- PRIMARY TEXT ---
+#   --- HEADLINE ---
+
+=== IN-1 | INDIA | sample film clip, Hinglish ===
+NOTE: The Hinglish was written by AI. A native Hindi speaker on the team must read it before use.
+NOTE: The words are the reader's shortened version. Keep them identical to the India page and message 01.
+--- PICTURE OR CLIP ---
+The first 15 seconds of one team member's own parents' sample film (written consent that covers ads): still photos with slow zoom, the "AI-assisted" line visible, licensed track only, then an end card: "Poori film pehle dekhiye. Rs 999."
+--- PRIMARY TEXT ---
+Mummy-Papa ki anniversary ke liye, family photos se 60 second ki film. Ek awaaz Hindi mein unki kahani sunati hai.
+
+Pehle poori film dekhiye. Pasand aaye tabhi Rs 999, UPI se. 2 minute ki film Rs 1,499.
+
+Photos still rehti hain. Awaaz software ki hai. Film AI ki madad se banti hai, aur har naam ek insaan sun kar check karta hai. Hum naye hain.
+
+WhatsApp par [FOUNDER NAME] se baat kijiye, subah 9 se raat 9 baje tak.
+--- HEADLINE ---
+Poori film dekhiye, phir Rs 999
+
+=== IN-2 | INDIA | before and after payment, English text ===
+NOTE: "60th birthday" names an occasion. Do not rewrite it as a question about the viewer's father or mother. If a reviewer rejects it, use "a milestone birthday".
+NOTE: The before and after picture must be a true frame from the real preview and the real final file.
+--- PICTURE OR CLIP ---
+One frame from a sample film with ads consent, shown twice side by side: left the small preview with the "PREVIEW" band, right the clean frame. Words on screen: "Before you pay" and "After you pay". "AI-assisted" in the corner.
+--- PRIMARY TEXT ---
+A 60-second film for a retirement function or a 60th birthday, made from the family's own photos. A narrator tells the story in Hindi or Hinglish.
+
+Watch the whole film first. Pay Rs 999 by UPI only if you like it. Rs 1,499 for 2 minutes.
+
+Still photos. The voice is made by software. The film is AI-assisted, and a person listens to every name. New service.
+
+Chat with [FOUNDER NAME] in [CITY] on WhatsApp, 9 am to 9 pm.
+--- HEADLINE ---
+A film from your family photos. Rs 999.
+
+=== IN-3 | INDIA | the name check, Hinglish ===
+NOTE: The Hinglish was written by AI. A native Hindi speaker on the team must read it before use.
+NOTE: The words are the reader's. They describe the name check. They do not promise that every name will be said right.
+--- PICTURE OR CLIP ---
+Three still photos from a sample film with ads consent, in slow zoom, with words on screen: "Still photos. Software ki awaaz. Filmi gaane nahi." The "AI-assisted" line stays in the corner. Licensed track only.
+--- PRIMARY TEXT ---
+Aap har naam voice note mein bolte hain, jaise ghar mein bolte hain. Hamari team ka ek insaan har naam sun kar check karta hai, film aap tak pahunchne se pehle.
+
+Family photos se 60 second ki film, Rs 999. 2 minute ki film Rs 1,499. Poori film pehle dekhiye, pasand aaye tabhi UPI se pay kijiye.
+
+Saaf baat: photos still rehti hain, awaaz software ki hai, filmi gaane nahi lagte, aur film par 'AI-assisted' likha rehta hai. Hum naye hain.
+--- HEADLINE ---
+Pehle poori film dekhiye, phir paisa
+
+=== AB-1 | ABROAD | sample film clip ===
+LOCK: card_route_live
+NOTE: Do not run until the card route is live.
+NOTE: Nothing about the viewer's ethnicity, religion or age. No "like you" wording.
+--- PICTURE OR CLIP ---
+The first 15 seconds of a sample film of a team member's parents (written consent that covers ads), with captions of the narration, the "AI-assisted" line visible, then an end card: "Watch the whole film first. $49."
+--- PRIMARY TEXT ---
+A 60-second film for Mummy-Papa's anniversary, made from your family's photos. A narrator tells their story in Hindi or Hinglish.
+
+Watch the whole film first. Pay $49 by card only if you like it. $69 for 2 minutes.
+
+Still photos. The voice is made by software. The film is AI-assisted, and a person listens to every name. New team in India.
+
+Chat with [FOUNDER NAME] on WhatsApp, 9 am to 9 pm India time.
+--- HEADLINE ---
+Watch the whole film, then pay $49
+
+=== AB-2 | ABROAD | the film playing on a TV ===
+LOCK: card_route_live
+NOTE: Do not run until the card route is live.
+NOTE: "A parent's retirement or 60th birthday in India" describes the occasion. Keep it that way. If people other than the parents appear in the living-room clip, their consent is needed too.
+--- PICTURE OR CLIP ---
+A sample film with ads consent playing on a TV in a living room, filmed on a phone by the team member whose parents are in it (their own home, their own consent). "AI-assisted" readable on the TV picture.
+--- PRIMARY TEXT ---
+For a parent's retirement or 60th birthday in India: a 2-minute film from the family's photos, with a narrator telling their story in Hindi or Hinglish. $69. A 60-second film is $49.
+
+You watch the whole film before paying. Pay by card only if you like it.
+
+Still photos. The voice is made by software. The film is AI-assisted, and a person listens to every name. New team in India.
+
+Chat with [FOUNDER NAME] in [CITY], India, on WhatsApp.
+--- HEADLINE ---
+A film for the function, from the family's photos
+
+=== AB-3 | ABROAD | the name check ===
+LOCK: card_route_live
+NOTE: Do not run until the card route is live.
+NOTE: The words are the reader's. They describe the name check. They do not promise that every name will be said right.
+--- PICTURE OR CLIP ---
+Three still photos from a sample film with ads consent, in slow zoom, with words on screen: "Still photos. A software narrator. No film songs. No moving faces." "AI-assisted" in the corner. Licensed track only.
+--- PRIMARY TEXT ---
+You say each name in a voice note, the way your family says it. A person on our team listens to every name before the film reaches you.
+
+A 60-second film from your family's photos for $49, or 2 minutes for $69. Watch the whole film before you pay.
+
+To be clear: still photos, a narrator's voice made by software, no film songs, and an 'AI-assisted' line on the film. New team in India.
+--- HEADLINE ---
+Your parents' story from the family photos. $49.

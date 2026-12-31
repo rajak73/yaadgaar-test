@@ -34,6 +34,8 @@ time, and count how many minutes of a person each film takes:
 | Part | What it does | AI used? |
 |---|---|---|
 | `index.html` + `config.js` | The offer page for India (offer v3). Sample films first, then the price, one WhatsApp button, a source tag in the first message. | No (the Hinglish text was written by AI and waits for a native speaker) |
+| `abroad.html` | The offer page for buyers abroad: dollars, by card. Locked until the card route is live. | No |
+| `docs/ad_drafts.txt` | Six ad drafts, three of them locked with the abroad page. Sends nothing. | No (the Hinglish ads were written by AI) |
 | `policies/` | Six policy pages. All are drafts for a lawyer. | No |
 | `whatsapp/message_pack.txt` + `tools/fill_pack.py` | Ready replies in Hinglish, Hindi and English, with the team's names filled in. Sends nothing. | No |
 | `tools/tracker.py` | Counts every lead the same way, logs a person's minutes on each film, and prints each stop rule with its count and whether it is hit. | No |
@@ -55,9 +57,11 @@ do those things by hand.
 
 ```
 config.js                    the one config file: names, numbers, tracks, sample films
-index.html                   offer page (static, inline CSS and plain JavaScript)
+index.html                   offer page for India: rupees, UPI (static, inline CSS and plain JavaScript)
+abroad.html                  offer page for buyers abroad: dollars, card. LOCKED by card_route_live
 policies/                    about, contact, delivery, refund, terms, privacy (.html) + policy.js
 docs/offer_v3.txt            where the words on the offer page come from, and what was left out
+docs/ad_drafts.txt           six ad drafts: three for India, three for abroad (locked)
 whatsapp/message_pack.txt    29 ready replies, each in three languages
 media/                       real photo, music and sample films go here; git ignores them
 made_up/order_files/         four made-up families (one per occasion) for the dry run and tests
@@ -396,6 +400,12 @@ means a person has not filled it yet. The keys:
 | `business_name` | The seller's business name, shown with the address. |
 | `business_address` | Postal address for the page and the Contact page. |
 | `payment_name` | The name the buyer sees on the UPI payment screen. Copy it from a real Rs 1 test payment. |
+| `card_route_live` | **Lock 1.** `false` keeps everything for buyers abroad shut. Set it to `true` only when a foreign card charge and a refund have both worked and the provider has accepted the truthful written description. |
+| `card_provider` | The card payment provider whose page a buyer abroad pays on. |
+| `card_statement_name` | The name a buyer abroad sees on the card statement. |
+| `tax_line_abroad` | One true sentence: is any tax added to $49 and $69? Ask the accountant. |
+| `card_consent_line` | Off while empty. A sentence the lawyer wants shown at card payment, if any. |
+| `english_voice_checked_by` | **Lock 2.** While empty, no page, message or ad may mention narration in English. |
 | `whatsapp_digits` | WhatsApp Business number, digits only, with country code, no plus sign. The button stays off until this is filled. |
 | `whatsapp_display` | The same number as people read it. |
 | `email` | Contact email. |
@@ -462,6 +472,45 @@ that ends in `(code: TAG)`. The tag comes from the page address:
 Give each ad its own `?src=ad-NAME` link. Type the tag into the tracker as the
 lead's `--source`. To host the page, copy `index.html`, `config.js`,
 `policies/` and the `media/` files to any static host by hand.
+
+### Abroad page (abroad.html) and the two locks
+
+`abroad.html` is the page for a son or daughter outside India: $49 and $69,
+by card, written from offer v3. It is in English. It ships **locked**.
+
+**Lock 1: `card_route_live` in `config.js`, `false` by default.** The founders'
+decision says abroad starts only when a foreign card charge and a refund have
+both worked and the provider has accepted a truthful written description.
+While the value is anything but `true`:
+
+- `abroad.html` shows a visitor only "This page is not open yet". The whole
+  offer sits in one element marked `data-lock="card_route_live"` that starts
+  hidden; the page script opens it only for the value `true`. The WhatsApp
+  button stays off, and search engines are told not to list the page.
+- `python3 tools/fill_pack.py --show 01-ABROAD --lang english` prints nothing
+  and exits with code 3. A message for buyers abroad carries the line
+  `LOCK: card_route_live` in the pack.
+- The abroad ads in `docs/ad_drafts.txt` carry the same line.
+- `python3 tools/check_pages.py --publish abroad` refuses, and names what is
+  locked.
+- The everyday page check fails if the lock is weakened: the `hidden`
+  attribute or the `data-lock` taken off, a script that opens on anything but
+  `true`, a link to `abroad.html` from another page, a dollar price or card
+  payment outside a locked element, or an abroad message or ad without its
+  `LOCK:` line.
+
+To open it, a person changes the one value to `true`, for the reason above and
+no other. Nothing else is edited by hand.
+
+**Lock 2: `english_voice_checked_by` in `config.js`, empty by default.** Stage
+0 tests the voice with Hindi speakers only, and no English voice has been
+chosen or judged. While the value is empty, the page check fails if any page,
+message or ad mentions narration in English. The pages say "Hindi or Hinglish"
+and nothing else. The only uses of the word that pass are the page's language
+switch and the line that explains Hinglish ("Hindi with some English words").
+When an English voice has been judged by outside listeners, with Indian names
+in the test, write that person's name in the value; only then may the pages,
+messages and ads be changed to offer it.
 
 ### Policy pages (policies/)
 

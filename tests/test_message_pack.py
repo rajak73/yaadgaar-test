@@ -191,7 +191,7 @@ class PackContents(unittest.TestCase):
                 for amount in re.findall(r"(?:Rs\s?|₹)([\d,]+)", text):
                     self.assertIn(amount, ("999", "1,499"), "%s %s" % (message["id"], lang))
                 for amount in re.findall(r"\$(\d+)", text):
-                    self.assertIn(amount, ("29", "39"), "%s %s" % (message["id"], lang))
+                    self.assertIn(amount, ("49", "69"), "%s %s" % (message["id"], lang))
 
     def test_blanks_are_known_and_the_same_in_each_language(self):
         self.assertEqual(fill_pack.check(self.messages), [])
@@ -296,7 +296,11 @@ class Filler(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("\nNOTE:", out)
         self.assertIn("TEAM NOTE (do not send):", out)
-        self.assertEqual(out.count("--- HINDI ---"), len(self.messages))
+        config = kitconfig.load_config()
+        locked = [m for m in self.messages if fill_pack.is_locked(m, config)]
+        self.assertGreaterEqual(len(locked), 1)
+        self.assertEqual(out.count("--- HINDI ---"), len(self.messages) - len(locked))
+        self.assertEqual(out.count("LOCKED: message"), len(locked))
 
     def test_cli_bad_input_gives_a_plain_error(self):
         code, _, err = run_cli("--show", "99")

@@ -26,8 +26,15 @@
 #   [BUYER NAME] [OCCASION] [DATE] [TIME] [AMOUNT] [60 SECOND OR 2 MINUTE]
 #   [UPI QR OR PAYMENT LINK] [PAYMENT ID] [LANGUAGE] [1 OR 2] [REFERRAL CODE]
 #
+# LOCKS
+# - A message with the line "LOCK: card_route_live" is for buyers abroad. The
+#   tool does not print it for sending until that value is true in config.js.
+# - No message may mention narration in any language but Hindi and Hinglish
+#   while english_voice_checked_by is empty in config.js. The page check holds this.
+#
 # FILE SHAPE (the tool and the tests read it)
 #   === ID | TITLE | when to use it ===
+#   LOCK: key        (only on a locked message)
 #   NOTE: ...
 #   --- HINGLISH ---
 #   --- HINDI ---
@@ -60,6 +67,30 @@ The price first: Rs 999 for 60 seconds. Rs 1,499 for 2 minutes. You pay only aft
 To be clear: the film is AI-assisted. AI helps write the script. The narrator is an AI voice. A person checks every script and every film.
 
 Which occasion is the film for, and what is the date of the function?
+
+=== 01-ABROAD | GREETING (ABROAD) | first reply to a new chat that came from an abroad ad or the dollar page ===
+LOCK: card_route_live
+NOTE: LOCKED. Do not use this message until the card route is live: a foreign card charge and a refund have both worked, and the provider has accepted the description in writing. Then a person sets card_route_live to true in config.js.
+NOTE: Use the person's name. Log the chat the same day: tracker add-lead with --market abroad. Write every time in the buyer's local time as well as India time.
+NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
+--- HINGLISH ---
+Namaste [BUYER NAME] ji! Main [FOUNDER NAME], [CITY], India se, [BRAND NAME] ki taraf se. Film kis mauke ke liye chahiye, function kis tareekh ko hai, aur aap kis shehar mein hain? Har samay aapke yahan ke time aur India time, dono mein likha jaayega.
+
+Daam: 60 second ki film $49. 2 minute ki film $69. Payment card se. Paisa pehle nahi dena hai. Pehle aap apni poori film dekhte hain: chhoti, aur us par "PREVIEW" likha rehta hai. Pasand aaye tabhi pay kijiye.
+
+Saaf baat: film AI ki madad se banti hai. Kahani aur awaaz software banata hai. Photos jaisi hain waisi rehti hain. Har naam aur har film ek insaan check karta hai. Hum naye hain, abhi koi customer review nahi hai. Jawab India time ke hisaab se subah 9 se raat 9 baje ke beech milta hai.
+--- HINDI ---
+नमस्ते [BUYER NAME] जी! मैं [FOUNDER NAME], [CITY], भारत से, [BRAND NAME] की तरफ़ से। फ़िल्म किस मौके के लिए चाहिए, फ़ंक्शन किस तारीख़ को है, और आप किस शहर में हैं? हर समय आपके यहाँ के टाइम और भारत के टाइम, दोनों में लिखा जाएगा।
+
+दाम: 60 सेकंड की फ़िल्म $49। 2 मिनट की फ़िल्म $69। पेमेंट कार्ड से। पैसा पहले नहीं देना है। पहले आप अपनी पूरी फ़िल्म देखते हैं: छोटी, और उस पर "PREVIEW" लिखा रहता है। पसंद आए तभी पे कीजिए।
+
+साफ़ बात: फ़िल्म AI की मदद से बनती है। कहानी और आवाज़ सॉफ़्टवेयर बनाता है। फ़ोटो जैसी हैं वैसी रहती हैं। हर नाम और हर फ़िल्म एक इंसान चेक करता है। हम नए हैं, अभी कोई कस्टमर रिव्यू नहीं है। जवाब भारत के समय के हिसाब से सुबह 9 से रात 9 बजे के बीच मिलता है।
+--- ENGLISH ---
+Hello [BUYER NAME]! I am [FOUNDER NAME], writing from [CITY], India, for [BRAND NAME]. Which occasion is the film for, what is the date of the function, and which city are you in? I will write every time in your local time as well as India time.
+
+The price: $49 for 60 seconds. $69 for 2 minutes. By card. You do not pay first. You watch your whole film first, small and marked "PREVIEW". Pay only if you like it.
+
+To be clear: the film is AI-assisted. Software writes the story and makes the narrator's voice. Your photos stay as they are. A person checks every name and every film. We are new and have no customer reviews yet. I reply between 9 am and 9 pm India time.
 
 === 02 | PHOTOS AND QUESTIONS | once the occasion and date are known, before the question set ===
 NOTE: If the function is less than 3 days away, do not send this. Decide within 1 hour and say yes only if you are sure (12D if not).
@@ -300,6 +331,8 @@ We never ask for an OTP or PIN.
 As soon as you pay, we write the date and time your film will reach you. The film reaches you within 24 hours of payment.
 
 === 07B | PAYMENT FROM ABROAD | a buyer outside India asks how to pay ===
+LOCK: card_route_live
+NOTE: LOCKED with everything else for buyers abroad. This text is still the first plan's and is replaced when the pack is brought to offer v3.
 NOTE: The plan gives $29 and $39 for buyers abroad but does not say the rupee amount when they pay by UPI. The founder must set it before this is used.
 --- HINGLISH ---
 Videsh se card payment abhi chalu nahi hai. Indian bank account ke UPI se pay kar sakte hain. Jab card payment chalu hoga, hamare page par likha hoga.
