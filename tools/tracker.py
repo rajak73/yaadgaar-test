@@ -773,20 +773,45 @@ class Tracker:
                 "is hit.\nWhen the money is released: payout-hold %s --released DATE"
                 % (since_day.isoformat(), limit.isoformat(), STOP_PAYOUT_HELD_DAYS, since_day.isoformat()))
 
-    def stage_start(self, market, day0):
-        """Set day 0 of a stage. Day 14 follows from it. The numbers of the rules do not move."""
+    def stage_start(self, market, day0, now=None):
+        """Set day 0 of a stage. Day 14 follows from it. The numbers of the rules do not move.
+
+        A day 0 that was typed wrongly can be corrected until that day comes. From
+        day 0 on the stage has started and its day 0 stays: the founders' decision
+        says nobody moves these numbers after the test starts."""
         market = str(market or "").strip().lower()
         if market not in MARKETS:
             raise TrackerError("stage is india or abroad")
         day = parse_date(day0)
+        now = now or now_ist()
+        row = self.db.execute("SELECT day0 FROM stages WHERE name = ?", (market,)).fetchone()
+        moved_from = None
+        if row:
+            old = parse_date(row[0])
+            if old == day:
+                return "%s stage: day 0 is already %s, day %d is %s. Nothing was changed." % (
+                    market.capitalize(), long_date(old), STAGE_DAYS, long_date(old + dt.timedelta(days=STAGE_DAYS)))
+            if now.date() >= old:
+                raise TrackerError(
+                    "the %s stage started on %s (its day 0) and is judged at the end of %s. Day 0 is not moved "
+                    "once the stage has started: nobody moves these numbers after the test starts. Nothing was "
+                    "changed. If that date was typed wrongly, the founders decide what to do and write down why."
+                    % (market, long_date(old), long_date(old + dt.timedelta(days=STAGE_DAYS))))
+            moved_from = old
         self.db.execute(
             "INSERT INTO stages (name, day0) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET day0 = excluded.day0",
             (market, day.isoformat()),
         )
-        self._log(None, now_ist(), "stage-start", tag=market, text=day.isoformat())
+        self._log(None, now, "stage-start", tag=market, text=day.isoformat())
         self.db.commit()
-        return "%s stage: day 0 is %s, day %d is %s. Paid orders from strangers are counted to the end of that day." % (
+        line = "%s stage: day 0 is %s, day %d is %s. Paid orders from strangers are counted to the end of that day." % (
             market.capitalize(), long_date(day), STAGE_DAYS, long_date(day + dt.timedelta(days=STAGE_DAYS)))
+        if moved_from:
+            line += ("\nDay 0 was %s before; the stage had not started yet, so it was changed. From day 0 on it "
+                     "cannot be changed." % long_date(moved_from))
+        else:
+            line += "\nCheck the date now. It can be corrected until that day comes; from day 0 on it cannot be changed."
+        return line
 
     def stage_days(self):
         """{market: (day 0, day 14, set by hand)}. A stage has no day 0 until 'stage-start' sets it."""

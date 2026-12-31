@@ -445,7 +445,9 @@ class DayFourteen(TrackerCase):
         self.assertEqual(n["buyers"], 10)                      # still a buyer for the money-back rule
 
     def test_stage_start_moves_the_india_dates(self):
-        said = self.t.stage_start("india", "2027-01-10")
+        # The stage (day 0: 31 December 2026) has not started on 30 December, so the date can be corrected.
+        said = self.t.stage_start("india", "2027-01-10", now=dt.datetime(2026, 12, 30, 12, 0))
+        self.assertIn("Day 0 was 31 December 2026 before; the stage had not started yet, so it was changed.", said)
         self.assertIn("India stage: day 0 is 10 January 2027, day 14 is 24 January 2027.", said)
         stage = self.day_14()
         self.assertEqual(stage["state"], "NOT JUDGED YET")
@@ -457,6 +459,30 @@ class DayFourteen(TrackerCase):
         self.assertEqual(self.t.day_14(n)["india"]["state"], "NO SECOND INDIA ROUND")
         self.assertIn("India stage: day 0 is 10 January 2027, day 14 is 24 January 2027. This is day 14.",
                       self.t.report_text(at(24, 21)))
+
+    def test_day_0_is_not_moved_once_the_stage_has_started(self):
+        # "Nobody moves these numbers after the test starts." Day 0 here is 31 December 2026.
+        for when in (dt.datetime(2026, 12, 31, 0, 0), at(3), at(14, 23), at(20)):
+            with self.subTest(when):
+                with self.assertRaisesRegex(tracker.TrackerError,
+                                            "the india stage started on 31 December 2026 .* Day 0 is not moved "
+                                            "once the stage has started: nobody moves these numbers"):
+                    self.t.stage_start("india", "2027-01-10", now=when)
+                self.assertEqual(self.t.stage_days()["india"][0], dt.date(2026, 12, 31))
+        # A later day 0 would have put off the STOP that 0 paid strangers bring at day 14.
+        self.assertEqual(self.day_14(as_of=DAY14_EVENING)["state"], "STOP")
+        # The same date again changes nothing and is not an error.
+        said = self.t.stage_start("india", "2026-12-31", now=at(20))
+        self.assertIn("day 0 is already 31 December 2026", said)
+        self.assertIn("Nothing was changed.", said)
+        # The other stage is not touched by this: it can still be set for the first time.
+        self.assertIn("Abroad stage: day 0 is 1 February 2027", self.t.stage_start("abroad", "2027-02-01", now=at(20)))
+
+    def test_a_day_0_in_the_past_can_be_set_once_but_not_changed(self):
+        self.t.stage_start("abroad", "2027-01-02", now=at(9))            # written down a week late: allowed
+        self.assertEqual(self.t.stage_days()["abroad"][0], dt.date(2027, 1, 2))
+        with self.assertRaisesRegex(tracker.TrackerError, "the abroad stage started on 2 January 2027"):
+            self.t.stage_start("abroad", "2027-01-09", now=at(9))
 
     def test_abroad_is_not_started_until_its_date_is_set(self):
         stage = self.day_14("abroad")
@@ -1117,6 +1143,8 @@ class Privacy(TrackerCase):
 
 
 class CommandLine(TrackerCase):
+    INDIA_DAY0 = None                    # the command line sets it below, once
+
     def run_cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -1171,6 +1199,15 @@ class CommandLine(TrackerCase):
         self.assertIn("refund-paid", out)
         code, out, _ = self.run_cli("list")
         self.assertIn("retirement", out)
+
+    def test_moving_day_0_of_a_started_stage_is_refused_on_the_command_line(self):
+        code, out, _ = self.run_cli("stage-start", "india", "2020-01-01")       # long past on any clock
+        self.assertEqual(code, 0)
+        self.assertIn("It can be corrected until that day comes; from day 0 on it cannot be changed.", out)
+        code, out, err = self.run_cli("stage-start", "india", "2020-03-01")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("Day 0 is not moved once the stage has started", err)
+        self.assertEqual(self.t.stage_days()["india"][0], dt.date(2020, 1, 1))
 
     def test_errors_go_to_standard_error_with_code_2(self):
         code, out, err = self.run_cli("photos", "7")

@@ -80,7 +80,7 @@ behind the card lock. They keep their DRAFT banner.
 
 **The tracker.** A stage has no day 0 until a person runs `stage-start`;
 before that the report says "The India stage has not started" and prints no
-STOP for it. New commands: `second-sender` (a brother or sister sends photos
+STOP for it. Once a stage has started, its day 0 cannot be moved. New commands: `second-sender` (a brother or sister sends photos
 for the same lead), `payer-other` (someone else pays) and `nonbuyer-call`
 (talked, declined or not reached, with the person's words).
 
@@ -927,7 +927,10 @@ Things to know:
 - `stage-start india DATE` and `stage-start abroad DATE` set day 0 of a stage.
   Day 14 follows. Nothing else sets it: not a lead, not a payment, not an ad
   day. Until India's is set, the report says the India stage has not started,
-  and its day-14 rule prints NOT STARTED, never STOP.
+  and its day-14 rule prints NOT STARTED, never STOP. A date typed wrongly
+  can be corrected until that day comes. From day 0 on the command refuses to
+  change it: the decision says nobody moves these numbers after the test
+  starts.
 - A language other than Hindi or Hinglish is only counted ("asked for but not
   ready"). Send message 11 and take no order in it.
 - `refund-asked --reason late` when the team missed the written time. The buyer
