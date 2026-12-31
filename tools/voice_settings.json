@@ -1,0 +1,37 @@
+{
+  "_note": "Settings for tools/voice.py. NO VOICE SERVICE HAS BEEN CHOSEN YET. 'mac_say' and 'tone' are stand-ins for testing: neither is the voice customers will hear, and nothing made with them may be sent to a buyer. When a person has chosen a service by ear and read its licence, fill the 'http' block (or write a provider for that service), set 'provider' to it, and put the service's name in voice_service in config.js. Address and key come from environment variables only, never from this file.",
+  "provider": "mac_say",
+  "min_words_per_line": 3,
+  "pause_between_lines_seconds": 0.35,
+  "pause_between_names_seconds": 0.7,
+  "providers": {
+    "mac_say": {
+      "stand_in": true,
+      "voice": "Lekha",
+      "words_per_minute": 0,
+      "say_as_style": "plain",
+      "cost_per_1000_chars_inr": 0
+    },
+    "tone": {
+      "stand_in": true,
+      "seconds_per_character": 0.06,
+      "say_as_style": "plain",
+      "cost_per_1000_chars_inr": 0
+    },
+    "http": {
+      "stand_in": false,
+      "url_env": "VOICE_API_URL",
+      "key_env": "VOICE_API_KEY",
+      "key_header": "Authorization",
+      "key_prefix": "Bearer ",
+      "voice": "[VOICE ID]",
+      "stock_voice_confirmed_by": "",
+      "body": {"text": "{text}", "voice": "{voice}"},
+      "reply_is": "audio",
+      "reply_json_field": "",
+      "say_as_style": "plain",
+      "cost_per_1000_chars_inr": null,
+      "timeout_seconds": 60
+    }
+  }
+}

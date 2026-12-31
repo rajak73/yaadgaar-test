@@ -445,6 +445,12 @@ class CiWorkflow(unittest.TestCase):
         tests = self.text.index("run: python3 -m unittest discover -s tests -v")
         self.assertLess(check, tests)
 
+    def test_it_installs_ffmpeg_and_does_not_let_the_sound_tests_be_skipped(self):
+        install = self.text.index("apt-get install -y --no-install-recommends ffmpeg")
+        tests = self.text.index("run: python3 -m unittest discover -s tests -v")
+        self.assertLess(install, tests)
+        self.assertIn('KIT_REQUIRE_FFMPEG: "1"', self.text)
+
     def test_it_runs_on_every_push_and_pull_request(self):
         self.assertRegex(self.text, r"(?m)^on:\n  push:\n  pull_request:\n")
 

@@ -35,6 +35,7 @@ here only help people do that the same way every time:
 | `whatsapp/message_pack.txt` + `tools/fill_pack.py` | Ready replies in Hinglish, Hindi and English, with the team's names filled in. Sends nothing. | No |
 | `tools/tracker.py` | Counts every lead the same way and prints PASS, KILL or IN BETWEEN against the plan. | No |
 | `tools/script_writer.py` | Drafts the narration script, a facts-used checklist and a list of gaps. | **Yes.** The draft comes from an AI writing service (Claude, made by Anthropic). A person reads every script. |
+| `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice service is chosen yet: the two voices shipped are stand-ins for testing. |
 | `tools/check_pages.py` | Fails if a page carries a testimonial or review section. | No |
 
 Every film is AI-assisted: the script is drafted by AI and the narrator's voice
@@ -61,6 +62,9 @@ tools/fill_pack.py           shows a reply with names filled in
 tools/tracker.py             order tracker and the day-14 report
 tools/script_writer.py       script writer
 tools/script_settings.json   word limits and model settings for the script writer
+tools/voice.py               voice step: names-only clip, narration, cache, cost log
+tools/voice_settings.json    which voice is used, pauses, cost per 1,000 characters
+tools/kitmedia.py            shared sound and video helpers (runs ffmpeg, one at a time)
 tools/check_pages.py         the testimonial and review check
 tests/                       the tests (standard library, no network)
 .github/workflows/ci.yml     runs the page check and the tests on every push
@@ -75,7 +79,8 @@ films must never enter git history, because history cannot be deleted when a
 family asks.
 
 Everything runs with Python 3 (written for 3.13) and nothing else. No packages
-to install, no build step.
+to install, no build step. The voice step also uses the `ffmpeg` already
+installed on the build laptop.
 
 
 ## 3. Rules that must stay true
@@ -99,7 +104,7 @@ them in place. Do not weaken a test to get around one.
   12B and 12C are the replies.
 - **Policy pages are drafts.** Each one starts with
   "DRAFT: a lawyer must review this before it goes live".
-- **No secrets in the repo.** The one key this kit uses comes from an
+- **No secrets in the repo.** Every key this kit uses comes from an
   environment variable.
 - **The brand name lives only in `config.js`.**
 
@@ -239,6 +244,9 @@ No tool here can do these, and no one should try to automate them.
   changing the page check on purpose (see section 8).
 - Listen to candidate narrator voices and pick one. Have 3 Hindi speakers
   outside the team, one of them over 55, rate it. Test it on 20 common names.
+  It must be a stock voice from the service's own list, never a copy of a
+  person's voice. Then fill the `http` block in `tools/voice_settings.json`
+  and `voice_service` in `config.js` (section 8, voice step).
 - Pick 6 licensed instrumental tracks. Keep the licence receipts in one folder.
 - Have a native Hindi speaker read every Hinglish and Hindi line: the page,
   the message pack, the fixed lines in the script writer.
@@ -523,6 +531,104 @@ request and names the `anthropic-beta` header or `fallbacks`, set
 
 Four made-up examples are in `made_up/order_files/`.
 
+### Voice step (tools/voice.py)
+
+AI is used here: the narrator is a computer voice. It is not a human narrator
+and not a relative.
+
+**No voice service has been chosen yet.** Until a person picks one by ear and
+reads its licence, the tool ships with two stand-ins for testing. Neither is
+the voice customers will hear. Nothing made with a stand-in may be sent to a
+buyer, and every file a stand-in makes has `STAND_IN_` at the front of its
+name:
+
+| Provider | What it is |
+|---|---|
+| `mac_say` | STAND-IN. The Mac's built-in `say` command with the Hindi voice Lekha. Offline, free. See the installed voices with `say -v "?"`. |
+| `tone` | STAND-IN. A beep as long as the text. For tests, and for shells where `say` cannot make sound. Not a voice at all. |
+| `http` | TEMPLATE for the service the team picks. It has never been run against a real service. Expect to edit it. |
+
+```
+python3 tools/voice.py providers
+python3 tools/voice.py names orders/7
+python3 tools/voice.py narration orders/7 --checked-by "[TEAM MEMBER NAME]" --first 2
+python3 tools/voice.py narration orders/7 --checked-by "[TEAM MEMBER NAME]"
+python3 tools/voice.py cost orders/7
+```
+
+- `providers` lists the three and says whether each can run on this computer.
+- `names` makes the "names only" clip (`audio/names_only.m4a`): the narrator
+  says each name in the script, with a pause between them. It goes to the buyer
+  with message 06, so they hear the names before they pay.
+- `narration` makes the narration one line at a time. `--first 2` makes only
+  the first two lines, which is all the free preview clip needs. Run it again
+  without `--first` after payment; the two lines are not made or paid for again.
+- `--checked-by` is asked for every time. It is the team member who read the
+  script against the buyer's answers. No audio is made from a script nobody
+  has read, or from a `script.json` that is not marked `ready`.
+- `cost` shows what the voice has cost for this order.
+- Add `--to-tracker` to `names` or `narration` to add the run's new cost to the
+  lead's tool cost in the tracker. Without it the tool prints the tracker
+  command to run.
+- `--provider tone` (or `mac_say`, `http`) picks a provider for one run.
+
+How names are said. The order file gives each name a say-it-like-this spelling
+(`say_as`), written from the buyer's voice note. The voice is given that
+spelling in place of the written name: "ra-MESH GUP-taa" goes to the voice as
+"ramesh guptaa". A name in the script with no spelling stops the tool: ask the
+buyer, do not guess. A family word such as Papa with no spelling is said as
+written. If the buyer says a name still sounds wrong, write exactly what the
+voice should be given in `orders/7/say_as.json` and run `names` again:
+
+```
+{"Ramesh Gupta": "ramesh gupta", "Kiara": "kiyaaraa"}
+```
+
+Only the changed names are made again. Everything else comes from the cache.
+
+The cache and the cost log. Each spoken piece is stored once in
+`orders/7/audio/cache/`. The same text in the same voice is never made or paid
+for twice, so a change round costs only the changed lines. Every run adds one
+row to `orders/voice_cost_log.csv`: time, order number, provider, pieces made,
+pieces from the cache, characters sent, the rate and the cost. The log holds
+no names and no script text, and it stays when the order's files are deleted.
+The cost is characters sent times `cost_per_1000_chars_inr`. While that rate is
+empty the log says the cost is not known. It never guesses a number.
+
+When the service is chosen. One person does this, once:
+
+1. Put the service's name in `voice_service` in `config.js`. The privacy page
+   shows it.
+2. In the `http` block of `tools/voice_settings.json`: set `voice` to the id of
+   a stock voice from the service's own list, write your name in
+   `stock_voice_confirmed_by` (it confirms the voice is not a copy of any
+   person's voice), set `body` and `reply_is` to match the service's documents,
+   and set `cost_per_1000_chars_inr` from its price page.
+3. Set `provider` to `http`.
+4. Give the address and the key in the shell, never in a file:
+
+```
+read -s VOICE_API_KEY && export VOICE_API_KEY
+export VOICE_API_URL="[ADDRESS FROM THE SERVICE'S DOCUMENTS]"
+```
+
+5. Run one made-up order before the first real family. The template is a
+   starting point: if the service needs more than one POST with a JSON body,
+   edit `HttpTemplate` in `tools/voice.py` or add a provider beside it.
+
+What is sent to an outside voice service: the script lines with the names in
+them, and the voice's id. Never photos, phone numbers or the order number.
+Nothing is sent unless `order.json` records the buyer's HAAN or YES. The
+stand-ins run on the laptop and send nothing anywhere.
+
+Exit codes: `0` done, `2` the order's files or the command are wrong, `5` the
+voice could not be used.
+
+Settings (`tools/voice_settings.json`): `provider`, `min_words_per_line`,
+`pause_between_lines_seconds`, `pause_between_names_seconds`, and one block per
+provider with `stand_in`, `voice`, `say_as_style` (`plain`, `spaced` or
+`as_written`) and `cost_per_1000_chars_inr`.
+
 ### Page check (tools/check_pages.py)
 
 ```
@@ -555,7 +661,11 @@ python3 -m unittest discover -s tests -v
 
 The tests use only the standard library and never touch the network. One test
 needs a working `node` to run the page's source-tag script and is skipped when
-there is none. `.github/workflows/ci.yml` runs the page check and then the
+there is none. The sound tests need `ffmpeg`; on a computer without it they are
+skipped and say so. One test tries the Mac's `say` command. Where `say` cannot
+make sound (Linux, or a sandboxed shell on a Mac) it prints "VOICE TEST
+SKIPPED" and the other tests use a generated tone in its place.
+`.github/workflows/ci.yml` installs ffmpeg, runs the page check and then the
 tests on every push and pull request. Run both before every commit.
 
 
@@ -573,11 +683,15 @@ tests on every push and pull request. Run both before every commit.
    message 05A.
 4. Write `orders/<lead>/order.json`. Run the script writer. Read the script
    against the answers. Ask the buyer about every gap.
-5. Make the preview by hand. Send it with message 06: `preview`.
+5. Run the voice step: `names`, then `narration --first 2`. Listen to both.
+   Make the preview clip by hand. Send the script, the names clip and the
+   preview with message 06: `preview`. If the buyer corrects a name, fix it in
+   `say_as.json` and send the names clip again.
 6. The buyer likes it: message 07A. When the money is in the account: `paid`.
    Write the delivery time in the chat with message 05B.
-7. Make the film. Watch it to the end. Send it with message 08A (or 08B and
-   08C): `delivered`. Log `minutes` and `cost`.
+7. Make the whole narration (`narration` without `--first`). Make the film.
+   Watch it to the end. Send it with message 08A (or 08B and 08C):
+   `delivered`. Log `minutes` and `cost`.
 8. Changes asked: message 09A or 09B, and `change-round`.
 9. Money back asked, or the film was late: message 10A or 10B, `refund-asked`,
    pay it the same day, `refund-paid`.
@@ -605,9 +719,9 @@ The plan lists these as "do not build yet". None of them is in this kit:
 
 ## 11. For the next engineer (voice and video tools)
 
-You are adding the voice step, the preview clip maker, the full film maker and
-the delete tool (items 7 to 10 of the plan's build list). What exists and what
-you can rely on:
+The voice step (item 7 of the plan's build list) is built. The preview clip
+maker, the full film maker and the delete tool (items 8 to 10) are next. What
+exists and what you can rely on:
 
 **Layout.** Tools go in `tools/` as single Python files using only the standard
 library and the ffmpeg already on the laptop. Tests go in `tests/` as
@@ -620,19 +734,31 @@ any depth. That is on purpose, to protect families. It also means a test
 fixture in a folder with one of those names is silently left out of the commit.
 A test (`tests/test_repo_rules.py`) fails if that happens.
 
-**One order's files.** Only the first three exist today. The rest is a proposal
-that keeps everything for one lead in one place for the delete tool:
+**One order's files.** Everything for one lead sits in one place for the delete
+tool. The lines marked "proposed" do not exist yet:
 
 ```
 orders/tracker.sqlite          tracker data
+orders/voice_cost_log.csv      one row per voice run: order number and counts, no names
 orders/<lead>/order.json       written by hand (section 8)
 orders/<lead>/script.json      written by script_writer.py --save
 orders/<lead>/script.txt       the same, as text for people
+orders/<lead>/say_as.json      optional, by hand: what the voice is given for a name
+orders/<lead>/audio/           voice step output: names clip, narration, narration.json
+orders/<lead>/audio/cache/     one sound file per spoken piece
 orders/<lead>/photos/          proposed: the buyer's photos
-orders/<lead>/audio/           proposed: voice step output and its cache
 renders/<lead>/                proposed: preview and film files
 orders/deletion_log.txt        proposed: lead number and date only
 ```
+
+**`audio/narration.json`.** Written by the voice step and read by the film
+maker through `voice.load_narration(order_dir)`, which refuses audio made from
+an older script. It holds `stand_in` (true for a testing voice: do not make a
+customer's film from it), `complete` (false after `--first N`), `lines` (each
+with its text, its sound file and its length in seconds) and
+`script_checked_by`. All working sound is WAV, mono, 16-bit, 48,000 Hz;
+`tools/kitmedia.py` joins, measures and converts it and is the one place that
+runs ffmpeg.
 
 **`script.json`.** Fields: `order_id`, `occasion`, `language`, `seconds`,
 `ai_assisted` (always true), `status` (`ready`, `refused` or `not_ready`),
@@ -688,6 +814,16 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   request phrased another way reaches the AI service, whose prompt carries the
   same rule, and then a person. The person reading the script is the real
   check.
+- **No voice service has been chosen.** The two voices shipped are stand-ins
+  for testing. The `http` provider is a template that has never been run
+  against a real service. Timings, the word limits and the cost per film are
+  unknown until a real voice is picked.
+- **The Mac's `say` command makes no sound inside a sandboxed shell.** It exits
+  without an error and writes an empty file; the tool reports that. Run the
+  voice step in a normal Terminal window.
+- **Say-it-like-this spellings are a best effort.** How well a voice follows
+  "ramesh guptaa" depends on the voice. That is why the buyer hears the names
+  first, and why `say_as.json` lets the team give the voice any text.
 - **The CI workflow has not run on GitHub yet.** Nothing was pushed.
 - **The tracker stores no names.** Finding a chat depends on saving the contact
   with the lead number.
