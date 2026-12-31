@@ -178,6 +178,19 @@ def tone_frames(seconds, hertz=330.0, level=0.2):
     return samples.tobytes()
 
 
+def scale_frames(frames, gain):
+    """The same samples, louder or softer by `gain` (1.0 = no change), without clipping wrap."""
+    samples = array.array("h")
+    samples.frombytes(frames[:len(frames) - len(frames) % 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    for index, value in enumerate(samples):
+        samples[index] = max(-32768, min(32767, int(value * gain)))
+    if sys.byteorder == "big":
+        samples.byteswap()
+    return samples.tobytes()
+
+
 def join_wavs(parts, out_path):
     """Join sound files and silences, in order, into one kit-form WAV.
 

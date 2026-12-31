@@ -36,6 +36,7 @@ here only help people do that the same way every time:
 | `tools/tracker.py` | Counts every lead the same way and prints PASS, KILL or IN BETWEEN against the plan. | No |
 | `tools/script_writer.py` | Drafts the narration script, a facts-used checklist and a list of gaps. | **Yes.** The draft comes from an AI writing service (Claude, made by Anthropic). A person reads every script. |
 | `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice service is chosen yet: the two voices shipped are stand-ins for testing. |
+| `tools/film.py` | Builds one timeline from an order and renders it twice: the whole film as a small marked preview, and the clean Full HD film. | **Yes, in what it shows.** It joins the AI-drafted script's narration to the photos and puts an "AI-assisted" line on every frame. It calls no AI service itself. |
 | `tools/check_pages.py` | Fails if a page carries a testimonial or review section. | No |
 
 Every film is AI-assisted: the script is drafted by AI and the narrator's voice
@@ -65,12 +66,15 @@ tools/script_settings.json   word limits and model settings for the script write
 tools/voice.py               voice step: names-only clip, narration, cache, cost log
 tools/voice_settings.json    which voice is used, pauses, cost per 1,000 characters
 tools/kitmedia.py            shared sound and video helpers (runs ffmpeg, one at a time)
+tools/film.py                film maker: one timeline, a marked preview and a clean final film
+tools/film_settings.json     sizes, bitrates, the PREVIEW band and the sound marker, in one place
+tools/kitpng.py              writes PNG pictures and block letters (this ffmpeg has no text filter)
 tools/check_pages.py         the testimonial and review check
 tests/                       the tests (standard library, no network)
 .github/workflows/ci.yml     runs the page check and the tests on every push
 
 orders/                      NOT in git. Tracker data and each family's order files.
-renders/                     NOT in git. Reserved for preview and film files.
+renders/                     NOT in git. Each order's preview and film files.
 ```
 
 Git ignores every folder named `orders` or `renders`, everything in `media/`
@@ -79,8 +83,8 @@ films must never enter git history, because history cannot be deleted when a
 family asks.
 
 Everything runs with Python 3 (written for 3.13) and nothing else. No packages
-to install, no build step. The voice step also uses the `ffmpeg` already
-installed on the build laptop.
+to install, no build step. The voice step and the film maker also use the
+`ffmpeg` already installed on the build laptop.
 
 
 ## 3. Rules that must stay true
@@ -561,9 +565,11 @@ python3 tools/voice.py cost orders/7
 - `names` makes the "names only" clip (`audio/names_only.m4a`): the narrator
   says each name in the script, with a pause between them. It goes to the buyer
   with message 06, so they hear the names before they pay.
-- `narration` makes the narration one line at a time. `--first 2` makes only
-  the first two lines, which is all the free preview clip needs. Run it again
-  without `--first` after payment; the two lines are not made or paid for again.
+- `narration` makes the narration one line at a time. The preview is the
+  whole film, so the whole narration is needed before the buyer pays.
+  `--first 2` makes only the first two lines: a cheap way to hear the voice on
+  this script first. Run it again without `--first`; the two lines are not made
+  or paid for again. The film maker refuses a narration that is not whole.
 - `--checked-by` is asked for every time. It is the team member who read the
   script against the buyer's answers. No audio is made from a script nobody
   has read, or from a `script.json` that is not marked `ready`.
@@ -630,6 +636,122 @@ Settings (`tools/voice_settings.json`): `provider`, `min_words_per_line`,
 provider with `stand_in`, `voice`, `say_as_style` (`plain`, `spaced` or
 `as_written`) and `cost_per_1000_chars_inr`.
 
+### Film maker (tools/film.py)
+
+AI is used in every film: the script was drafted by AI and the narrator is a
+computer voice. The film maker puts a small "AI-assisted" line on screen for
+the whole film and on the end card. It calls no AI service itself, and it sends
+nothing anywhere.
+
+It reads one order's folder and works out **one timeline**: which photo is on
+screen when, where the narration starts, where the music fades, where the
+buyer's own voice message goes, and the end card. Then it renders that timeline
+two ways **with the same code**. Only a block of numbers differs:
+
+| | `preview` | `final` |
+|---|---|---|
+| When | Before payment. The buyer sees the whole film. | After payment. |
+| Picture | 640x360, low bitrate | 1920x1080 (Full HD) |
+| Sound | mono | stereo |
+| PREVIEW band | Two see-through bands that keep moving down and across the frame for the whole length | none |
+| Sound marker | A soft two-note tone about every 20 seconds | none |
+| "AI-assisted" line | on screen throughout | on screen throughout |
+| End card | yes | yes |
+
+```
+python3 tools/film.py check
+python3 tools/film.py plan orders/7
+python3 tools/film.py preview orders/7
+python3 tools/film.py final orders/7
+python3 tools/film.py timing
+```
+
+- `check` says whether this computer's ffmpeg has what the film maker needs.
+- `plan` prints the timeline and every warning, and makes no film.
+- `preview` makes `renders/7/preview_360p.mp4`. **Watch it once to the end
+  before it goes to the buyer:** faces, names, facts.
+- `final` makes `renders/7/film_1080p.mp4`. Send it only after the money is in
+  the account. If a photo, the script, the voice or the music changed since
+  the last preview, the tool says so.
+- `timing` makes a made-up 60-second film both ways, prints how long each
+  took, and deletes everything it made.
+- `--threads N` and `--out-dir FOLDER` are there for `preview` and `final`.
+
+What the film maker needs in the order's folder:
+
+```
+orders/7/script.json      from the script writer, marked ready
+orders/7/audio/           from the voice step: the WHOLE narration (no --first)
+orders/7/photos/          the buyer's photos (.jpg, .jpeg, .png, .webp), shown in file-name order
+orders/7/film.json        optional, written by hand
+```
+
+`film.json`:
+
+```
+{
+  "photos": ["03.jpg", "01.jpg", "02.jpg"],
+  "music": "media/music/1.mp3",
+  "music_licence_checked_by": "[TEAM MEMBER NAME]",
+  "voice_message": "voice_message.m4a",
+  "voice_message_photo": "12.jpg",
+  "end_card_png": "end_card_hi.png"
+}
+```
+
+| Field | Rule |
+|---|---|
+| `photos` | Optional. The order to show the photos in. Left out: every picture in `photos/`, by name (2 before 10). |
+| `music` | The track, as a path inside the order's folder or from the kit's folder. Empty or left out: narration only. |
+| `music_licence_checked_by` | Required with `music`. The team member who read the licence. It confirms the track is an instrumental licensed for paid client films. **Never a film song.** |
+| `voice_message` | Optional. The buyer's own recording. It plays after the narration, over a photo, before the end card. Nothing is done to it: no music under it, no change to its level. (In the preview the marker tone still sounds over it.) |
+| `voice_message_photo` | Optional. The photo shown while it plays. Left out: the last photo. |
+| `end_card_png` | Optional. A ready end card picture, for example in Hindi. The "AI-assisted" line still sits on top of it. |
+
+Any other field stops the tool. There is no moving-photo field and no paid
+extra.
+
+Things to know:
+
+- **Photos stay still.** Each photo is shown whole, never cropped, with a slow
+  pan or zoom. A tall photo gets a dark blur of itself at the sides.
+- **Words on the film are pictures.** The ffmpeg on the build laptop has no
+  text filter (`drawtext` is missing; `python3 tools/film.py check` reports
+  it). The band, the "AI-assisted" line and the end card are PNG pictures drawn
+  by `tools/kitpng.py` in block capitals and laid over the film. The block
+  letters are Latin only. The end card says "AI-ASSISTED FILM" and "MADE BY"
+  with the working name from `config.js`, plus the site address once it is
+  filled. For Hindi words, supply `end_card_png`.
+- **The sound marker is a tone, not a spoken word.** The founders asked for a
+  soft spoken "preview". No voice is chosen yet, so the tool ships a soft tone.
+  To use a recording of the word, put its path in `preview_marker.file` in the
+  settings.
+- **A stand-in voice marks the film.** If the narration was made with a
+  stand-in voice, both files get `STAND_IN_` at the front of their names and
+  the tool prints a warning. Such a film is for testing only.
+- **The preview cannot be un-marked by a setting.** The tool refuses settings
+  that take the band or the marker off the preview, put either on the final
+  film, make the preview larger than 640x360, or remove the AI line.
+- Each render is logged in `renders/7/renders.json` with its time, length,
+  size and timeline id. No names.
+
+Settings (`tools/film_settings.json`), all in this one file: `renders` (size,
+frames a second, bitrate or quality, sound, file name for each of the two),
+`preview_band` (`band_opacity`, `text_opacity`, `height_share`, `bands`,
+`seconds_to_cross_frame`), `preview_marker` (`interval_seconds`,
+`first_at_seconds`, `tone_level`, `file`), `ai_line`, `end_card`, the pauses
+at the start and end, `fade_seconds`, `zoom_most`, `music_level` and `threads`.
+
+Measured on the build laptop (8 GB of memory) on 31 December 2026 with
+`python3 tools/film.py timing`: a made-up 60-second film from 12 generated
+pictures took about 6 seconds as a preview (1.8 MB) and about 47 seconds as
+the final film (7.3 MB), with ffmpeg using at most about 420 MB of memory.
+Real photos are busier than generated ones, so expect a real final film to
+take longer and be larger. Measure again with real photos.
+
+Exit codes: `0` done, `2` the order's files or the command are wrong, `5`
+ffmpeg is missing or failed.
+
 ### Page check (tools/check_pages.py)
 
 ```
@@ -663,7 +785,10 @@ python3 -m unittest discover -s tests -v
 The tests use only the standard library and never touch the network. One test
 needs a working `node` to run the page's source-tag script and is skipped when
 there is none. The sound tests need `ffmpeg`; on a computer without it they are
-skipped and say so. One test tries the Mac's `say` command. Where `say` cannot
+skipped and say so. The film tests make their own small pictures and a tone,
+render about 5 seconds at 320x180 with two ffmpeg threads, check the result
+with ffprobe and by reading frames and sound, and delete what they made. One
+test tries the Mac's `say` command. Where `say` cannot
 make sound (Linux, or a sandboxed shell on a Mac) it prints "VOICE TEST
 SKIPPED" and the other tests use a generated tone in its place.
 `.github/workflows/ci.yml` installs ffmpeg, runs the page check and then the
@@ -684,15 +809,18 @@ tests on every push and pull request. Run both before every commit.
    message 05A.
 4. Write `orders/<lead>/order.json`. Run the script writer. Read the script
    against the answers. Ask the buyer about every gap.
-5. Run the voice step: `names`, then `narration --first 2`. Listen to both.
-   Make the preview clip by hand. Send the script, the names clip and the
-   preview with message 06: `preview`. If the buyer corrects a name, fix it in
-   `say_as.json` and send the names clip again.
+5. Run the voice step: `names`, then the whole `narration`. Listen to the
+   names. Put the photos in `orders/<lead>/photos/`, write `film.json`, and
+   make the preview: `python3 tools/film.py preview orders/<lead>`. It is the
+   whole film, small and marked. Watch it once to the end. Send the script,
+   the names clip and the preview with message 06: `preview`. If the buyer
+   corrects a name, fix it in `say_as.json`, and make the names clip, the
+   narration and the preview again.
 6. The buyer likes it: message 07A. When the money is in the account: `paid`.
    Write the delivery time in the chat with message 05B.
-7. Make the whole narration (`narration` without `--first`). Make the film.
-   Watch it to the end. Send it with message 08A (or 08B and 08C):
-   `delivered`. Log `minutes` and `cost`.
+7. Make the clean film from the same timeline:
+   `python3 tools/film.py final orders/<lead>`. Watch it to the end. Send it
+   with message 08A (or 08B and 08C): `delivered`. Log `minutes` and `cost`.
 8. Changes asked: message 09A or 09B, and `change-round`.
 9. Money back asked, or the film was late: message 10A or 10B, `refund-asked`,
    pay it the same day, `refund-paid`.
@@ -720,9 +848,11 @@ The plan lists these as "do not build yet". None of them is in this kit:
 
 ## 11. For the next engineer (voice and video tools)
 
-The voice step (item 7 of the plan's build list) is built. The preview clip
-maker, the full film maker and the delete tool (items 8 to 10) are next. What
-exists and what you can rely on:
+The voice step and the film maker are built. The film maker follows the
+founders' decision of 31 December 2026, which replaced items 8 and 9 of the
+older plan: the preview is the whole film, there is one Full HD file, and
+there is no moving-photo option, no status cut and no separate WhatsApp copy.
+What exists and what you can rely on:
 
 **Layout.** Tools go in `tools/` as single Python files using only the standard
 library and the ffmpeg already on the laptop. Tests go in `tests/` as
@@ -735,8 +865,8 @@ any depth. That is on purpose, to protect families. It also means a test
 fixture in a folder with one of those names is silently left out of the commit.
 A test (`tests/test_repo_rules.py`) fails if that happens.
 
-**One order's files.** Everything for one lead sits in one place for the delete
-tool. The lines marked "proposed" do not exist yet:
+**One order's files.** Everything for one lead sits in two folders, for the
+delete tool. The line marked "proposed" does not exist yet:
 
 ```
 orders/tracker.sqlite          tracker data
@@ -747,8 +877,10 @@ orders/<lead>/script.txt       the same, as text for people
 orders/<lead>/say_as.json      optional, by hand: what the voice is given for a name
 orders/<lead>/audio/           voice step output: names clip, narration, narration.json
 orders/<lead>/audio/cache/     one sound file per spoken piece
-orders/<lead>/photos/          proposed: the buyer's photos
-renders/<lead>/                proposed: preview and film files
+orders/<lead>/photos/          the buyer's photos, put there by hand
+orders/<lead>/film.json        optional, by hand: photo order, music, voice message, end card
+orders/<lead>/<voice message>  the buyer's own recording, if any, named in film.json
+renders/<lead>/                preview_360p.mp4, film_1080p.mp4 and renders.json
 orders/deletion_log.txt        proposed: lead number and date only
 ```
 
@@ -758,8 +890,16 @@ an older script. It holds `stand_in` (true for a testing voice: do not make a
 customer's film from it), `complete` (false after `--first N`), `lines` (each
 with its text, its sound file and its length in seconds) and
 `script_checked_by`. All working sound is WAV, mono, 16-bit, 48,000 Hz;
-`tools/kitmedia.py` joins, measures and converts it and is the one place that
-runs ffmpeg.
+`tools/kitmedia.py` joins, measures and converts it and holds the one function
+(`run`) through which every ffmpeg call goes, one at a time.
+
+**The film maker's parts.** `film.build_timeline(order_dir, settings)` returns
+the timeline as a plain dict (segments, narration, music, voice message, end
+card, total length, warnings, id). `film.render(timeline, kind, settings,
+out_path)` makes a file; `kind` is `preview` or `final` and picks a block of
+numbers from the settings, nothing else. `film.band_rows` and
+`film.marker_times` give the band's place and the marker's times with the same
+sums ffmpeg uses, so tests can check a frame or a stretch of sound.
 
 **`script.json`.** Fields: `order_id`, `occasion`, `language`, `seconds`,
 `ai_assisted` (always true), `status` (`ready`, `refused` or `not_ready`),
@@ -825,6 +965,17 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
 - **Say-it-like-this spellings are a best effort.** How well a voice follows
   "ramesh guptaa" depends on the voice. That is why the buyer hears the names
   first, and why `say_as.json` lets the team give the voice any text.
+- **The film maker has only seen made-up pictures.** It has not been run on a
+  real family's photos or with a real voice. Watch the first real films with
+  care: the pan and zoom should look smooth (raise `still_scale` in the
+  settings if it shakes), sideways phone photos should be upright, and the
+  narration should sit well above the music.
+- **The preview's sound marker is a tone, not a spoken word**, until a person
+  supplies a recording (`preview_marker.file`).
+- **The block letters are Latin capitals only.** A Hindi end card must be
+  supplied as a PNG. The "AI-assisted" line on the film is in English.
+- **A preview can still be screen-recorded.** The band and the marker make it
+  not worth keeping; they do not make copying impossible.
 - **The CI workflow has not run on GitHub yet.** Nothing was pushed.
 - **The tracker stores no names.** Finding a chat depends on saving the contact
   with the lead number.

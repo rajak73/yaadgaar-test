@@ -1,0 +1,78 @@
+{
+  "_note": "Settings for tools/film.py. One timeline, two renders: 'preview' (the whole film, small, marked, sent before payment) and 'final' (clean, Full HD, sent after payment). Sizes, bitrates, the PREVIEW band and the sound marker are all set here and nowhere else. The tool refuses settings that take the band or the marker off the preview, put either on the final film, or make the preview bigger than 640x360.",
+  "threads": 2,
+  "lead_in_seconds": 1.0,
+  "tail_seconds": 1.5,
+  "end_card_seconds": 4.0,
+  "fade_seconds": 0.4,
+  "zoom_most": 1.08,
+  "min_seconds_per_photo": 2.5,
+  "max_seconds_per_photo": 12.0,
+  "blurred_surround": true,
+  "background_colour": "101014",
+  "music_level": 0.22,
+  "music_fade_in_seconds": 1.0,
+  "music_fade_out_seconds": 2.5,
+  "ai_line": {
+    "text": "AI-ASSISTED",
+    "height_share": 0.04,
+    "margin_share": 0.02,
+    "box_opacity": 0.5,
+    "text_opacity": 0.95
+  },
+  "end_card": {
+    "lines": ["AI-ASSISTED FILM", "MADE BY {brand}"],
+    "site_line": true
+  },
+  "preview_band": {
+    "text": "PREVIEW",
+    "bands": 2,
+    "height_share": 0.16,
+    "band_opacity": 0.35,
+    "text_opacity": 0.6,
+    "seconds_to_cross_frame": 8.0,
+    "seconds_to_cross_sideways": 30.0
+  },
+  "preview_marker": {
+    "first_at_seconds": 5.0,
+    "interval_seconds": 20.0,
+    "tone_hertz": [880, 660],
+    "tone_level": 0.12,
+    "file": "",
+    "file_gain": 0.5
+  },
+  "renders": {
+    "preview": {
+      "file": "preview_360p.mp4",
+      "width": 640,
+      "height": 360,
+      "fps": 15,
+      "still_scale": 2.0,
+      "video_bitrate_k": 220,
+      "crf": null,
+      "max_bitrate_k": 280,
+      "x264_preset": "veryfast",
+      "audio_bitrate_k": 32,
+      "audio_channels": 1,
+      "audio_rate": 24000,
+      "band": true,
+      "marker": true
+    },
+    "final": {
+      "file": "film_1080p.mp4",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "still_scale": 1.5,
+      "video_bitrate_k": null,
+      "crf": 21,
+      "max_bitrate_k": 4000,
+      "x264_preset": "veryfast",
+      "audio_bitrate_k": 160,
+      "audio_channels": 2,
+      "audio_rate": 48000,
+      "band": false,
+      "marker": false
+    }
+  }
+}

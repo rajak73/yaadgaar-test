@@ -421,6 +421,32 @@ class ReadmeCommandsRun(unittest.TestCase):
                 if word.startswith("--"):
                     self.assertIn(word, known)
 
+    def test_the_film_maker_commands_are_real_and_the_order_free_ones_run(self):
+        import film
+        commands = readme_commands("film.py")
+        self.assertGreaterEqual(len(commands), 5)
+        self.assertEqual({argv[0] for argv in commands}, {"check", "plan", "preview", "final", "timing"})
+        for argv in commands:
+            if argv[0] in ("plan", "preview", "final"):
+                self.assertTrue(argv[1].startswith("orders/"), argv)
+                # No such order here: the tool must say so and make nothing.
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    code = film.main([argv[0], os.path.join(self.folder, "no_such_order")] + argv[2:])
+                with self.subTest(" ".join(argv)):
+                    self.assertEqual(code, 2)
+        self.assertEqual(os.listdir(self.folder), [])
+
+    def test_the_film_json_fields_it_lists_are_the_ones_the_tool_knows(self):
+        text = read(README)
+        start = text.index("`film.json`:")
+        block = text[start:].split("```")[1]
+        fields = set(json.loads(block))
+        self.assertEqual(fields, {"photos", "music", "music_licence_checked_by", "voice_message",
+                                  "voice_message_photo", "end_card_png"})
+        source = read("tools", "film.py")
+        for field in fields:
+            self.assertIn('"%s"' % field, source)
+
     def test_a_real_order_without_a_key_sends_nothing(self):
         # The README says the tool calls the service only when the key is set.
         order = os.path.join(script_writer.MADE_UP_ORDERS, "anniversary.json")

@@ -28,7 +28,8 @@ USE
         Make the "names only" clip: the narrator says each name in the script,
         with a pause between them. Send it with message 06.
     python3 tools/voice.py narration orders/7 --checked-by "NAME" --first 2
-        Make only the first 2 lines (enough for the free preview clip).
+        Make only the first 2 lines, to hear the voice on this script cheaply.
+        The film maker needs the whole narration, for the preview too.
     python3 tools/voice.py narration orders/7 --checked-by "NAME"
         Make the whole narration. --checked-by is the team member who read the
         script against the buyer's answers. It is asked for every time.
@@ -892,7 +893,7 @@ def main(argv=None, environ=None, urlopen=None):
     narration.add_argument("--checked-by", default="", metavar="NAME",
                            help="the team member who read the script against the buyer's answers (required)")
     narration.add_argument("--first", type=int, default=None, metavar="N",
-                           help="make only the first N lines (2 is enough for the preview clip)")
+                           help="make only the first N lines, to hear the voice first (the film needs them all)")
     for sub in (names, narration):
         sub.add_argument("--to-tracker", action="store_true", help="add this run's new cost to the tracker")
         sub.add_argument("--db", default=None, help="tracker data file (default: the tracker's own)")
@@ -954,7 +955,8 @@ def main(argv=None, environ=None, urlopen=None):
             print("Lines made: %d of %d. Saved: %s (%.1f seconds)" % (
                 len(result["lines"]), result["lines_total"], result["file"], result["seconds"]))
             if len(result["lines"]) < result["lines_total"]:
-                print("This is enough for the preview clip. Make the whole narration before the film.")
+                print("This is only a first listen. The film maker needs the whole narration, for the "
+                      "preview too: run this again without --first.")
             elif result["record"].get("seconds"):
                 print("The buyer ordered a %s-second film. The narration alone runs %.1f seconds."
                       % (result["record"]["seconds"], result["seconds"]))
