@@ -1,0 +1,31 @@
+# Runs on every push and pull request.
+# 1. Fails if any page carries a testimonial or review section.
+# 2. Runs the tests. They use the Python standard library only and no network.
+# No secrets are used here, and none may be added: the tests need no key.
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Use Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Fail if a page has a testimonial or review section
+        run: python3 tools/check_pages.py
+
+      - name: Run the tests
+        run: python3 -m unittest discover -s tests -v
