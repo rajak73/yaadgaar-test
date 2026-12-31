@@ -233,7 +233,7 @@ class EverydayMode(unittest.TestCase):
              "<p>If you do not buy, we delete your photos within 30 days of the day they arrive.</p>")
         code, text = everyday(folder)
         self.assertEqual(code, 1)
-        self.assertIn("first-plan: unpaid buyers: says 30 days, config.js says 7", text)
+        self.assertIn("delete-period: unpaid buyers: says 30 days, config.js says 7", text)
         folder = ready_kit(self)
         edit(folder, "index.html", ANCHOR,
              "<p>Photos are deleted within 30 days.</p>")

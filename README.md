@@ -155,20 +155,10 @@ The points a program cannot check stay with people:
    and `payment_name` is the name that payment screen showed.
 8. Every `[TEAM:` note in the page text is filled or confirmed and then
    deleted.
-9. The wording in the policy drafts says what the founders' decision of
-   31 December 2026 says. The offer pages and the message pack do: they were
-   rewritten to offer v3. The policy drafts are not yet; until they are,
-   nothing here goes in front of a buyer. The lines that are out of date
-   there:
-   - the price abroad: the terms draft says $29 and $39; the decision says
-     $49 and $69 by card;
-   - the preview: the delivery and refund drafts say "a 15-second preview
-     clip"; the buyer now sees the whole film, small and marked;
-   - changes: the terms and refund drafts give free rounds of changes; the
-     decision fixes four kinds of change and sets no number of rounds;
-   - deleting: the privacy draft says photos are deleted within 30 days; for
-     a buyer who does not pay it is now within 7 days of the day the photos
-     arrive.
+9. The offer pages, the message pack and the policy drafts say the same
+   thing, and it is what the founders' decision of 31 December 2026 says.
+   They were all rewritten to offer v3, and tests and the page check hold
+   them together. If you change a promise in one, change it in all three.
 10. The two blanks in the consent message (04A) are filled, in all three
     languages: the lawyer's line about photos that show people outside the
     family, and where a buyer's photos and voice notes are kept. The pack
@@ -529,6 +519,28 @@ Six static pages that take every name and number from `config.js`. Each starts
 with the DRAFT line. They are a starting point for the lawyer and are not legal
 advice. Do not link them from ads or the payment provider's form until the
 lawyer has signed them off.
+
+They describe the product of offer v3, in the offer page's words: the whole
+film as a small marked preview before payment, one clean Full HD film after
+it, four fixed kinds of change, photos that stay still, no paid extra. The
+privacy draft gives the two delete periods of `config.js` in the same
+sentences as the offer page and the consent message (04A): 7 days from the
+day the photos arrive for a buyer who does not buy, 30 days from the day the
+clean film is sent for a buyer who buys. It names the two outside AI services
+(`writing_service`, `voice_service`), says they get text only and may keep it
+for their own period, and says the preview on the buyer's phone cannot be
+taken back. A test compares the three places.
+
+The lines for buyers abroad (the dollar prices in the terms, the card refund
+line, the card payment provider in the privacy draft, a short section in the
+delivery draft) sit in elements marked `data-lock="card_route_live"` that
+ship hidden. `policies/policy.js` shows them only when `card_route_live` is
+exactly `true`; the page check fails if that script is loosened.
+
+Each page ends with a yellow box "For the lawyer and the team". It lists what
+the lawyer, the accountant and the team must still fill or confirm, and it
+must be removed before launch. Publish mode of the page check lists every
+blank that is still open.
 
 ### WhatsApp message pack (tools/fill_pack.py)
 
@@ -1125,12 +1137,12 @@ pack and the ad drafts, and fails (exit code 1) if it finds any of these:
 | reviews | A testimonial or review section: an id or class that names reviews, testimonials, ratings or stars; a heading, FAQ question, link or button that names them; a `<blockquote>`, `<q>` or `<cite>`; star symbols or a score such as 4.8/5; a sentence that claims customer reviews; schema.org review markup; a file loaded from a review-widget service. A section hidden in an HTML comment fails too. |
 | structure | An offer page (`index.html`, `abroad.html`) lost a part it must have: one of its sections; the sample block as the first thing in the page body, shipped hidden; exactly one WhatsApp button; no form, no typed-in video, no file loaded from outside; only config keys that exist in `config.js`. |
 | honesty | A page that never says "AI-assisted"; a page, message or ad that counts customers or films, offers a moving photo or a paid extra, or pushes the buyer with a deadline or "only N left". |
-| first-plan | A phrase of the first plan: $29 or $39, the 15-second clip, face movement, a payment provider's name, "6 tracks", the extra delivery files, the names recording, free rounds of changes, UPI for buyers abroad, or a delete period for an unpaid buyer that is not the one in `config.js`. |
+| first-plan | A phrase of the first plan: $29 or $39, the 15-second clip, face movement, a payment provider's name, "6 tracks", the extra delivery files, the names recording, free rounds of changes, UPI for buyers abroad. |
+| delete-period | A text states a delete period that is not the one in `config.js` (30 days for a buyer who did not pay was the first plan's), or does not say which buyers it is for, or does not say that the unpaid period counts from the day the photos arrive. |
 | lock | One of the two locks is weakened (see "Abroad page (abroad.html) and the two locks"). |
 
-The first-plan rule reads the two offer pages, the message pack and the ad
-drafts today. The policy pages join it in the commit that brings them to
-offer v3; until then section 4 lists what is still out of date in them.
+The first-plan and delete-period rules read everything a buyer could read:
+the two offer pages, the six policy pages, the message pack and the ad drafts.
 
 The review rules allow the honest lines the pages carry today ("We have no
 customer reviews yet."), the DRAFT line, the word "preview", and "review" used
@@ -1155,7 +1167,7 @@ everything the everyday mode checks, and it also fails if:
 | blank | A square-bracket blank is visible: a `config.js` value that is still a `[PLACEHOLDER]` and shows on a page or in a message, or a blank typed into the text. Blanks filled per buyer in the chat, such as `[BUYER NAME]`, are not counted. |
 | team-note | A note that starts `TEAM:` is visible. Fill or confirm what it asks, then delete the note. |
 | samples | The sample list in `config.js` is empty (a sample counts only with a `page_consent_date`), or it lists a file that is not there. |
-| delete-period | The page, the policy pages and the messages do not all state the two delete periods of `config.js` (`unpaid_delete_days`, `paid_delete_days`), or one of the three does not state them at all, or a text does not say the unpaid period is counted from the day the photos arrive. |
+| delete-period | The page, the policy pages and the messages do not all state the two delete periods of `config.js` (`unpaid_delete_days`, `paid_delete_days`): one of the three places leaves one out, so the three cannot be said to agree. (A period that is stated wrongly already fails the everyday mode.) |
 | marker | A text says a voice says "preview" in the preview film, but `tools/film_settings.json` names no marker recording (`preview_marker.file`), or the file it names is not there. Without a recording the preview plays a chime, and the page would be wrong. |
 | native-speaker | `hinglish_checked_by` is empty: nobody on the team has read the Hindi and Hinglish text that AI wrote. |
 | draft | A policy page still carries its DRAFT line: no lawyer has signed it off. |
@@ -1405,12 +1417,11 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   with the lead number.
 - **Token use is printed, cost in rupees is not.** Log the tool cost by hand
   with `cost`.
-- **The policy drafts still carry the first plan's wording** on four points:
-  the price abroad ($29 and $39, not $49 and $69 by card), a 15-second
-  preview clip (not the whole film), free rounds of changes (the decision
-  fixes four kinds of change) and deletion within 30 days (7 days for a buyer
-  who does not pay). Section 4, point 9 lists the lines. The offer pages and
-  the message pack were rewritten to offer v3.
+- **The paid buyer's delete period is the earlier draft's number.** The
+  decision gives 7 days for a buyer who does not buy and no period for a
+  buyer who buys. The kit keeps 30 days from the day the clean film is sent
+  (`paid_delete_days`) until the lawyer sets it. The decision also does not
+  say when the 7 days start; the kit counts from the day the photos arrive.
 - **The tracker's India dates are the first plan's** (day 0 is 31 December
   2026) until a person runs `stage-start india DATE`. The decision puts stage
   0 before the India ads, so set the real date, or the India day-14 line is

@@ -13,8 +13,11 @@ Reads every page, the message pack and the ad drafts, and fails if:
               pushes with a deadline;
   first-plan  a phrase of the first plan is left: $29 or $39, the 15-second
               clip, face movement, a provider's name, "6 tracks", the extra
-              delivery files, the names recording, free rounds of changes, or a
-              delete period for an unpaid buyer that is not the decision's;
+              delivery files, the names recording, free rounds of changes;
+  delete-period  a text states a delete period that is not the one in
+              config.js (30 days for a buyer who did not pay was the first
+              plan's), or does not say which buyers it is for, or does not say
+              the unpaid period counts from the day the photos arrive;
   lock        one of the two locks has been weakened (below).
 
 PUBLISH MODE (a person runs this before anything goes in front of a buyer)
@@ -30,7 +33,8 @@ Everything the everyday mode checks, and it also fails if:
   samples        the sample list in config.js is empty, or lists a file that is
                  not there;
   delete-period  the page, the policies and the messages do not all state the
-                 two delete periods of config.js, in the standard words;
+                 two delete periods of config.js: one of the three places
+                 leaves one out, so the three do not agree;
   marker         a text says a voice says "preview" in the preview, but
                  tools/film_settings.json names no marker recording, so the
                  preview would play a chime;
@@ -114,9 +118,8 @@ ABROAD_PAGE = "abroad.html"
 # mentioned anywhere until this config value names the person who checked the voice.
 CARD_LOCK = "card_route_live"
 ENGLISH_LOCK = "english_voice_checked_by"
-# Pages whose text is held to the card lock. (The policy drafts join this list
-# when they are brought to offer v3.)
-CARD_LOCK_PAGES = (INDIA_PAGE, ABROAD_PAGE)
+# Every page is held to the card lock: the offer pages and the policy pages.
+POLICY_SCRIPT = "policies/policy.js"
 ABROAD_WORDS = re.compile(
     r"\$\s?\d|\bUS dollars?\b|\bdollars?\b|\bby card\b|\bcard payment\b|\bpayment card se\b"
     r"|\bcard se\b|कार्ड से|डॉलर", re.I)
@@ -171,9 +174,8 @@ FIRST_PLAN = [(re.compile(p, re.I), why) for p, why in (
     (r"20[- ]second voice message|20 second ka voice message", "the buyer's own voice message at the end"),
     (r"parents' number|Mummy-Papa ke number par", "timed delivery to the parents' number"),
 )]
-# Files held to the first-plan rules: the offer pages, the message pack and the
-# ad drafts. The policy drafts join this list when they are brought to offer v3.
-FIRST_PLAN_PAGES = (INDIA_PAGE, ABROAD_PAGE)
+# Everything a buyer could read is held to the first-plan rules: every page
+# (the offer pages and the policy pages), the message pack and the ad drafts.
 FIRST_PLAN_PACK = True
 FIRST_PLAN_ADS = True
 
@@ -837,16 +839,28 @@ def lock_problems(kit):
             if not hidden:
                 add(rel, line, "<%s data-lock=\"%s\"> must carry the hidden attribute: only config.js may open a lock"
                     % (tag, key))
-        if rel in CARD_LOCK_PAGES:
-            for block in page.blocks:
-                found = ABROAD_WORDS.search(block["text"])
-                if found and block["lock"] != CARD_LOCK:
-                    add(rel, block["line"], "\"%s\" is outside the card lock: dollar prices and card payment "
-                        "may appear only inside an element with data-lock=\"%s\"" % (found.group(0), CARD_LOCK))
+        for block in page.blocks:
+            found = ABROAD_WORDS.search(block["text"])
+            if found and block["lock"] != CARD_LOCK:
+                add(rel, block["line"], "\"%s\" is outside the card lock: dollar prices and card payment "
+                    "may appear only inside an element with data-lock=\"%s\"" % (found.group(0), CARD_LOCK))
         if not card_open and rel != ABROAD_PAGE:
             for line, href in page.links:
                 if href.split("?")[0].split("#")[0].split("/")[-1] == ABROAD_PAGE:
                     add(rel, line, "links to %s while %s is false" % (ABROAD_PAGE, CARD_LOCK))
+    # The policy pages open their locked parts through one script. It may open
+    # them only for the value true.
+    policy_locks = [rel for rel, page in sorted(kit["pages"].items())
+                    if rel.startswith("policies/") and page.locks]
+    if policy_locks:
+        script_path = os.path.join(kit["root"], POLICY_SCRIPT.replace("/", os.sep))
+        script = ""
+        if os.path.isfile(script_path):
+            with open(script_path, encoding="utf-8") as handle:
+                script = handle.read()
+        if "C.%s === true" % CARD_LOCK not in script:
+            add(POLICY_SCRIPT, 1, "%s hold parts behind the card lock, so this script must open them only when "
+                "C.%s === true" % (", ".join(policy_locks), CARD_LOCK))
     abroad_path = os.path.join(kit["root"], ABROAD_PAGE)
     if os.path.isfile(abroad_path):
         with open(abroad_path, encoding="utf-8") as handle:
@@ -901,6 +915,9 @@ def locked_items(kit):
     items = []
     if ABROAD_PAGE in kit["pages"]:
         items.append(ABROAD_PAGE)
+    for rel, page in sorted(kit["pages"].items()):
+        if rel != ABROAD_PAGE and any(key == CARD_LOCK for _, _, key, _ in page.locks):
+            items.append("the abroad lines of %s" % rel)
     items += ["message %s" % m["id"] for m in kit["messages"] if m.get("lock") == CARD_LOCK]
     items += ["ad %s" % ad["id"] for ad in kit["ads"] if ad["lock"] == CARD_LOCK]
     return items
@@ -1043,7 +1060,7 @@ def honesty_problems(kit):
 
 
 def first_plan_units(kit):
-    return customer_units(kit, pages=FIRST_PLAN_PAGES, messages=FIRST_PLAN_PACK, ads=FIRST_PLAN_ADS)
+    return customer_units(kit, pages=None, messages=FIRST_PLAN_PACK, ads=FIRST_PLAN_ADS)
 
 
 def first_plan_problems(kit):
@@ -1058,9 +1075,9 @@ def first_plan_problems(kit):
                 problems.append(Problem(path, line, "first-plan", "%s\"%s\" is from the first plan: %s"
                                         % (shown, found.group(0), why)))
     if kit["config"]:
-        # In these texts a delete period must already be one of the two standard ones.
-        for problem in delete_period_problems(kit, units):
-            problems.append(Problem(problem.path, problem.line, "first-plan", problem.message))
+        # A delete period that is stated must be one of the two in config.js, said the
+        # standard way. (30 days for a buyer who did not pay was the first plan's.)
+        problems += delete_period_problems(kit, units)
     return problems
 
 

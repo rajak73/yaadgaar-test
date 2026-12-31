@@ -58,11 +58,10 @@ footer a{color:#7a1f2b}
 
 <h2>2. What you give us</h2>
 <ul>
-  <li>The photos you send in the chat.</li>
-  <li>Names, how to say them, and the answers and memories you write or say in voice notes.</li>
+  <li>The photos you send in the chat. If a brother or sister sends photos for your film, theirs too.</li>
+  <li>Names, how to say them, how to address each person, and the answers and memories you write or say in voice notes.</li>
   <li>Your WhatsApp number and our chat with you.</li>
-  <li>The date of the function and, if you want delivery to them, your parents' WhatsApp number.</li>
-  <li>If you choose to add one, your own 20-second voice message.</li>
+  <li>The date of the function.</li>
   <li>A record of your payment: amount, date, method and payment reference. We never see your card number, UPI PIN or OTP, and we never ask for an OTP or PIN.</li>
 </ul>
 
@@ -71,20 +70,24 @@ footer a{color:#7a1f2b}
 <p>We do not sell them. We do not use them in advertising. We do not show them to anyone outside the team, except as described in section 4 and, if you agree separately, section 7.</p>
 
 <h2>4. Where AI and other companies come in</h2>
-<p>The film is AI-assisted, so some of what you give us is handled by tools run by other companies:</p>
+<p>The film is AI-assisted, so some of what you give us is handled by tools run by other companies. Our film tools do not send your photos to any AI service: the film is put together on our own computer. Two outside AI services get text only:</p>
 <ul>
-  <li><b>Script.</b> Your written answers, the names and how to say them are sent to an AI writing service (Claude, made by Anthropic) to draft the script. Your photos are not sent to it. A person on our team reads every script.</li>
-  <li><b>Narrator voice.</b> The script text, with the names in it, is sent to an AI voice service (<span data-cfg="voice_service">[VOICE SERVICE NAME]</span>) to make the narration. We do not copy anyone's voice.</li>
-  <li><b>Chat and payment.</b> The chat runs on WhatsApp. Payment runs on UPI or Razorpay.</li>
+  <li><b>Script.</b> Your written answers, the names and how to say them are sent to an AI writing service (<span data-cfg="writing_service">[WRITING SERVICE NAME]</span>) to write the script. Your photos are not sent to it. A person on our team reads every script.</li>
+  <li><b>Narrator voice.</b> The script text, with the names in it, is sent to an AI voice service (<span data-cfg="voice_service">[VOICE SERVICE NAME]</span>) to make the narration. Your photos are not sent to it either. We do not copy anyone's voice.</li>
+  <li>Those two services may keep that text for their own period. We cannot delete it there.</li>
+  <li><b>Chat and payment.</b> The chat runs on WhatsApp, which carries your photos and messages to us. Payment runs on UPI. <span data-lock="card_route_live" hidden>For buyers abroad, payment runs on the card payment page of <span data-cfg="card_provider">[CARD PAYMENT PROVIDER]</span>.</span></li>
 </ul>
 <p>Some of these companies may handle data on computers outside India.</p>
 
 <h2>5. Deletion</h2>
-<p>We delete them within 30 days, or sooner if you ask.</p>
+<p>If you do not buy, we delete your photos within 7 days of the day they arrive. We write to you in the chat on the day it is done.</p>
+<p>If you buy, we delete your photos within 30 days of the day we send the clean film, or sooner if you ask.</p>
 <ul>
-  <li><b>Within 30 days.</b> Your photos, voice notes, your own voice message, and our working files for your film are deleted within 30 days after we deliver your film. If you sent photos and did not order, they are deleted within 30 days after you sent them.</li>
+  <li><b>What is deleted.</b> Your photos, your voice notes and our working files for your film: your answers, the script, the narrator audio, the preview and the film.</li>
   <li><b>Sooner, on request.</b> Message us on WhatsApp and ask us to delete your photos. We delete them and tell you when it is done.</li>
   <li>Deletion covers the copies on our computers and the copies in our WhatsApp chat with you.</li>
+  <li>The small marked preview we sent you stays on your phone. We cannot take it back.</li>
+  <li>The text held by the two outside services in section 4 is kept or deleted by them, for their own period.</li>
   <li>We keep a deletion log: the order number and the date of deletion, with no photos and no names.</li>
   <li>After deletion we keep only the order record needed for accounts: date, occasion, amount, payment reference and where you found us. [ACCOUNTANT TO FILL: how long this record is kept.]</li>
 </ul>
@@ -95,7 +98,7 @@ footer a{color:#7a1f2b}
 
 <h2>7. Using a film as a sample</h2>
 <p>We show a film as a sample only with separate written consent. It is a separate question from the order. You can say no and still order.</p>
-<p>A sample may be shown on our page, in our ads and on our own social media pages. If you say yes and change your mind later, tell us and we take it down from all three. Copies that other people have already saved or shared are outside our control. [TEAM TO FILL: how many days taking it down takes.]</p>
+<p>We ask about three places one by one: our page, our paid ads and our social media posts. A film is shown only where you said yes. If you change your mind later, tell us and we take it down from all three. Copies that other people have already saved or shared are outside our control. [TEAM TO FILL: how many days taking it down takes.]</p>
 
 <h2>8. People who have died</h2>
 <p>We do not make a person who has died speak or move. Their photo can appear as a still photo.</p>
@@ -120,16 +123,20 @@ footer a{color:#7a1f2b}
   <h2>For the lawyer and the team (remove before launch)</h2>
   <ul>
     <li>Fill the [TEAM ...] and [ACCOUNTANT ...] lines. Name the voice service in config.js once chosen.</li>
-    <li>This draft counts the 30 days from delivery of the film, or from the day the photos arrived if there was no order. The offer only says "within 30 days". Confirm the starting point.</li>
-    <li>Check each outside service's own data terms (retention, training on customer data, location) before promising anything about them here.</li>
+    <li>Section 4 says what this kit's tools send: the script writer sends text, the voice step sends text, the film maker sends nothing. A person on the team must confirm that the team works no other way (no photo editor in the cloud, no transcription service for voice notes, no cloud backup of photos) before this page goes live.</li>
+    <li>The founders' decision gives 7 days for a buyer who does not buy, and does not say when they start. This draft counts from the day the photos arrive. Confirm.</li>
+    <li>The decision gives no period for a buyer who buys. This draft keeps 30 days from the day the clean film is sent, the earlier draft's number. The files must outlive the 3-day refund window. Set the period.</li>
+    <li>The two numbers are unpaid_delete_days and paid_delete_days in config.js. The offer page, the messages and this page must say the same; the page check in publish mode compares them.</li>
+    <li>Check each outside service's own data terms (how long it keeps text, training on customer data, location) before promising anything about them here.</li>
     <li>Check this draft against India's Digital Personal Data Protection Act and Rules. The founder's plan notes that the duties on consent and children's data take full effect on 13 May 2027, and says to follow them from day one.</li>
-    <li>Check the wording for data handled outside India, for children's data, and for the rights and complaint route a buyer must be told about.</li>
+    <li>Check the wording for data handled outside India, for children's data, and for the rights and complaint route a buyer must be told about. For buyers abroad, ask what UK and EU law adds.</li>
     <li>Deleting "the copies in our WhatsApp chat" is a manual step on the team's phone. The team must be able to keep it.</li>
+    <li>Whether the chat text may be kept to answer a late card dispute: ask the lawyer.</li>
   </ul>
 </aside>
 </main>
 <footer>
-  <p>Every film we make is AI-assisted. AI helps write the script. The narrator is an AI voice. A person checks every script and every film.</p>
+  <p>Every film we make is AI-assisted. Software writes the script. The narrator is an AI voice. A person checks every script and every film.</p>
   <p><span data-cfg="business_name">[BUSINESS NAME]</span>, <span data-cfg="business_address">[BUSINESS ADDRESS]</span></p>
   <noscript><p><b>Please turn on JavaScript to see our name, address and number.</b></p></noscript>
 </footer>
