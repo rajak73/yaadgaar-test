@@ -1,0 +1,35 @@
+{
+  "_note": "FIXED SAMPLE REPLY, WRITTEN BY HAND for the dry run and the tests. It was not produced by the AI service. It has the same shape as the service's reply.",
+  "refused": false,
+  "refusal_reason": "",
+  "script": "Saal 1991. Mahendra Singh Rathore ne sinchai vibhag mein junior engineer ke pad se naukri shuru ki. Parivaar ke Dada ji, Bhanwar Singh Rathore, chahte the ki beta engineer bane. Posting Jhansi, Banda aur Lucknow mein rahi. Office mein sab unhe Rathore sahab bulate the. Verma ji aur Khan sahab ke saath Banda ki nahar ka kaam: yahi woh kaam hai jis par unhe sabse zyada garv hai. 31 January 2027 ko, 36 saal ki service ke baad, Rathore sahab executive engineer ke pad se retire ho rahe hain. Parivaar mein hain Kamla Rathore, beta Vikram aur beti Shalini. Retirement ke baad Rathore sahab gaon mein baagbaani karna chahte hain. Vikram aur Shalini ki taraf se Papa ke liye ek hi baat: Papa, ab aapki baari hai aaram karne ki. Retirement bahut-bahut mubarak!",
+  "facts_used": [
+    {"kind": "year", "in_script": "1991", "from_answers": "Naukri 1991 mein shuru hui"},
+    {"kind": "name", "in_script": "Mahendra Singh Rathore", "from_answers": "Mahendra Singh Rathore"},
+    {"kind": "other", "in_script": "sinchai vibhag", "from_answers": "Sinchai vibhag"},
+    {"kind": "other", "in_script": "junior engineer", "from_answers": "Junior engineer ke pad se shuru kiya"},
+    {"kind": "relation", "in_script": "Dada ji", "from_answers": "Dada ji Bhanwar Singh Rathore"},
+    {"kind": "name", "in_script": "Bhanwar Singh Rathore", "from_answers": "Dada ji Bhanwar Singh Rathore"},
+    {"kind": "place", "in_script": "Jhansi", "from_answers": "Posting Jhansi, Banda aur Lucknow mein rahi"},
+    {"kind": "place", "in_script": "Banda", "from_answers": "Posting Jhansi, Banda aur Lucknow mein rahi"},
+    {"kind": "place", "in_script": "Lucknow", "from_answers": "Posting Jhansi, Banda aur Lucknow mein rahi"},
+    {"kind": "name", "in_script": "Rathore sahab", "from_answers": "Office mein sab unhe Rathore sahab bulate the"},
+    {"kind": "name", "in_script": "Verma ji", "from_answers": "Verma ji aur Khan sahab"},
+    {"kind": "name", "in_script": "Khan sahab", "from_answers": "Verma ji aur Khan sahab"},
+    {"kind": "year", "in_script": "31 January 2027", "from_answers": "Retirement 31 January 2027 ko hai"},
+    {"kind": "other", "in_script": "36 saal ki service", "from_answers": "Kul 36 saal ki service"},
+    {"kind": "other", "in_script": "executive engineer", "from_answers": "executive engineer ke pad se retire ho rahe hain"},
+    {"kind": "name", "in_script": "Kamla Rathore", "from_answers": "Mummy Kamla Rathore"},
+    {"kind": "name", "in_script": "Vikram", "from_answers": "beta Vikram"},
+    {"kind": "relation", "in_script": "beta", "from_answers": "beta Vikram"},
+    {"kind": "name", "in_script": "Shalini", "from_answers": "beti Shalini"},
+    {"kind": "relation", "in_script": "beti", "from_answers": "beti Shalini"},
+    {"kind": "relation", "in_script": "Papa", "from_answers": "Papa, ab aapki baari hai aaram karne ki"}
+  ],
+  "gaps": [
+    "Verma ji aur Khan sahab ke poore naam kya hain?",
+    "Banda ki nahar ka kaam kis saal hua? Saal milega to script mein aa sakta hai.",
+    "Gaon ka naam kya hai jahan Papa baagbaani karna chahte hain?"
+  ],
+  "not_done": []
+}

@@ -1,0 +1,28 @@
+{
+  "_note": "FIXED SAMPLE REPLY, WRITTEN BY HAND for the dry run and the tests. It was not produced by the AI service. It has the same shape as the service's reply.",
+  "refused": false,
+  "refusal_reason": "",
+  "script": "Saal 1987. Kanpur mein Ramesh Gupta aur Sunita Gupta ki shaadi hui. Shuru ke dinon mein dono Kidwai Nagar mein kiraye ke ek kamre mein rehte the. Papa kapde ki dukaan par kaam karte the. Har Sunday Papa scooter par sabko Moti Jheel ghumane le jaate the. Aur Mummy ke aloo ke parathe ke bina koi safar shuru nahi hota tha. Aaj yeh 40th anniversary hai. Beti Neha, beta Rohit aur poti Kiara ki taraf se Mummy aur Papa ke liye ek hi baat: aap dono hamari sabse badi taaqat hain. Aise hi saath rahiye. Anniversary bahut-bahut mubarak!",
+  "facts_used": [
+    {"kind": "year", "in_script": "1987", "from_answers": "Shaadi 1987 mein Kanpur mein hui"},
+    {"kind": "place", "in_script": "Kanpur", "from_answers": "Kanpur"},
+    {"kind": "name", "in_script": "Ramesh Gupta", "from_answers": "Ramesh Gupta"},
+    {"kind": "name", "in_script": "Sunita Gupta", "from_answers": "Sunita Gupta"},
+    {"kind": "place", "in_script": "Kidwai Nagar", "from_answers": "Kidwai Nagar"},
+    {"kind": "relation", "in_script": "Papa", "from_answers": "Ghar mein Papa aur Mummy"},
+    {"kind": "relation", "in_script": "Mummy", "from_answers": "Ghar mein Papa aur Mummy"},
+    {"kind": "place", "in_script": "Moti Jheel", "from_answers": "Moti Jheel"},
+    {"kind": "other", "in_script": "40th anniversary", "from_answers": "Yeh 40th anniversary hai"},
+    {"kind": "name", "in_script": "Neha", "from_answers": "Beti Neha"},
+    {"kind": "relation", "in_script": "Beti", "from_answers": "Beti Neha"},
+    {"kind": "name", "in_script": "Rohit", "from_answers": "beta Rohit"},
+    {"kind": "relation", "in_script": "beta", "from_answers": "beta Rohit"},
+    {"kind": "name", "in_script": "Kiara", "from_answers": "poti Kiara"},
+    {"kind": "relation", "in_script": "poti", "from_answers": "poti Kiara"}
+  ],
+  "gaps": [
+    "Papa ne kapde ki dukaan ke baad kya kaam kiya? Abhi script mein sirf shuru ke dinon ka kaam hai.",
+    "Kya Kiara ke alawa aur pote-potiyan hain jinka naam aana chahiye?"
+  ],
+  "not_done": []
+}

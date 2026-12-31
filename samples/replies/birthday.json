@@ -1,0 +1,26 @@
+{
+  "_note": "FIXED SAMPLE REPLY, WRITTEN BY HAND for the dry run and the tests. It was not produced by the AI service. It has the same shape as the service's reply.",
+  "refused": false,
+  "refusal_reason": "",
+  "script": "साल 1967। गोरखपुर में शारदा मिश्रा का जन्म हुआ। बचपन देवरिया में बीता। शादी के बाद वे लखनऊ आ गईं। 30 साल उन्होंने एक प्राइमरी स्कूल में हिंदी पढ़ाई। घर में सब उन्हें अम्मा बुलाते हैं। अम्मा सुबह 5 बजे उठती हैं। पौधों को पानी देना और रेडियो पर पुराने गाने सुनना उनकी आदत है। आज अम्मा का 60वाँ जन्मदिन है। बेटे अनिल और बेटी पूजा की तरफ़ से एक ही बात: अम्मा, आपने हमें पढ़ना ही नहीं, जीना सिखाया। जन्मदिन बहुत-बहुत मुबारक!",
+  "facts_used": [
+    {"kind": "year", "in_script": "1967", "from_answers": "Janm 1967 mein Gorakhpur mein hua"},
+    {"kind": "place", "in_script": "गोरखपुर", "from_answers": "Gorakhpur"},
+    {"kind": "name", "in_script": "शारदा मिश्रा", "from_answers": "Sharda Mishra"},
+    {"kind": "place", "in_script": "देवरिया", "from_answers": "Deoria"},
+    {"kind": "place", "in_script": "लखनऊ", "from_answers": "Lucknow"},
+    {"kind": "other", "in_script": "30 साल", "from_answers": "30 saal ek primary school mein Hindi padhai"},
+    {"kind": "name", "in_script": "अम्मा", "from_answers": "Ghar mein sab Amma bulate hain"},
+    {"kind": "other", "in_script": "5 बजे", "from_answers": "Subah 5 baje uthna"},
+    {"kind": "other", "in_script": "60वाँ जन्मदिन", "from_answers": "60th birthday hai"},
+    {"kind": "name", "in_script": "अनिल", "from_answers": "Beta Anil"},
+    {"kind": "relation", "in_script": "बेटे", "from_answers": "Beta Anil"},
+    {"kind": "name", "in_script": "पूजा", "from_answers": "beti Pooja"},
+    {"kind": "relation", "in_script": "बेटी", "from_answers": "beti Pooja"}
+  ],
+  "gaps": [
+    "अम्मा ने किस स्कूल में पढ़ाया? नाम बताएँगे तो स्क्रिप्ट में आ सकता है।",
+    "क्या पोते-पोतियों के नाम भी फ़िल्म में आने चाहिए?"
+  ],
+  "not_done": []
+}

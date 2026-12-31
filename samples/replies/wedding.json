@@ -1,0 +1,25 @@
+{
+  "_note": "FIXED SAMPLE REPLY, WRITTEN BY HAND for the dry run and the tests. It was not produced by the AI service. It has the same shape as the service's reply.",
+  "refused": false,
+  "refusal_reason": "",
+  "script": "Saal 2021. Pune ka ek office. Yahin Ananya Joshi aur Kartik Mehra mile. Pehli baat canteen ki chai par hui. Ananya, jinhe ghar mein sab Anu bulate hain, bachpan se Indore mein dance seekhti thi. Kartik Jaipur mein apne school ki cricket team ka captain tha. Aaj sangeet hai. Dulhan ki maa Suman Joshi, dulhe ke pitaji Prakash Mehra aur parivaar ki taraf se ek hi baat: Anu aur Kartik, tum dono ki chai hamesha garam rahe aur hansi kabhi kam na ho. Bahut-bahut badhai!",
+  "facts_used": [
+    {"kind": "year", "in_script": "2021", "from_answers": "Dono 2021 mein Pune ke ek office mein mile"},
+    {"kind": "place", "in_script": "Pune", "from_answers": "Pune ke ek office mein mile"},
+    {"kind": "name", "in_script": "Ananya Joshi", "from_answers": "Ananya Joshi"},
+    {"kind": "name", "in_script": "Kartik Mehra", "from_answers": "Kartik Mehra"},
+    {"kind": "name", "in_script": "Anu", "from_answers": "Ananya ko ghar mein sab Anu bulate hain"},
+    {"kind": "place", "in_script": "Indore", "from_answers": "Anu bachpan se Indore mein dance seekhti thi"},
+    {"kind": "place", "in_script": "Jaipur", "from_answers": "Kartik Jaipur mein apne school ki cricket team ka captain tha"},
+    {"kind": "other", "in_script": "sangeet", "from_answers": "Sangeet mein chalegi"},
+    {"kind": "relation", "in_script": "Dulhan ki maa", "from_answers": "Dulhan ki maa Suman Joshi"},
+    {"kind": "name", "in_script": "Suman Joshi", "from_answers": "Dulhan ki maa Suman Joshi"},
+    {"kind": "relation", "in_script": "dulhe ke pitaji", "from_answers": "dulhe ke pitaji Prakash Mehra"},
+    {"kind": "name", "in_script": "Prakash Mehra", "from_answers": "dulhe ke pitaji Prakash Mehra"}
+  ],
+  "gaps": [
+    "Dono ke parivaar kis shehar se hain? Abhi script mein sirf Indore, Jaipur aur Pune hain.",
+    "Kya dulhan ke pitaji aur dulhe ki maa ke naam bhi film mein aane chahiye?"
+  ],
+  "not_done": []
+}
