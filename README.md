@@ -21,6 +21,84 @@ Contents of this file:
 11. For the next engineer (voice and video tools)
 12. Known limits and open points
 
+Read "What changed in this version" first. It comes before section 1.
+
+
+## What changed in this version (31 December 2026, offer v3)
+
+The founders' decision of 31 December 2026 and the reader's list of changes
+turned the kit from the first two-week plan into a test in three stages. This
+is what is different, and where to read more. Nothing was pushed, sent or
+published: every change is in this folder only.
+
+**The offer (India).** `index.html` and `config.js` now carry offer v3:
+Rs 999 for 60 seconds and Rs 1,499 for 2 minutes, paid by UPI after the buyer
+has seen the whole film as a small marked preview; four fixed kinds of change
+(a name, a fact, a photo, the music track); an unpaid buyer's photos deleted
+within 7 days of the day they arrive. `docs/offer_v3.txt` says where each
+line comes from and what was left out. Gone from every page, message and
+policy: the 15-second clip, the buyer's own voice message, the version
+without music, the three files, delivery to the parents' number, a number of
+tracks, a number of sample films, "Nobody has bought yet", a reply-time
+promise, and every moving-photo or paid add-on line.
+
+**The abroad page and the two locks.** `abroad.html` is a separate page:
+$49 and $69, by card. It ships locked. Two values in `config.js` are locks,
+and only a person opens them:
+
+| Lock | Closed while | What stays shut |
+|---|---|---|
+| `card_route_live` | it is anything but `true` | `abroad.html` (a visitor sees "This page is not open yet"), the abroad first reply (message 01-ABROAD) and the card payment reply (07B), the three abroad ads, the abroad lines of the policy pages, and `check_pages.py --publish abroad`, which refuses |
+| `english_voice_checked_by` | it is empty | every mention of narration in English, on any page, message or ad |
+
+The first opens only after a foreign card charge and a refund have both
+worked and the provider has accepted the truthful description
+(`docs/stage0/payment_application_text.txt`) in writing. The second opens
+only after an English voice has been judged by outside listeners. The
+everyday page check fails if either lock is weakened. Details: section 8,
+"Abroad page (abroad.html) and the two locks".
+
+**The page check has two modes.**
+
+| Mode | Command | Use |
+|---|---|---|
+| Everyday | `python3 tools/check_pages.py` | Run on every change and in CI. Fails on a review or testimonial section, a broken page structure, an invented number, a phrase from the first plan, a wrongly stated delete period, or a weakened lock. Passes today. |
+| Publish | `python3 tools/check_pages.py --publish` (India) or `--publish abroad` | Run before anything goes in front of a buyer. Also fails on every open blank and `[TEAM:` note, a missing or unconsented sample, a delete period one of the three places does not state, a text that promises a spoken "preview" while no recording is set, Hinglish no native speaker has signed for, a DRAFT banner, and a WhatsApp button with no number. Fails today, as it should: the list it prints is the team's to-do list. |
+
+Details: section 8, "Page check (tools/check_pages.py)".
+
+**The message pack** (`whatsapp/message_pack.txt`) is rewritten to offer v3:
+34 replies. New ones cover a call about the preview (17), photos from a
+brother or sister (18), someone else paying (19) and "can I make this myself"
+(20). The consent message (04A) has two blanks only the team can fill; the
+pack tool does not print it for sending while they are open (exit code 4).
+A locked message exits with code 3.
+
+**The policy drafts** say the same as the page and the pack: the product, the
+two delete periods, both outside services by name, and the abroad lines
+behind the card lock. They keep their DRAFT banner.
+
+**The tracker.** A stage has no day 0 until a person runs `stage-start`;
+before that the report says "The India stage has not started" and prints no
+STOP for it. New commands: `second-sender` (a brother or sister sends photos
+for the same lead), `payer-other` (someone else pays) and `nonbuyer-call`
+(talked, declined or not reached, with the person's words).
+
+**The film maker.** `film.py final` is refused for a lead the tracker does
+not show as paid, unless the lead is a family the team knows or the film is
+a sample that is nobody's order (`--sample`). The preview's sound marker now
+sits in the nearest pause between narration lines to each 20-second point
+and skips a pause where a name could lie under it.
+
+**The stage 0 documents** are new, in `docs/stage0/`: the plain consent for
+day 2, the longer consent form (not to be used before a lawyer has read it),
+the ten-day runbook, the voice test protocol and score sheet, the time log,
+the call script for people who did not buy, and the payment application
+text. See the table in section 5.
+
+**Asked for and not built** is listed in section 10. **What only people can
+do** is section 7, rewritten for the three stages.
+
 
 ## 1. What this kit is
 
@@ -150,7 +228,9 @@ The points a program cannot check stay with people:
    in the message pack. Write that person's name in `hinglish_checked_by`.
 5. At least one real sample film is in `media/samples/` and in `samples`, with
    the parents' written consent for the page (`page_consent_date`). The films
-   are the stage 0 films of the team's own parents; the page says so.
+   are the stage 0 films of the team's own parents; the page says so. The
+   plain stage 0 consent does not cover the page: that needs tick B of the
+   longer form, after a lawyer has read it.
 6. The licensed instrumental tracks are in `media/music/` and in
    `music_tracks`, and each licence covers paid films made for clients.
 7. The payment account works: a Rs 1 payment and a refund have been tested,
@@ -340,57 +420,175 @@ overrule the printout):
 
 ## 7. Tasks only people can do
 
-No tool here can do these, and no one should try to automate them.
+No tool here can do these, and no one should try to automate them. Nothing in
+this kit sends a message, signs anything, takes a payment or decides to stop.
 
-- Free at least 5 GB of disk on the build laptop before any video work.
-- Choose the one named person who fronts the service. Real name, photo and
-  city on the page. A separate SIM with the WhatsApp Business app. Hours 9 am
-  to 9 pm India time. Aim to reply within 1 hour.
+**Before day 1**
+
+- The founders answer what their decision leaves open (see "The founders
+  still owe", below). Write the answers on the day 1 page of
+  `docs/stage0/runbook_10_days.txt` before any film is timed.
+- Name the people: the three who make a film of their own parents, the one
+  who opens the payment account in their own name, the one who fronts
+  WhatsApp from 9 am to 9 pm, and the native Hindi speaker who reads every
+  Hindi and Hinglish text. If nobody will do the first three, the test does
+  not start.
 - Check the working name: a trademark search and a web and Instagram search.
-- Decide the business identity that shows on the payment page. Ask a chartered
-  accountant which registration and tax rules apply, then write the true
-  sentence in `tax_line_en` and `tax_line_hinglish`.
-- Open the payment account and finish KYC. Make a UPI QR and a payment link.
-  Test a Rs 1 payment and a refund.
-- For buyers abroad: apply for foreign cards after domestic activation. Until
-  it is approved, the page keeps its "not live yet" line. Set the rupee amount
-  for UPI from abroad.
-- Book one hour with a lawyer: the AI label (wording, size, position), the
-  consent text (relatives in the photos, children, people who have died), the
-  privacy, refund and terms drafts, whether the music licences cover paid
-  client films, and what may be said about playing your own song.
-- Recruit 3 to 5 families the team knows for free sample films. Written
-  consent with two separate ticks: make the film, and show it publicly. Use
-  their words on the page only if they agree in writing, and only after
-  changing the page check on purpose (see section 8).
-- Listen to candidate narrator voices and pick one. Have 3 Hindi speakers
-  outside the team, one of them over 55, rate it. Test it on 20 common names.
-  It must be a stock voice from the service's own list, never a copy of a
-  person's voice. Then fill the `http` block in `tools/voice_settings.json`
-  and `voice_service` in `config.js` (section 8, voice step).
-- Pick 6 licensed instrumental tracks. Keep the licence receipts in one folder.
-- Have a native Hindi speaker read every Hinglish and Hindi line: the page,
-  the message pack, the fixed lines in the script writer.
-- Read every script against the buyer's answers, and watch every film to the
-  end, before it is sent. Check faces, names and facts.
-- Run every chat by hand. Write the delivery date and time in the chat. Never
-  ask for an OTP or PIN.
-- Set up the Meta ad account and run the ads. Each ad shows a real consented
-  sample film and states the price.
-- Phone or voice-chat with every buyer and every person who took a preview and
-  did not pay. Log exact words, without names. Aim for at least 15 talks.
+  If it is taken, change `brand_name` in `config.js`.
+- Free at least 5 GB of disk on the build laptop before any video work.
+
+**Consent and the lawyer**
+
+- Agree the wording of the plain stage 0 consent and fill its blanks
+  (`docs/stage0/consent_stage0_plain.txt`), among them where the parents'
+  photos are kept and the date they are deleted. Ask each parent yourself.
+  Keep each parent's own written answer and its date.
+- Hold one hour with a lawyer. The lawyer reads both consent documents, the
+  consent messages (04A, 04B), the six policy drafts, the AI label (wording,
+  size, position) and the call script for people who did not buy. Ask what
+  is needed for other adults in a photo, for children and for people who
+  have died; how long a buyer's photos may be kept after a paid film (the
+  kit says 30 days); and what must happen, and how fast, if a phone or
+  laptop with family photos is lost.
+- Only after the lawyer's changes: ask each parent, separately, for the page,
+  for paid ads and for social media (the ticks of
+  `docs/stage0/consent_form_long_draft.txt`). Get a yes from every other
+  adult shown, and a parent's yes for any child. Without a yes for paid ads
+  there is no ad film.
+- Fill the two blanks in message 04A, in all three languages.
+- Remove a DRAFT banner only when the lawyer has read that page. Set
+  `policy_date`.
+
+**The voice and the language**
+
+- Open accounts with the candidate voice services. Read each licence: stock
+  voices only, paid films for clients allowed, what happens to the text
+  sent. Switch off any use of the text for training where the account
+  allows it, before any real family's text is sent. Read the writing
+  service's data terms too.
+- Write the two voice test scripts (Hindi and Hinglish, a made-up family).
+  They are not in the kit.
+- Run the voice test with three Hindi speakers outside the team, one over 55
+  (`docs/stage0/voice_test_protocol.txt`). Choose the voice by ear. It must
+  be a stock voice from the service's own list, never a copy of a person's
+  voice. Then fill `tools/voice_settings.json` and `voice_service` in
+  `config.js`.
+- Have the native Hindi speaker read every Hinglish and Hindi line: both
+  pages, the message pack, the ads, the stage 0 consent, the call script
+  and the script writer's fixed lines. Write that person's name in
+  `hinglish_checked_by`.
+- Record or choose the spoken word "preview" for the preview, put its path in
+  `preview_marker.file` in `tools/film_settings.json`, and listen to it over
+  one sample film. Until then the preview plays a soft tone and no text may
+  promise a spoken word.
+- English narration: choose and judge an English voice with outside
+  listeners, with Indian names in the test, and write the judge's name in
+  `english_voice_checked_by`. Or decide that English is not offered and
+  leave the lock closed.
+
+**Money**
+
+- Decide the business form with a chartered accountant (one hour): which
+  registration and tax rules apply, and whether an account in a person's own
+  name can take foreign cards. Write the true tax sentences in `tax_line_en`,
+  `tax_line_hinglish` and `tax_line_abroad`. This kit gives no tax advice.
+- Open the payment account and finish KYC. Pay Rs 1 and refund it by day 7.
+  Write the name the payment screen showed in `payment_name`.
+- Check that every sentence of
+  `docs/stage0/payment_application_text.txt` is still true, then send it
+  unchanged to each provider. Keep every answer in writing. If a provider
+  says no, do not re-word it.
+- For the card route: make one foreign card charge and one refund, get the
+  provider's written acceptance of that text, and only then set
+  `card_route_live` to `true` and fill `card_provider` and
+  `card_statement_name`. Nothing else opens the abroad page.
+- One person keeps the spend list for every rupee (ads, tools, SIM, domain,
+  lawyer, accountant, payment fees) against the Rs 65,000 cap. No tool
+  checks the cap. From the first payment, look at disputes and payout dates
+  every day and tell the tracker (`card-dispute`, `payout-hold`).
 - Pay any refund the same day it is asked for. Log it.
+
+**The front person**
+
+- A separate SIM with the WhatsApp Business app, in the front person's real
+  name. Real name, photo and city in `config.js`. Hours 9 am to 9 pm India
+  time. The page promises no reply time.
+- Decide whether the front person takes WhatsApp voice calls on request
+  (`front_takes_calls`), and write every promised time in the buyer's local
+  time as well as India time.
+- Run every chat by hand. Never ask for an OTP or a PIN.
+- Ask every person who saw a preview and did not buy for a short call
+  (message 17), and call each one who does not say no
+  (`docs/stage0/non_buyer_call_script.txt`). Write their words in the
+  tracker, without names.
+- Keep the front phone and the laptop safe for family photos: gallery
+  auto-save off, cloud chat backup off or covered by the delete promise,
+  disk encryption and screen lock on, no personal phones or shared drives.
+
+**Films**
+
+- Make the three stage 0 films with a stopwatch on every step
+  (`docs/stage0/time_log_columns.txt`), play each to the parents, and write
+  down their words, among them what they say about the voice and the music.
+- Read every script against the buyer's answers, listen to every name, and
+  watch every preview and every clean film to the end before it is sent:
+  faces, names, facts, and that no sound marker lands on a name.
+- Look at the account, then mark the payment in the tracker. The film maker
+  makes the clean film only for a lead marked paid; it cannot see the bank.
+- Pick the licensed instrumental tracks, at least one quiet one. Read each
+  licence for four uses: paid films for clients, playing at a function, the
+  buyer posting the film, and a paid ad. Keep the receipts. Never a film
+  song.
+- Play one sample film on a real TV and on a projector, and send the clean
+  file through WhatsApp as a document to a second phone, before anyone tells
+  a buyer it is right for those.
+- Tell the tracker what only a person knows: the minutes spent on each step
+  of each film, whether a person had to edit the script or the film, a
+  second sender, a payer who is someone else.
+
+**Before anything goes in front of a buyer**
+
+- Fill every placeholder in `config.js` and every `[TEAM:` note, until
+  `python3 tools/check_pages.py --publish` prints READY (section 4).
+- Set up the Meta ad account and run the ads by hand. Each ad shows a real
+  sample film whose family said yes to paid ads, and states the price. Read
+  the ad rules, the WhatsApp Business policy and the click-to-WhatsApp rules
+  in a browser; in Ads Manager look for an AI disclosure control and switch
+  off automatic edits to pictures and text.
+- Run `stage-start india DATE` on the day the India ads begin, and not
+  before the stage 0 gate meeting.
+
+**Every day of the test**
+
 - Run the delete tool every morning (section 8). Then do what it cannot:
-  delete the photos and films in the WhatsApp chat on the team's phone, and
-  tell the family it is done.
-- Create the AI service key, keep it out of every file, and read the service's
-  data terms (section 8, script writer).
+  delete the photos and films in the WhatsApp chat on the team's phone, sign
+  the deletion log each week, and tell the family it is done.
 - Read the report every evening. Hold the decision meeting on day 14 of each
   stage, and at once when the report prints a stop rule as HIT. Apply the
-  numbers exactly as written.
-- Tell the tracker what only a person knows: the minutes spent on each step of
-  each film, whether a person had to edit the script or the film, a card
-  dispute, a payout the provider is holding.
+  numbers exactly as written. The stop decision is a person's.
+- Create the AI service key, keep it out of every file, and give it to the
+  tools by environment variable only.
+
+**The founders still owe** (the decision does not say; the kit chose the
+safest reading and marked it)
+
+- "Under 2 hours": each film, or the median.
+- Whether respelling a name for the voice counts as "a person had to edit".
+- Item 1 of stage 0 with a team of two.
+- The 15-previews stop rule: one count across the test, or one for each
+  stage.
+- How many rounds of the four fixed changes a buyer gets. The pages state no
+  number.
+- The delete period for a buyer who pays (the kit keeps 30 days from the day
+  the clean film is sent), and for the parents' photos in stage 0.
+- Whether a person who answers NO to message 17 is still called (the kit:
+  no), and what happens when the voice passes in Hindi and fails in Hinglish
+  (the kit: that language is not sold with that voice).
+- What the front person answers when a buyer abroad asks for the India
+  price, and whether a film in memory of someone is made at all. Neither
+  answer is in the message pack.
+- A real daily number of previews and films, if the page is ever to state
+  one.
 
 
 ## 8. How to use each tool
@@ -640,7 +838,7 @@ python3 tools/tracker.py delivered 1 --at "2027-01-07 11:20" --tool-cost 20
 python3 tools/tracker.py change-round 1 --at "2027-01-07 18:00"
 python3 tools/tracker.py change-request 1 --type name --text "the grandfather's name is said wrongly" --at "2027-01-07 18:05" --minutes 15
 python3 tools/tracker.py change-request 1 --type "a different ending" --at "2027-01-07 18:10"
-python3 tools/tracker.py note 1 --tag song --text "asked for a film song, took the no-music version"
+python3 tools/tracker.py note 1 --tag song --text "asked for a film song, was told we use licensed instrumental music only"
 python3 tools/tracker.py ad-day 2027-01-05 --spend 1000 --clicks 70
 python3 tools/tracker.py add-lead --source organic --stranger yes --occasion birthday --language bengali --at "2027-01-06 10:00"
 python3 tools/tracker.py refund-asked 1 --reason not-happy --at "2027-01-08 10:00"
@@ -1373,6 +1571,36 @@ The plan lists these as "do not build yet". None of them is in this kit:
   speak or move, celebrity faces or voices, or film songs without a licence.
 
 
+**Asked for by the reader of the launch desk's work, and not built in this
+version.** Each needs a person's decision first, or could not be tested here
+without a paid service:
+
+- Order-file fields for how each person is addressed (ji, Shri and so on) and
+  the order in which family members are named. Building it means changing
+  the prompt sent to the AI writing service, the checker that reads the
+  reply, and the facts list the buyer sees in two languages. Whether the
+  service then follows the two fields can only be seen by calling the paid
+  service, which this build did not do. Until then, write the form of
+  address in `people[].called`, and the wanted order in a `requests` line;
+  the person who reads the script checks both.
+- A refusal to render a customer preview while no recording of the spoken
+  word "preview" is set. Today the preview plays a soft tone, and the publish
+  check fails any text that promises a spoken word.
+- In the tracker: a label for "kept the preview", a count of languages and of
+  films in memory of someone that were asked for, a line for the abroad
+  stage's extra round, and a check of the Rs 65,000 cap.
+- In the delete tool: the checklist for what it cannot reach (the chat on the
+  phone, backups).
+- A check that a sample or an ad carries the right consent tick beyond the
+  dates in `config.js`.
+- A preflight for the voice service's settings, and the voice test pack (the
+  two test scripts and the coded clips).
+- A check of the clean film's size against WhatsApp's document limit beyond
+  the note the film maker prints.
+- Answers in the message pack for the India price asked from abroad and for a
+  film in memory of someone; refund replies in dollars.
+
+
 ## 11. For the next engineer (voice and video tools)
 
 The voice step and the film maker are built. The film maker follows the
@@ -1521,6 +1749,16 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
 - **A preview can still be screen-recorded.** The band and the marker make it
   not worth keeping; they do not make copying impossible.
 - **The CI workflow has not run on GitHub yet.** Nothing was pushed.
+- **Two leftovers of the first plan are still in the tools, and nothing a
+  buyer reads mentions them.** The film maker can still place a buyer's own
+  recording (`voice_message` in `film.json`); offer v3 does not sell it, so
+  leave the field out. The tracker still knows the first plan's free rounds
+  of changes (one for 60 seconds, two for 2 minutes) and says so when a film
+  goes past them; the offer states no number, and the founders have not set
+  one.
+- **The stage 0 documents have not been used with anyone.** They were drafted
+  by AI agents and corrected against the decision and the kit. The times in
+  the runbook are estimates. No lawyer has read either consent document.
 - **The tracker stores no names.** Finding a chat depends on saving the contact
   with the lead number.
 - **Token use is printed, cost in rupees is not.** Log the tool cost by hand
