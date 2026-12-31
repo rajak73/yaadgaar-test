@@ -1,0 +1,466 @@
+"""Rules for the whole repo, the team README and the CI file.
+
+One brand name in one place, no secrets, AI said on every page, standard
+library only, nothing the kit needs hidden by the ignore file, and a README
+whose commands and numbers match the tools. No network.
+"""
+
+import ast
+import contextlib
+import io
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from helpers import ROOT, html_pages, page_text, read
+
+import fill_pack
+import kitconfig
+import script_writer
+import tracker
+
+# Folders that hold a family's data or local tool state. Never read, never committed.
+PRIVATE_DIRS = {"orders", "renders", "media", "__pycache__", "node_modules"}
+TEXT_ENDINGS = (".py", ".js", ".html", ".txt", ".md", ".json", ".yml", ".yaml", ".css", ".cfg", ".toml")
+README = "README.md"
+CI_FILE = os.path.join(".github", "workflows", "ci.yml")
+
+
+def repo_files(private=False):
+    """Every file in the repo as a path relative to the root. The .git folder,
+    local tool folders and (unless private=True) the private folders are left out."""
+    found = []
+    for folder, dirs, files in os.walk(ROOT):
+        rel_folder = os.path.relpath(folder, ROOT)
+        keep = []
+        for name in dirs:
+            if name in (".git", ".claude", "__pycache__", "node_modules"):
+                continue
+            if not private and name in PRIVATE_DIRS:
+                continue
+            keep.append(name)
+        dirs[:] = sorted(keep)
+        for name in sorted(files):
+            if name == ".DS_Store" or name.endswith(".pyc"):
+                continue
+            found.append(os.path.normpath(os.path.join(rel_folder, name)))
+    return found
+
+
+def text_files():
+    names = [name for name in repo_files() if name.endswith(TEXT_ENDINGS) or os.path.basename(name) == ".gitignore"]
+    names.append(os.path.join("media", "README.txt"))
+    return names
+
+
+def readme_blocks():
+    """The lines inside the README's fenced code blocks."""
+    lines, inside = [], False
+    for line in read(README).split("\n"):
+        if line.startswith("```"):
+            inside = not inside
+        elif inside:
+            lines.append(line)
+    return lines
+
+
+def readme_commands(tool):
+    """Argument lists of every 'python3 tools/<tool> ...' line in the README's code blocks."""
+    prefix = "python3 tools/%s" % tool
+    return [shlex.split(line)[2:] for line in readme_blocks() if line.strip().startswith(prefix)]
+
+
+def readme_section(number):
+    """Text of one numbered '## N. Title' section of the README."""
+    text = read(README)
+    start = re.search(r"^## %d\. .*$" % number, text, re.M)
+    if not start:
+        return ""
+    rest = text[start.end():]
+    end = re.search(r"^## \d+\. ", rest, re.M)
+    return rest[:end.start()] if end else rest
+
+
+class BrandNameInOnePlace(unittest.TestCase):
+    def test_only_config_js_spells_the_brand_name(self):
+        brand = kitconfig.load_config()["brand_name"]
+        words = [re.escape(word) for word in brand.split()]
+        self.assertTrue(words)
+        pattern = re.compile(r"[\s_-]*".join(words), re.I)
+        for name in text_files():
+            if name == "config.js":
+                continue
+            with self.subTest(name):
+                self.assertIsNone(pattern.search(read(name)),
+                                  "%s spells the brand name. Read it from config.js instead." % name)
+
+    def test_config_js_spells_it_once(self):
+        brand = kitconfig.load_config()["brand_name"]
+        self.assertEqual(read("config.js").count(brand), 1)
+
+
+class NoSecretsInTheRepo(unittest.TestCase):
+    SHAPES = (
+        r"sk-ant-[A-Za-z0-9_-]{8,}",
+        r"\bsk-[A-Za-z0-9]{20,}",
+        r"rzp_(?:live|test)_[A-Za-z0-9]{6,}",
+        r"\bAKIA[0-9A-Z]{16}\b",
+        r"\bghp_[A-Za-z0-9]{20,}",
+        r"\bEAA[A-Za-z0-9]{40,}",
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        r"(?:API_KEY|SECRET|TOKEN|PASSWORD)\s*[=:]\s*[\"']?[A-Za-z0-9_\-]{16,}",
+    )
+
+    def test_no_key_shaped_text_in_any_file(self):
+        shapes = [re.compile(shape) for shape in self.SHAPES]
+        for name in text_files():
+            text = read(name)
+            for shape in shapes:
+                with self.subTest(name, shape=shape.pattern):
+                    self.assertIsNone(shape.search(text))
+
+    def test_no_env_file_is_kept_in_the_repo(self):
+        for name in repo_files():
+            self.assertFalse(os.path.basename(name).startswith(".env"), name)
+
+    def test_the_ignore_file_keeps_private_things_out(self):
+        lines = [line.strip() for line in read(".gitignore").split("\n")]
+        for wanted in (".env", ".env.*", "*.sqlite", "*.db", "orders/", "renders/", "media/*"):
+            self.assertIn(wanted, lines)
+
+    def test_the_key_comes_from_the_environment_only(self):
+        self.assertEqual(script_writer.KEY_ENV, "ANTHROPIC_API_KEY")
+        source = read("tools", "script_writer.py")
+        self.assertIn("environ.get(KEY_ENV)", source)
+        self.assertNotRegex(source, r"x-api-key[\"']\s*:\s*[\"']")
+
+
+class EveryPageSaysAiAssisted(unittest.TestCase):
+    def test_each_page_says_it(self):
+        pages = html_pages()
+        self.assertEqual(len(pages), 7)
+        for name in pages:
+            with self.subTest(name):
+                self.assertIn("AI-assisted", page_text(read(name)))
+
+
+class StandardLibraryOnly(unittest.TestCase):
+    def test_every_import_is_standard_library_or_our_own(self):
+        own = set()
+        for folder in ("tools", "tests"):
+            for name in os.listdir(os.path.join(ROOT, folder)):
+                if name.endswith(".py"):
+                    own.add(name[:-3])
+        allowed = set(sys.stdlib_module_names) | own
+        for name in repo_files():
+            if not name.endswith(".py"):
+                continue
+            tree = ast.parse(read(name), filename=name)
+            for node in ast.walk(tree):
+                modules = []
+                if isinstance(node, ast.Import):
+                    modules = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    modules = [node.module or ""]
+                for module in modules:
+                    with self.subTest(name, module=module):
+                        self.assertIn(module.split(".")[0], allowed)
+
+    def test_no_package_list_and_no_build_step(self):
+        for name in ("requirements.txt", "pyproject.toml", "setup.py", "Pipfile", "package.json", "Makefile"):
+            self.assertFalse(os.path.exists(os.path.join(ROOT, name)), name)
+
+
+class NothingNeededIsHiddenByTheIgnoreFile(unittest.TestCase):
+    """The ignore file skips every folder named orders or renders. A test
+    fixture put in such a folder would be left out of the commit without a word."""
+
+    KIT_FOLDERS = ("tools", "tests", "made_up", "whatsapp", "policies", "docs", ".github")
+
+    def test_no_kit_folder_holds_an_ignored_folder_name(self):
+        for top in self.KIT_FOLDERS:
+            for folder, dirs, files in os.walk(os.path.join(ROOT, top)):
+                for name in dirs:
+                    with self.subTest(os.path.relpath(os.path.join(folder, name), ROOT)):
+                        self.assertNotIn(name, ("orders", "renders", "media"))
+
+    def test_the_made_up_families_are_where_the_tools_look(self):
+        for name in script_writer.SAMPLE_NAMES:
+            self.assertTrue(os.path.isfile(os.path.join(script_writer.MADE_UP_ORDERS, name + ".json")), name)
+            self.assertTrue(os.path.isfile(os.path.join(script_writer.MADE_UP_REPLIES, name + ".json")), name)
+
+    def test_git_ignores_nothing_outside_the_private_places(self):
+        if not os.path.isdir(os.path.join(ROOT, ".git")) or not shutil.which("git"):
+            self.skipTest("not a git checkout")
+        done = subprocess.run(
+            ["git", "-C", ROOT, "ls-files", "--others", "--ignored", "--exclude-standard"],
+            capture_output=True, text=True, timeout=60)
+        if done.returncode != 0:
+            self.skipTest("git could not list the files: %s" % done.stderr.strip())
+        for name in done.stdout.split("\n"):
+            if not name:
+                continue
+            parts = name.split("/")
+            private = (
+                parts[0] in ("orders", "renders", "media", ".claude")
+                or "__pycache__" in parts
+                or parts[-1] == ".DS_Store"
+                or parts[-1].startswith(".env")
+                or parts[-1].endswith((".pyc", ".sqlite", ".db"))
+            )
+            with self.subTest(name):
+                self.assertTrue(private, "git ignores %s, so it would be missing from a fresh checkout" % name)
+
+
+class RepoStaysSmall(unittest.TestCase):
+    def test_the_kit_without_media_is_under_100_mb(self):
+        total = sum(os.path.getsize(os.path.join(ROOT, name)) for name in repo_files())
+        self.assertLess(total, 100 * 1024 * 1024)
+
+
+class ReadmeForTheTeam(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = read(README)
+
+    def test_it_has_the_parts_the_team_needs(self):
+        for heading in (
+            "## 1. What this kit is",
+            "## 2. What is in the folder",
+            "## 3. Rules that must stay true",
+            "## 4. Before the page goes live",
+            "## 5. The two-week hand test, day by day",
+            "## 6. Pass and kill numbers",
+            "## 7. Tasks only people can do",
+            "## 8. How to use each tool",
+            "## 9. One order, from first message to deleted photos",
+            "## 10. Not built, on purpose",
+            "## 11. For the next engineer (voice and video tools)",
+            "## 12. Known limits and open points",
+        ):
+            self.assertIn("\n" + heading + "\n", self.text)
+
+    def test_the_pass_and_kill_numbers_are_the_trackers(self):
+        section = " ".join(readme_section(6).split())
+        budget = "Rs {:,}".format(tracker.AD_BUDGET_INR)
+        end = "%d %s" % (tracker.TEST_END.day, tracker.TEST_END.strftime("%B %Y"))
+        for wanted in (
+            "PASS: %d or more paid orders from strangers by the end of day 14 (%s)" % (tracker.PASS_ORDERS, end),
+            "Ad spend stays at %s, so ads cost Rs %s or less per order"
+            % (budget, "{:,}".format(tracker.AD_COST_PER_ORDER_MAX_INR)),
+            "No more than %d of the first %d buyers ask for their money back"
+            % (tracker.MAX_REFUND_ASKS_IN_FIRST_BUYERS, tracker.FIRST_BUYERS),
+            "No family's function date is missed",
+            "KILL: %d or fewer paid orders from strangers by the end of day 14, after the full %s of ads has run"
+            % (tracker.KILL_ORDERS, budget),
+            "with at least %d buyers, more than %d in %d asks for money back"
+            % ((tracker.EARLY_KILL_MIN_BUYERS,) + tuple(tracker.EARLY_KILL_REFUND_SHARE)),
+            "two families' function dates are missed",
+            "IN BETWEEN: %d to %d orders" % (tracker.KILL_ORDERS + 1, tracker.PASS_ORDERS - 1),
+        ):
+            with self.subTest(wanted):
+                self.assertIn(wanted, section)
+        self.assertEqual(tracker.EARLY_KILL_MISSED_DATES, 2)
+
+    def test_the_dates_and_the_day_9_check_are_the_trackers(self):
+        section = " ".join(readme_section(5).split())
+        day0 = "%d %s" % (tracker.TEST_DAY0.day, tracker.TEST_DAY0.strftime("%B %Y"))
+        end = "%d %s" % (tracker.TEST_END.day, tracker.TEST_END.strftime("%B %Y"))
+        self.assertIn("Day 0 is %s. Day 14 is %s." % (day0, end), section)
+        self.assertIn("after Rs {:,} of ads: if fewer than {} strangers have sent photos".format(
+            tracker.DAY9_AD_SPEND_INR, tracker.DAY9_MIN_STRANGERS_WITH_PHOTOS), section)
+
+    def test_it_says_where_ai_is_used_and_what_is_not_checked(self):
+        flat = " ".join(self.text.split())
+        for wanted in (
+            "AI-assisted",
+            "AI is used here",
+            "A person must still read every script",
+            "has never been run for real",
+            "has not been read by a native speaker",
+            "are not legal advice",
+            "DRAFT: a lawyer must review this before it goes live",
+            "ANTHROPIC_API_KEY",
+            "python3 -m unittest discover -s tests -v",
+        ):
+            with self.subTest(wanted):
+                self.assertIn(wanted, flat)
+
+    def test_every_file_it_names_exists(self):
+        named = set(re.findall(r"`((?:tools|tests|policies|whatsapp|docs|made_up|\.github)/[A-Za-z0-9_./-]+)`",
+                               self.text))
+        named |= set(re.findall(r"python3 (tools/[a-z_]+\.py)", self.text))
+        self.assertGreater(len(named), 10)
+        for name in sorted(named):
+            with self.subTest(name):
+                self.assertTrue(os.path.exists(os.path.join(ROOT, name.rstrip("/"))), name)
+
+    def test_every_tool_is_explained(self):
+        for name in sorted(os.listdir(os.path.join(ROOT, "tools"))):
+            if name.endswith((".py", ".json")):
+                with self.subTest(name):
+                    self.assertIn("tools/" + name, self.text)
+
+    def test_the_config_table_lists_every_key_and_no_other(self):
+        keys = set(kitconfig.load_config())
+        start = self.text.index("### config.js")
+        table = self.text[start:self.text.index("###", start + 5)]
+        listed = set(re.findall(r"^\| `([a-z_]+)` \|", table, re.M))
+        self.assertEqual(listed, keys)
+
+    def test_the_order_file_table_matches_the_script_writer(self):
+        start = self.text.index("#### The order file")
+        part = self.text[start:self.text.index("### Page check", start)]
+        block = part.split("```")[1]
+        for field in ("order_id", "occasion", "language", "seconds", "consent_reply", "people", "answers",
+                      "requests", "name", "say_as", "relation", "called", "called_say_as", "deceased"):
+            with self.subTest(field):
+                self.assertIn('"%s"' % field, block)
+        # The made-up families carry exactly these fields, plus their "_note".
+        for name in script_writer.SAMPLE_NAMES:
+            order = script_writer.load_order(os.path.join(script_writer.MADE_UP_ORDERS, name + ".json"))
+            for field in ("order_id", "occasion", "language", "seconds", "people", "answers", "requests"):
+                self.assertIn(field, order)
+
+    def test_the_word_limits_it_states_are_the_settings(self):
+        limits = script_writer.load_settings()["word_limits"]
+        self.assertIn("%d words for 60 seconds and %d for 120 seconds" % (limits["60"], limits["120"]),
+                      " ".join(self.text.split()))
+
+    def test_the_script_json_fields_it_lists_are_the_ones_written(self):
+        order = script_writer.load_order(os.path.join(script_writer.MADE_UP_ORDERS, "anniversary.json"))
+        reply = script_writer.load_reply_file(os.path.join(script_writer.MADE_UP_REPLIES, "anniversary.json"))
+        result = script_writer.check_script(order, reply, 140)
+        result.update(source="dry-run", model="", calls=0, usage={"input_tokens": 0, "output_tokens": 0})
+        folder = tempfile.mkdtemp(prefix="kit_readme_test_")
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        script_writer.save(result, "text", folder)
+        with open(os.path.join(folder, "script.json"), encoding="utf-8") as handle:
+            written = json.load(handle)
+        section = readme_section(11)
+        part = section[section.index("**`script.json`.**"):section.index("**Config names.**")]
+        listed = set(re.findall(r"`([a-z_]+)`", part)) - {"ready", "refused", "not_ready"}
+        name_fields = set(written["names"][0])
+        self.assertEqual(listed - name_fields, set(written) - name_fields)
+        self.assertTrue(name_fields <= listed)
+        self.assertIs(written["ai_assisted"], True)
+        self.assertEqual(written["status"], "ready")
+
+
+class ReadmeCommandsRun(unittest.TestCase):
+    """Every command line in the README's code blocks is run here, so the
+    README cannot drift away from the tools. Throwaway files only."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="kit_readme_test_")
+        self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
+
+    def test_the_tracker_walkthrough_runs_in_order(self):
+        commands = readme_commands("tracker.py")
+        self.assertGreaterEqual(len(commands), 18)
+        database = os.path.join(self.folder, "t.sqlite")
+        used = set()
+        for argv in commands:
+            used.add(argv[0])
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = tracker.main(["--db", database] + argv)
+            with self.subTest(" ".join(argv)):
+                self.assertEqual(code, 0, err.getvalue())
+        every = {"add-lead", "photos", "preview", "paid", "delivered", "change-round", "refund-asked",
+                 "refund-paid", "ad-day", "minutes", "cost", "photos-deleted", "note", "list", "show", "report"}
+        self.assertEqual(used, every)
+
+    def test_the_walkthrough_report_counts_what_was_entered(self):
+        database = os.path.join(self.folder, "t.sqlite")
+        report = ""
+        for argv in readme_commands("tracker.py"):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                tracker.main(["--db", database] + argv)
+            if argv[0] == "report" and "--as-of" in argv:
+                report = out.getvalue()
+        self.assertRegex(report, r"Paid orders from strangers \.+ 1 ")
+        self.assertRegex(report, r"Ad clicks \.+ 70")
+        self.assertIn("bengali 1", report)
+        self.assertIn("VERDICT: IN BETWEEN (NOT FINAL)", report)
+
+    def test_the_message_pack_commands_run(self):
+        commands = readme_commands("fill_pack.py")
+        self.assertGreaterEqual(len(commands), 5)
+        for argv in commands:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = fill_pack.main(argv)
+            with self.subTest(" ".join(argv)):
+                self.assertEqual(code, 0)
+
+    def test_the_script_writer_dry_runs_run_without_a_key(self):
+        commands = [argv for argv in readme_commands("script_writer.py") if "--dry-run" in argv]
+        self.assertGreaterEqual(len(commands), 2)
+        for argv in commands:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = script_writer.main(argv, environ={})
+            with self.subTest(" ".join(argv)):
+                self.assertEqual(code, 0)
+                self.assertIn("No AI service was called", out.getvalue())
+
+    def test_the_other_script_writer_commands_use_real_options(self):
+        commands = [argv for argv in readme_commands("script_writer.py") if "--dry-run" not in argv]
+        self.assertGreaterEqual(len(commands), 3)
+        known = {"--check", "--save", "--reply", "--max-words", "--settings"}
+        for argv in commands:
+            self.assertTrue(argv[0].startswith("orders/") and argv[0].endswith("/order.json"), argv)
+            for word in argv[1:]:
+                if word.startswith("--"):
+                    self.assertIn(word, known)
+
+    def test_a_real_order_without_a_key_sends_nothing(self):
+        # The README says the tool calls the service only when the key is set.
+        order = os.path.join(script_writer.MADE_UP_ORDERS, "anniversary.json")
+
+        def no_call(*args, **kwargs):
+            raise AssertionError("the service was called without a key")
+
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = script_writer.main([order], environ={}, urlopen=no_call)
+        self.assertEqual(code, 2)
+        self.assertIn("ANTHROPIC_API_KEY is not set", err.getvalue())
+
+
+class CiWorkflow(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = read(CI_FILE)
+
+    def test_it_runs_the_page_check_and_then_the_tests(self):
+        check = self.text.index("run: python3 tools/check_pages.py")
+        tests = self.text.index("run: python3 -m unittest discover -s tests -v")
+        self.assertLess(check, tests)
+
+    def test_it_runs_on_every_push_and_pull_request(self):
+        self.assertRegex(self.text, r"(?m)^on:\n  push:\n  pull_request:\n")
+
+    def test_a_failure_cannot_be_waved_through(self):
+        for banned in ("continue-on-error", "|| true", "if: always()", "if: failure()"):
+            self.assertNotIn(banned, self.text)
+
+    def test_it_uses_no_secret_and_can_only_read(self):
+        self.assertNotIn("secrets.", self.text)
+        self.assertNotIn("ANTHROPIC_API_KEY", self.text)
+        self.assertRegex(self.text, r"(?m)^permissions:\n  contents: read\n")
+
+    def test_it_is_plain_yaml_without_tabs(self):
+        self.assertNotIn("\t", self.text)
+        self.assertTrue(self.text.endswith("\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()
