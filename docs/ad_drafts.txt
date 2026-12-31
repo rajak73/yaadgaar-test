@@ -45,7 +45,7 @@
 NOTE: The Hinglish was written by AI. A native Hindi speaker on the team must read it before use.
 NOTE: The words are the reader's shortened version. Keep them identical to the India page and message 01.
 --- PICTURE OR CLIP ---
-The first 15 seconds of one team member's own parents' sample film (written consent that covers ads): still photos with slow zoom, the "AI-assisted" line visible, licensed track only, then an end card: "Poori film pehle dekhiye. Rs 999."
+The opening seconds of one team member's own parents' sample film (written consent that covers ads): still photos with slow zoom, the "AI-assisted" line visible, licensed track only, then an end card: "Poori film pehle dekhiye. Rs 999."
 --- PRIMARY TEXT ---
 Mummy-Papa ki anniversary ke liye, family photos se 60 second ki film. Ek awaaz Hindi mein unki kahani sunati hai.
 
@@ -92,7 +92,7 @@ LOCK: card_route_live
 NOTE: Do not run until the card route is live.
 NOTE: Nothing about the viewer's ethnicity, religion or age. No "like you" wording.
 --- PICTURE OR CLIP ---
-The first 15 seconds of a sample film of a team member's parents (written consent that covers ads), with captions of the narration, the "AI-assisted" line visible, then an end card: "Watch the whole film first. $49."
+The opening seconds of a sample film of a team member's parents (written consent that covers ads), with captions of the narration, the "AI-assisted" line visible, then an end card: "Watch the whole film first. $49."
 --- PRIMARY TEXT ---
 A 60-second film for Mummy-Papa's anniversary, made from your family's photos. A narrator tells their story in Hindi or Hinglish.
 

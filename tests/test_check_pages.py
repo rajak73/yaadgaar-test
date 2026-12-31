@@ -170,14 +170,15 @@ class CommandLine(unittest.TestCase):
     def test_a_bad_page_fails_with_exit_1_and_names_the_line(self):
         with tempfile.TemporaryDirectory() as folder:
             os.mkdir(os.path.join(folder, "policies"))
-            with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as handle:
-                handle.write("<h1>Films</h1>\n<p>We have no customer reviews yet.</p>\n")
+            # Not the offer page (no offer structure is asked of it), and it says AI-assisted.
+            with open(os.path.join(folder, "films.html"), "w", encoding="utf-8") as handle:
+                handle.write("<h1>AI-assisted films</h1>\n<p>We have no customer reviews yet.</p>\n")
             with open(os.path.join(folder, "policies", "about.html"), "w", encoding="utf-8") as handle:
-                handle.write("<h1>About</h1>\n\n<h2>Testimonials</h2>\n")
+                handle.write("<h1>About our AI-assisted films</h1>\n\n<h2>Testimonials</h2>\n")
             code, text = self.run_main(root=folder)
         self.assertEqual(code, 1)
         self.assertIn("policies/about.html:3: heading:", text)
-        self.assertNotIn("index.html:", text)
+        self.assertNotIn("films.html:", text)
         self.assertIn("FAILED: 1 problem in 1 of 2 files.", text)
 
     def test_named_files_only(self):
@@ -205,10 +206,11 @@ class CommandLine(unittest.TestCase):
                 with open(os.path.join(folder, sub, "x.html"), "w", encoding="utf-8") as handle:
                     handle.write("<h2>Reviews</h2>\n")
             with open(os.path.join(folder, "config.js"), "w", encoding="utf-8") as handle:
-                handle.write('window.KIT_CONFIG = {"note": "testimonial"};\n')
-            with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as handle:
-                handle.write("<h1>Films</h1>\n")
-            self.assertEqual(check_pages.find_files(folder), ["index.html"])
+                handle.write('window.KIT_CONFIG = {"note": "testimonial", "unpaid_delete_days": 7, '
+                             '"paid_delete_days": 30};\n')
+            with open(os.path.join(folder, "films.html"), "w", encoding="utf-8") as handle:
+                handle.write("<h1>AI-assisted films</h1>\n")
+            self.assertEqual(check_pages.find_files(folder), ["films.html"])
             self.assertEqual(self.run_main(root=folder)[0], 0)
 
 

@@ -1,20 +1,51 @@
 #!/usr/bin/env python3
-"""Fail if any page carries a testimonial or review section. Standard library only.
+"""Page check, in two modes. Standard library only. No AI is used. No network.
 
-WHY
-The service is new. It has no customer reviews, and the team has promised
-never to write any. A page that shows reviews, star ratings or quoted praise
-would be a lie to a buyer. This check runs in CI and in the tests, so such a
-section cannot come back by accident.
+EVERYDAY MODE (the tests and CI run this on every push)
+    python3 tools/check_pages.py
+Reads every page, the message pack and the ad drafts, and fails if:
+  reviews     a page carries a testimonial or review section (the rules are below);
+  structure   an offer page lost a part it must have: its sections, the sample
+              block above all other text and shipped hidden, the one WhatsApp
+              button, no form, no outside file, only config keys that exist;
+  honesty     a page does not say "AI-assisted"; a page, message or ad counts
+              customers or films, offers a moving photo or a paid extra, or
+              pushes with a deadline;
+  first-plan  a phrase of the first plan is left: $29 or $39, the 15-second
+              clip, face movement, a provider's name, "6 tracks", the extra
+              delivery files, the names recording, free rounds of changes, or a
+              delete period for an unpaid buyer that is not the decision's;
+  lock        one of the two locks has been weakened (below).
 
-USE
-    python3 tools/check_pages.py              every page in the repo, and the two locks
-    python3 tools/check_pages.py index.html   named files only (the review rules only)
-    python3 tools/check_pages.py --publish abroad
-                                              refuses while card_route_live is false
+PUBLISH MODE (a person runs this before anything goes in front of a buyer)
+    python3 tools/check_pages.py --publish            the India page, the policies,
+                                                      the India messages and ads
+    python3 tools/check_pages.py --publish abroad     the same for buyers abroad;
+                                                      REFUSED while card_route_live
+                                                      is false in config.js
+Everything the everyday mode checks, and it also fails if:
+  blank          a square-bracket blank is visible: a config.js value that is
+                 still a [PLACEHOLDER], or a blank typed into the text;
+  team-note      a note that starts "TEAM:" is visible;
+  samples        the sample list in config.js is empty, or lists a file that is
+                 not there;
+  delete-period  the page, the policies and the messages do not all state the
+                 two delete periods of config.js, in the standard words;
+  marker         a text says a voice says "preview" in the preview, but
+                 tools/film_settings.json names no marker recording, so the
+                 preview would play a chime;
+  native-speaker hinglish_checked_by is empty: nobody has read the Hindi and
+                 Hinglish that AI wrote;
+  draft          a policy page still carries its DRAFT line: no lawyer has
+                 signed it off;
+  button         the WhatsApp number is not set, so the button is off.
+Publish mode reads files and prints. It publishes nothing.
+
+OTHER USE
+    python3 tools/check_pages.py index.html   named files: the review rules only
     exit 0: nothing found.  exit 1: something found.  exit 2: no page to check.
 
-THE TWO LOCKS (held on every run without file names)
+THE TWO LOCKS (held in both modes)
   card_route_live            While this value in config.js is not true, everything
                              for buyers abroad stays shut. On a page, dollar prices
                              and card payment may appear only inside an element with
@@ -23,6 +54,11 @@ THE TWO LOCKS (held on every run without file names)
                              abroad carries the line "LOCK: card_route_live".
   english_voice_checked_by   While this value is empty, no page, message or ad may
                              mention narration in English.
+
+THE REVIEW RULES
+The service is new. It has no customer reviews, and the team has promised
+never to write any. A page that shows reviews, star ratings or quoted praise
+would be a lie to a buyer.
 
 WHAT IT READS
 Every .html file, and every .js file except config.js (config.js holds the
@@ -55,6 +91,7 @@ If real buyers have written real reviews and the team decides to show them,
 change this rule on purpose, in a commit that says so. Do not work around it.
 """
 
+import json
 import os
 import re
 import sys
@@ -92,6 +129,72 @@ ENGLISH_ALLOWED = [re.compile(p, re.I) for p in (
 )]
 AD_PARTS = ("PICTURE OR CLIP", "PRIMARY TEXT", "HEADLINE")
 AD_MARKETS = ("INDIA", "ABROAD")
+FILM_SETTINGS = os.path.join("tools", "film_settings.json")
+
+# --- structure of the two offer pages ---------------------------------------------
+PAGE_SECTIONS = ("headline", "ai", "price", "steps", "promise", "film", "who", "faq")
+# page -> id prefixes of its language copies ("" for a page in one language)
+OFFER_PAGES = {INDIA_PAGE: ("hi-", "en-"), ABROAD_PAGE: ("",)}
+BANNED_TAGS = ("form", "textarea", "select", "button", "iframe", "object", "embed", "link")
+MEDIA_TAGS = ("video", "audio", "img", "picture", "source")
+
+# --- honesty ------------------------------------------------------------------------
+AI_WORDS = "AI-assisted"
+COUNT_PATTERN = re.compile(
+    r"\d[\d,]*\+?\s*(?:happy\s+|khush\s+)?(?:families|customers|buyers|parivar\w*|grahak\w*|films? made|"
+    r"filmein ban|orders? (?:done|delivered))", re.I)
+MOVING_OR_EXTRA = [re.compile(p, re.I) for p in (
+    r"face movement", r"moving[- ]photos?", r"moving clip", r"photos? (?:that|which) moves?",
+    r"chehre mein movement", r"movement maang", r"animated? (?:photo|face)",
+    r"add-?ons?\b", r"paid extras?", r"extra charge", r"\bupgrade",
+)]
+# The page's own promise that there is none is not an offer.
+MOVING_OR_EXTRA_ALLOWED = [re.compile(p, re.I) for p in (
+    r"no moving[- ]photos?", r"no paid extras?", r"no paid add-?ons?", r"no moving faces",
+)]
+PRESSURE = re.compile(r"\bhurry\b|offer ends|limited time|only \d+ (?:slots?|left)|last chance|jaldi kijiye", re.I)
+
+# --- phrases of the first plan --------------------------------------------------------
+FIRST_PLAN = [(re.compile(p, re.I), why) for p, why in (
+    (r"\$\s?29\b|\$\s?39\b", "the first plan's prices abroad; the decision says $49 and $69"),
+    (r"15[- ]second|15 sec\b|15 सेकंड", "the 15-second clip; the buyer now sees the whole film"),
+    (r"face movement|chehre mein movement|moving[- ]photo", "face movement; photos stay still"),
+    (r"razorpay", "a payment provider's name; the page says UPI and the name on the payment screen"),
+    (r"\b6 (?:licensed )?(?:instrumental )?tracks\b|\b1 of 6\b|\b6 licensed dhun|6 लाइसेंस", "a count of 6 tracks"),
+    (r"30[- ]second|vertical cut|status (?:video|cut)|plays with one tap|seedha chalne wala|स्टेटस वीडियो",
+     "the extra delivery files; the buyer gets one clean film"),
+    (r"names? recording|recording of the narrator saying|naamon ki recording|नामों की रिकॉर्डिंग",
+     "the separate names recording; names are heard inside the whole-film preview"),
+    (r"free rounds? of changes|round of changes|baar badlav|free round", "free rounds of changes; "
+     "the decision fixes four change types and sets no number of rounds"),
+    (r"Indian bank account|Indian account ke UPI", "UPI for buyers abroad; abroad is card only"),
+    (r"20[- ]second voice message|20 second ka voice message", "the buyer's own voice message at the end"),
+    (r"parents' number|Mummy-Papa ke number par", "timed delivery to the parents' number"),
+)]
+# Files held to the first-plan rules. The message pack and the policy drafts
+# join this list when they are brought to offer v3.
+FIRST_PLAN_PAGES = (INDIA_PAGE, ABROAD_PAGE)
+FIRST_PLAN_PACK = False
+FIRST_PLAN_ADS = True
+
+# --- the two delete periods, said the standard way ------------------------------------
+# unpaid buyers: within N days of the day the photos arrive (config: unpaid_delete_days)
+# paid buyers:   within N days of the day the clean film is sent (config: paid_delete_days)
+DELETE_WORDS = re.compile(r"delet|erase|डिलीट|मिटा", re.I)
+DAY_COUNT = re.compile(r"(\d+)\s*(?:days?\b|din\b|दिन)", re.I)
+UNPAID_WORDS = re.compile(
+    r"do(?:es)? not buy|did not buy|not buy\b|unpaid|do(?:es)? not pay|did not pay|not paid|"
+    r"nahi khareed|na khareed|pay nahi|नहीं ख़रीद|नहीं खरीद|न ख़रीद|न खरीद", re.I)
+PAID_WORDS = re.compile(
+    r"\bif you buy\b|\byou buy\b|\bbuyer who (?:has )?paid\b|\bpaid\b|after payment|"
+    r"khareedte hain|khareed lete|ख़रीदते हैं|खरीदते हैं", re.I)
+ARRIVE_WORDS = re.compile(r"arriv|aane ke din|आने के दिन", re.I)
+
+SPOKEN_PREVIEW = re.compile(
+    r"says? \"preview\"|spoken \"preview\"|\"preview\" sunai|bole gaye \"preview\"|\"preview\" सुनाई|"
+    r"spoken word|bole gaye shabd", re.I)
+BLANK = re.compile(r"\[[^\[\]{}]{2,}\]")
+OPTIONAL_KEYS = ("card_consent_line",)
 
 VOID_TAGS = {
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
@@ -200,6 +303,7 @@ CODE_WORDS = re.compile(
     r"|aggregateRating|ratingValue|reviewCount|[★☆⭐]", re.I)
 # A title is short. Longer text caught by an unclosed tag is body text.
 HEADING_MAX_CHARS = 300
+REVIEW_KINDS = {"label", "heading", "quote", "rating", "claim", "structured", "widget", "script"}
 
 
 class Problem:
@@ -488,6 +592,7 @@ class Reader(HTMLParser):
 
     blocks  dicts: line, text, lock. A value filled in from config.js shows as
             {cfg:key}. lock is the data-lock key the block sits inside, or "".
+    tags    every start tag with its attributes, in page order
     locks   every element that carries data-lock: (line, tag, key, has hidden)
     links   every href: (line, href)
     cfg     every data-cfg key the page uses: (line, key, lock)
@@ -500,7 +605,7 @@ class Reader(HTMLParser):
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.blocks, self.locks, self.links, self.cfg = [], [], [], []
+        self.blocks, self.locks, self.links, self.cfg, self.tags = [], [], [], [], []
         self.open = []                   # (tag, mode, lock): mode is "skip", "cfg" or "text"
         self.parts, self.part_line, self.part_lock = [], None, ""
 
@@ -530,6 +635,7 @@ class Reader(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        self.tags.append((self.line(), tag, attrs))
         if tag in BLOCK_TAGS or "data-lock" in attrs:
             self.cut()
         if "href" in attrs:
@@ -546,12 +652,15 @@ class Reader(HTMLParser):
         if (tag in self.SKIP_TAGS or attrs.get("id") == "team-note"
                 or (tag == "label" and "lang" in classes) or self.mode_now() == "skip"):
             mode = "skip"
-        elif "data-cfg" in attrs:
+        elif "data-cfg" in attrs or "data-needs" in attrs:
+            # data-cfg: the script puts the config value here. data-needs: the
+            # script replaces the placeholder (a photo) when the config value is set.
+            key = attrs.get("data-cfg") or attrs.get("data-needs")
             mode = "cfg"
             if self.mode_now() == "text":
-                self.cfg.append((self.line(), attrs["data-cfg"], lock or self.lock_now()))
+                self.cfg.append((self.line(), key, lock or self.lock_now()))
                 self.open.append((tag, mode, lock))
-                self.add("{cfg:%s}" % attrs["data-cfg"])
+                self.add("{cfg:%s}" % key)
                 return
         else:
             mode = "text"
@@ -648,7 +757,7 @@ def parse_ads(text):
 def load_kit(root=ROOT):
     """Everything a buyer could read, loaded once: the config, each page as a
     Reader, the messages and the ad drafts. A file that is not there is left out."""
-    kit = {"root": root, "config": {}, "pages": {}, "messages": [], "ads": [], "problems": []}
+    kit = {"root": root, "config": {}, "pages": {}, "sources": {}, "messages": [], "ads": [], "problems": []}
     config_path = os.path.join(root, CONFIG_FILE)
     if os.path.isfile(config_path):
         try:
@@ -658,7 +767,9 @@ def load_kit(root=ROOT):
     for rel in find_files(root):
         if rel.endswith(".html"):
             with open(os.path.join(root, rel), encoding="utf-8") as handle:
-                kit["pages"][rel.replace(os.sep, "/")] = read_page(handle.read())
+                source = handle.read()
+            kit["sources"][rel.replace(os.sep, "/")] = source
+            kit["pages"][rel.replace(os.sep, "/")] = read_page(source)
     pack_path = os.path.join(root, PACK_FILE)
     if os.path.isfile(pack_path):
         try:
@@ -808,6 +919,332 @@ def publish_refusal(kit):
     ]
 
 
+# ---------------------------------------------------------------------------
+# Everyday mode: structure, honesty, first-plan phrases
+# ---------------------------------------------------------------------------
+def structure_problems(kit):
+    """An offer page that lost a part it must have."""
+    problems = []
+    config = kit["config"]
+
+    def add(rel, line, message):
+        problems.append(Problem(rel, line, "structure", message))
+
+    for rel, prefixes in OFFER_PAGES.items():
+        page = kit["pages"].get(rel)
+        if page is None:
+            continue
+        source = kit["sources"][rel]
+        ids = [attrs["id"] for _, _, attrs in page.tags if "id" in attrs]
+        for prefix in prefixes:
+            places = []
+            for name in PAGE_SECTIONS:
+                if prefix + name not in ids:
+                    add(rel, 1, "the section id=\"%s%s\" is missing" % (prefix, name))
+                else:
+                    places.append(ids.index(prefix + name))
+            if places != sorted(places):
+                add(rel, 1, "the sections are out of order; wanted: %s" % ", ".join(prefix + n for n in PAGE_SECTIONS))
+        # The sample block comes before every other text of the offer, and ships hidden and empty.
+        after_main = False
+        first = None
+        for line, tag, attrs in page.tags:
+            if tag == "main":
+                after_main = True
+            elif after_main:
+                first = (line, tag, attrs)
+                break
+        if first is None or first[2].get("id") != "sample-top" or "hidden" not in first[2]:
+            add(rel, first[0] if first else 1,
+                "the first thing in <main> must be <section id=\"sample-top\" hidden>: the sample films sit "
+                "above all other text and show only when config.js lists real ones")
+        for line, tag, attrs in page.tags:
+            if tag in MEDIA_TAGS:
+                add(rel, line, "<%s> typed into the page: sample films and tracks come only from config.js" % tag)
+            if tag in BANNED_TAGS:
+                add(rel, line, "<%s> on an offer page: one static file, one WhatsApp button, no form" % tag)
+            if tag == "script" and "src" in attrs and attrs["src"] != CONFIG_FILE:
+                add(rel, line, "loads a script other than %s (%s)" % (CONFIG_FILE, attrs["src"]))
+            if tag == "input" and attrs.get("id") != "lang-en":
+                add(rel, line, "an <input> other than the language switch")
+        buttons = [attrs for _, tag, attrs in page.tags if attrs.get("id") == "wa"]
+        if len(buttons) != 1 or source.count("wa.me/") != 1:
+            add(rel, 1, "there must be exactly one WhatsApp button (id=\"wa\") and one wa.me link, built by the script")
+        notes = [attrs for _, _, attrs in page.tags if attrs.get("id") == "team-note"]
+        if len(notes) != 1 or "hidden" not in notes[0]:
+            add(rel, 1, "the team note (id=\"team-note\") must be there and must ship hidden")
+        outside = [url for url in re.findall(r"https?://[^\s\"'<>)]+", source) if url != "https://wa.me/"]
+        for url in outside:
+            add(rel, 1, "an outside address on the page: %s" % short(url))
+    if config:
+        for rel, page in sorted(kit["pages"].items()):
+            for line, key, _ in page.cfg:
+                if key not in config:
+                    add(rel, line, "uses the config key \"%s\", which %s does not have" % (key, CONFIG_FILE))
+    return problems
+
+
+def offer_text(text):
+    """Text with the kit's own "there is none" promises taken out, so that only an offer is left."""
+    for pattern in MOVING_OR_EXTRA_ALLOWED:
+        text = pattern.sub(" ", text)
+    return text
+
+
+def customer_units(kit, pages=None, messages=True, ads=True, market=None):
+    """(file, line, where, text, lock) for every text a buyer could read.
+    pages: None for every page, or the names wanted. market: None for all, or
+    "india" (leave out what the card lock holds) or "abroad"."""
+    units = []
+    for rel, page in sorted(kit["pages"].items()):
+        if pages is not None and rel not in pages:
+            continue
+        for block in page.blocks:
+            if market == "india" and block["lock"] == CARD_LOCK:
+                continue
+            units.append((rel, block["line"], rel, block["text"], block["lock"]))
+    if messages:
+        for unit in message_units(kit):
+            if market == "india" and unit[4] == CARD_LOCK:
+                continue
+            units.append(unit)
+    if ads:
+        for ad in kit["ads"]:
+            if market and ad["market"] != market.upper():
+                continue
+            for part in AD_PARTS:
+                units.append((ADS_FILE, ad["line"], "ad %s (%s)" % (ad["id"], part.lower()),
+                              ad["parts"][part], ad["lock"]))
+    return units
+
+
+def honesty_problems(kit):
+    """A page that does not say AI-assisted; a count, a moving photo, a paid extra or a deadline."""
+    problems = []
+    for rel, page in sorted(kit["pages"].items()):
+        if not any(AI_WORDS in block["text"] for block in page.blocks):
+            problems.append(Problem(rel, 1, "honesty", "the page never says \"%s\"" % AI_WORDS))
+    for path, line, where, text, _ in customer_units(kit):
+        shown = "" if where == path else where + ": "
+        found = COUNT_PATTERN.search(text)
+        if found:
+            problems.append(Problem(path, line, "honesty", "%sa count of customers or films: \"%s\""
+                                    % (shown, found.group(0))))
+        for pattern in MOVING_OR_EXTRA:
+            found = pattern.search(offer_text(text))
+            if found:
+                problems.append(Problem(path, line, "honesty", "%soffers a moving photo or a paid extra: \"%s\". "
+                                        "Photos stay still and there is no add-on" % (shown, found.group(0))))
+                break
+        found = PRESSURE.search(text)
+        if found:
+            problems.append(Problem(path, line, "honesty", "%spushes the buyer: \"%s\"" % (shown, found.group(0))))
+    return problems
+
+
+def first_plan_units(kit):
+    return customer_units(kit, pages=FIRST_PLAN_PAGES, messages=FIRST_PLAN_PACK, ads=FIRST_PLAN_ADS)
+
+
+def first_plan_problems(kit):
+    """A phrase of the first plan that is still in a text brought to offer v3."""
+    problems = []
+    units = first_plan_units(kit)
+    for path, line, where, text, _ in units:
+        shown = "" if where == path else where + ": "
+        for pattern, why in FIRST_PLAN:
+            found = pattern.search(text)
+            if found:
+                problems.append(Problem(path, line, "first-plan", "%s\"%s\" is from the first plan: %s"
+                                        % (shown, found.group(0), why)))
+    if kit["config"]:
+        # In these texts a delete period must already be one of the two standard ones.
+        for problem in delete_period_problems(kit, units):
+            problems.append(Problem(problem.path, problem.line, "first-plan", problem.message))
+    return problems
+
+
+def sentences_of(text):
+    return [part for part in re.split(r"(?<=[.!?।])\s+|\n+", text) if part.strip()]
+
+
+def delete_statements(text):
+    """Every sentence that gives a number of days for deleting: (sentence, [days], who).
+    who is "unpaid", "paid" or "" when the sentence does not say which buyers it means."""
+    found = []
+    for sentence in sentences_of(text):
+        if not DELETE_WORDS.search(sentence):
+            continue
+        days = [int(n) for n in DAY_COUNT.findall(sentence)]
+        if not days:
+            continue
+        who = "unpaid" if UNPAID_WORDS.search(sentence) else "paid" if PAID_WORDS.search(sentence) else ""
+        found.append((sentence, days, who))
+    return found
+
+
+def delete_period_problems(kit, units):
+    """Delete periods in these texts that are not the config's, or not said the standard way."""
+    config, problems = kit["config"], []
+    periods = {"unpaid": config.get("unpaid_delete_days"), "paid": config.get("paid_delete_days")}
+    for key, value in periods.items():
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            return [Problem(CONFIG_FILE, 1, "delete-period", "%s_delete_days must be a whole number of days" % key)]
+    for path, line, where, text, _ in units:
+        shown = "" if where == path else where + ": "
+        for sentence, days, who in delete_statements(text):
+            if not who:
+                problems.append(Problem(path, line, "delete-period",
+                                        "%sa delete period that does not say which buyers it is for. Say \"If you "
+                                        "do not buy ...\" or \"If you buy ...\": \"%s\"" % (shown, short(sentence, 90))))
+                continue
+            wrong = [n for n in days if n != periods[who]]
+            if wrong:
+                problems.append(Problem(path, line, "delete-period",
+                                        "%s%s buyers: says %s days, config.js says %d: \"%s\""
+                                        % (shown, who, " and ".join(str(n) for n in wrong), periods[who],
+                                           short(sentence, 90))))
+            elif who == "unpaid" and not ARRIVE_WORDS.search(sentence):
+                problems.append(Problem(path, line, "delete-period",
+                                        "%sunpaid buyers: does not say the %d days are counted from the day the "
+                                        "photos arrive: \"%s\"" % (shown, periods[who], short(sentence, 90))))
+    return problems
+
+
+def everyday_problems(kit):
+    """Structure, honesty, first-plan phrases and the two locks. (The review rules
+    are run file by file in check_tree.)"""
+    return (list(kit["problems"]) + structure_problems(kit) + honesty_problems(kit)
+            + first_plan_problems(kit) + lock_problems(kit))
+
+
+# ---------------------------------------------------------------------------
+# Publish mode
+# ---------------------------------------------------------------------------
+def listed_samples(config):
+    """The samples the page would show: a film file and a page-consent date."""
+    samples = config.get("samples")
+    return [sample for sample in (samples if isinstance(samples, list) else [])
+            if isinstance(sample, dict) and kitconfig.is_filled(sample.get("video"))
+            and kitconfig.is_filled(sample.get("page_consent_date"))]
+
+
+def marker_recording(root):
+    """(name, is it there) of the spoken marker the film settings name; name is '' when none is set."""
+    try:
+        with open(os.path.join(root, FILM_SETTINGS), encoding="utf-8") as handle:
+            name = str((json.load(handle).get("preview_marker") or {}).get("file") or "").strip()
+    except (OSError, ValueError):
+        return "", False
+    if not name:
+        return "", False
+    path = name if os.path.isabs(name) else os.path.join(root, name)
+    return name, os.path.isfile(path)
+
+
+def publish_problems(kit, market="india"):
+    """Everything that stops this market's pages, messages and ads from going in front of a buyer."""
+    config, root = kit["config"], kit["root"]
+    offer_page = INDIA_PAGE if market == "india" else ABROAD_PAGE
+    policies = sorted(rel for rel in kit["pages"] if rel.startswith("policies/"))
+    pages = [offer_page] + policies
+    problems = []
+
+    def add(path, line, kind, message):
+        problems.append(Problem(path, line, kind, message))
+
+    if offer_page not in kit["pages"]:
+        add(offer_page, 1, "structure", "the offer page is not there")
+
+    # 1. Blanks and TEAM notes a buyer would see. An unfilled config value is
+    #    reported once, with the places it shows.
+    unfilled = {}                       # config key -> places, in order
+
+    def blank_from_config(key, place):
+        places = unfilled.setdefault(key, [])
+        if place not in places:
+            places.append(place)
+
+    for path, line, where, text, _ in customer_units(kit, pages=pages, market=market):
+        shown = "" if where == path else where + ": "
+        place = path if where == path else where.split(" (")[0]
+        if path.endswith(".html"):
+            for key in re.findall(r"\{cfg:([a-z_]+)\}", text):
+                if key not in OPTIONAL_KEYS and not kitconfig.is_filled(config.get(key)):
+                    blank_from_config(key, place)
+            text = re.sub(r"\{cfg:[a-z_]+\}", " ", text)
+        for blank in BLANK.findall(text):
+            name = blank[1:-1]
+            if name.startswith("TEAM:"):
+                continue
+            if path.endswith(".html"):
+                add(path, line, "blank", "a blank in the page text: %s" % short(blank))
+            elif name in fill_pack.CONFIG_BLANKS:
+                key = fill_pack.CONFIG_BLANKS[name]
+                if not kitconfig.is_filled(config.get(key)):
+                    blank_from_config(key, place)
+            elif name not in fill_pack.BUYER_BLANKS:
+                add(path, line, "blank", "%sa blank only the team can fill: %s" % (shown, short(blank)))
+        if "TEAM:" in text:
+            note = re.search(r"\[?TEAM:[^\]]*\]?", text).group(0)
+            add(path, line, "team-note", "%sa TEAM note is visible: %s" % (shown, short(note, 90)))
+    for key in sorted(unfilled):
+        add(CONFIG_FILE, 1, "blank", "%s is not filled, so a blank shows in: %s" % (key, ", ".join(unfilled[key])))
+
+    # 2. The sample list.
+    samples = listed_samples(config)
+    if not samples:
+        add(CONFIG_FILE, 1, "samples", "the sample list is empty: the page goes live only with a real sample film "
+            "that has written consent for the page (samples, with page_consent_date)")
+    for sample in samples:
+        for key in ("video", "poster"):
+            name = sample.get(key)
+            if kitconfig.is_filled(name) and not os.path.isfile(os.path.join(root, name)):
+                add(CONFIG_FILE, 1, "samples", "samples lists %s, which is not there" % name)
+
+    # 3. The delete periods: the same on the page, in the policies and in the messages.
+    places = (("the offer page", customer_units(kit, pages=[offer_page], messages=False, ads=False, market=market)),
+              ("the policy pages", customer_units(kit, pages=policies, messages=False, ads=False, market=market)),
+              ("the messages", customer_units(kit, pages=[], messages=True, ads=False, market=market)))
+    already = {(p.path, p.line, p.message) for p in first_plan_problems(kit)}
+    for name, units in places:
+        for problem in delete_period_problems(kit, units):
+            if (problem.path, problem.line, problem.message) not in already:
+                add(problem.path, problem.line, "delete-period", problem.message)
+        stated = {who for _, _, _, text, _ in units for _, _, who in delete_statements(text)}
+        for who in ("unpaid", "paid"):
+            if who not in stated:
+                first = units[0][0] if units else CONFIG_FILE
+                add(first, 1, "delete-period", "%s do not state the delete period for %s buyers (%s days in "
+                    "config.js), so they do not agree with the rest" % (name, who, config.get(who + "_delete_days")))
+
+    # 4. A spoken "preview" is described: is there a recording of it?
+    name, there = marker_recording(root)
+    if not there:
+        told = set()
+        for path, line, where, text, _ in customer_units(kit, pages=pages, market=market):
+            if SPOKEN_PREVIEW.search(text) and path not in told:
+                told.add(path)
+                state = ("names %s, which is not there" % name) if name else \
+                    "names no marker recording (preview_marker.file is empty), so the preview plays a chime"
+                add(path, line, "marker", "says a voice says \"preview\" in the preview, but %s %s"
+                    % (FILM_SETTINGS.replace(os.sep, "/"), state))
+
+    # 5. Things only a person can sign off.
+    if not kitconfig.is_filled(config.get("hinglish_checked_by")):
+        add(CONFIG_FILE, 1, "native-speaker", "hinglish_checked_by is empty: a native Hindi speaker has not read "
+            "the Hindi and Hinglish text, which was written by AI")
+    for rel in policies:
+        for block in kit["pages"][rel].blocks:
+            if re.search(r"\bDRAFT\b", block["text"]):
+                add(rel, block["line"], "draft", "still carries its DRAFT line: a lawyer has not signed it off")
+                break
+    digits = re.sub(r"\D", "", str(config.get("whatsapp_digits") or ""))
+    if not 10 <= len(digits) <= 15:
+        add(CONFIG_FILE, 1, "button", "whatsapp_digits is not set: the WhatsApp button is off")
+    return problems
+
+
 def find_files(root):
     """Every page and script to check, as paths relative to root."""
     found = []
@@ -821,31 +1258,29 @@ def find_files(root):
 
 
 def check_tree(root=ROOT):
-    """(files checked, problems) for every page and script under root: the
-    testimonial and review rules, and the two locks."""
+    """(files checked, problems): the everyday mode. The review rules on every page
+    and script under root, then structure, honesty, first-plan phrases and the two locks."""
     files = find_files(root)
     problems = []
     for rel in files:
         problems.extend(check_file(os.path.join(root, rel), rel))
-    kit = load_kit(root)
-    problems.extend(kit["problems"])
-    problems.extend(lock_problems(kit))
-    return files, problems
+    problems.extend(everyday_problems(load_kit(root)))
+    return files, unique(problems)
 
 
 def main(argv=None, out=None, root=None):
     argv = sys.argv[1:] if argv is None else argv
     out = out or sys.stdout
+    root = root or ROOT
     if argv and argv[0] in ("-h", "--help"):
         out.write(__doc__)
         return 0
+    publish = None
     if argv and argv[0] == "--publish":
-        market = argv[1] if len(argv) > 1 else "india"
-        if market == "abroad":
-            refusal = publish_refusal(load_kit(root or ROOT))
-            if refusal:
-                out.write("\n".join(refusal) + "\n")
-                return 1
+        publish = argv[1] if len(argv) > 1 else "india"
+        if publish not in ("india", "abroad") or len(argv) > 2:
+            out.write("Use: check_pages.py --publish   or   check_pages.py --publish abroad\n")
+            return 2
         argv = []
     if argv:
         files, problems = list(argv), []
@@ -854,29 +1289,56 @@ def main(argv=None, out=None, root=None):
                 out.write("No such file: %s\n" % path)
                 return 2
             problems.extend(check_file(path))
+        kit = None
     else:
-        files, problems = check_tree(root or ROOT)
+        files, problems = check_tree(root)
+        kit = load_kit(root)
     pages = [f for f in files if f.endswith(".html")]
     if not pages and not argv:
-        out.write("No .html page found under %s. Nothing was checked.\n" % (root or ROOT))
+        out.write("No .html page found under %s. Nothing was checked.\n" % root)
         return 2
+    if publish == "abroad":
+        refusal = publish_refusal(kit)
+        if refusal:
+            out.write("\n".join(refusal) + "\n")
+            return 1
+    if publish:
+        problems = unique(problems + publish_problems(kit, publish))
     for problem in problems:
         out.write(str(problem) + "\n")
+    if publish:
+        what = "the India page, the policies, the India messages and ads" if publish == "india" else \
+            "the abroad page, the policies, the messages and the abroad ads"
+        if problems:
+            out.write("\nNOT READY TO PUBLISH (%s): %d thing%s to fix before %s go in front of a buyer.\n"
+                      "Nothing was published: this tool only reads.\n"
+                      % (publish, len(problems), "" if len(problems) == 1 else "s", what))
+            return 1
+        out.write("READY (%s): nothing found in %s. Nothing was published: this tool only reads.\n"
+                  "A person still decides. Read section 4 of the README first.\n" % (publish, what))
+        return 0
     if problems:
         bad = len({p.path for p in problems})
         out.write("\nFAILED: %d problem%s in %d of %d files.\n"
                   % (len(problems), "" if len(problems) == 1 else "s", bad, len(files)))
-        out.write("A page must not carry a testimonial or review section, a star rating or quoted praise.\n"
-                  "We have no customer reviews yet, and we never write any ourselves.\n"
-                  "Run: python3 tools/check_pages.py --help\n")
+        kinds = {p.kind for p in problems}
+        if kinds & REVIEW_KINDS:
+            out.write("A page must not carry a testimonial or review section, a star rating or quoted praise.\n"
+                      "We have no customer reviews yet, and we never write any ourselves.\n")
+        if kinds - REVIEW_KINDS:
+            out.write("structure: a part of an offer page is missing. honesty: a count, a moving photo, a paid "
+                      "extra or a deadline.\nfirst-plan: words of the first plan. lock: one of the two locks "
+                      "was weakened.\n")
+        out.write("Run: python3 tools/check_pages.py --help\n")
         return 1
     scripts = len(files) - len(pages)
     out.write("OK: %d page%s and %d script%s checked. No testimonial or review section.\n"
               % (len(pages), "" if len(pages) == 1 else "s", scripts, "" if scripts == 1 else "s"))
     if not argv:
-        kit = load_kit(root or ROOT)
+        out.write("Structure, honesty and first-plan rules: nothing found.\n")
         if not card_route_open(kit["config"]) and locked_items(kit):
             out.write("Both locks hold. Locked while %s is false: %s.\n" % (CARD_LOCK, ", ".join(locked_items(kit))))
+        out.write("This is the everyday check. Before anything goes in front of a buyer, run it with --publish.\n")
     return 0
 
 

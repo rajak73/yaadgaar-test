@@ -43,7 +43,7 @@ time, and count how many minutes of a person each film takes:
 | `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice service is chosen yet: the two voices shipped are stand-ins for testing. |
 | `tools/film.py` | Builds one timeline from an order and renders it twice: the whole film as a small marked preview, and the clean Full HD film. | **Yes, in what it shows.** It joins the AI-drafted script's narration to the photos and puts an "AI-assisted" line on every frame. It calls no AI service itself. |
 | `tools/delete_media.py` | Deletes one order's photos, audio and films on request, and the media of unpaid orders past 7 days. A dry run is the default. | No |
-| `tools/check_pages.py` | Fails if a page carries a testimonial or review section. | No |
+| `tools/check_pages.py` | Page check in two modes. Everyday: reviews, structure, honesty, first-plan phrases, the two locks. Publish: also blanks, TEAM notes, samples, delete periods, the preview marker. | No |
 
 Every film is AI-assisted: the script is drafted by AI and the narrator's voice
 will be an AI voice. Every page, every script sent to a buyer and every film
@@ -78,7 +78,7 @@ tools/film.py                film maker: one timeline, a marked preview and a cl
 tools/film_settings.json     sizes, bitrates, the PREVIEW band and the sound marker, in one place
 tools/kitpng.py              writes PNG pictures and block letters (this ffmpeg has no text filter)
 tools/delete_media.py        delete tools: one order on request, and unpaid orders past 7 days
-tools/check_pages.py         the testimonial and review check
+tools/check_pages.py         the page check (everyday mode and publish mode)
 tests/                       the tests (standard library, no network)
 .github/workflows/ci.yml     installs ffmpeg, runs the page check and every test on every push
 
@@ -128,7 +128,15 @@ them in place. Do not weaken a test to get around one.
 ## 4. Before the page goes live
 
 The page shows a team note at the top until every placeholder is filled. Do not
-put it live before all of this is true:
+put it live before all of this is true, and before this command prints READY:
+
+```
+python3 tools/check_pages.py --publish
+```
+
+It checks points 1, 3, 4, 5, 7 (the name only), 8 and 9 as far as a program
+can, and lists what is left. Today it exits with code 1; that is expected.
+The points a program cannot check stay with people:
 
 1. `config.js` holds the real name, photo, city, business name and WhatsApp
    Business number of the one person who fronts the service.
@@ -1075,23 +1083,68 @@ the message says what is still there.
 
 ### Page check (tools/check_pages.py)
 
+The check has two modes. It reads files and prints. It never publishes, sends
+or changes anything, and it uses no AI and no network.
+
+**Everyday mode.** The tests and CI run it on every push.
+
 ```
 python3 tools/check_pages.py
 ```
 
-Reads every `.html` page and every `.js` file except `config.js`, and fails
-(exit code 1) if it finds a testimonial or review section: an id or class that
-names reviews, testimonials, ratings or stars; a heading, FAQ question, link or
-button that names them; a `<blockquote>`, `<q>` or `<cite>`; star symbols or a
-score such as 4.8/5; a sentence that claims customer reviews; schema.org review
-markup; or a file loaded from a review-widget service. A section hidden in an
-HTML comment fails too.
+It reads every `.html` page, every `.js` file except `config.js`, the message
+pack and the ad drafts, and fails (exit code 1) if it finds any of these:
 
-It allows the honest lines the pages carry today ("We have no customer reviews
-yet."), the DRAFT line, the word "preview", and "review" used as a verb in an
-ordinary sentence. A heading may not use the word at all: reword it.
-`python3 tools/check_pages.py --help` lists every rule. The Hinglish and Hindi
-patterns are a best effort and a native speaker should extend them.
+| Rule | What fails |
+|---|---|
+| reviews | A testimonial or review section: an id or class that names reviews, testimonials, ratings or stars; a heading, FAQ question, link or button that names them; a `<blockquote>`, `<q>` or `<cite>`; star symbols or a score such as 4.8/5; a sentence that claims customer reviews; schema.org review markup; a file loaded from a review-widget service. A section hidden in an HTML comment fails too. |
+| structure | An offer page (`index.html`, `abroad.html`) lost a part it must have: one of its sections; the sample block as the first thing in the page body, shipped hidden; exactly one WhatsApp button; no form, no typed-in video, no file loaded from outside; only config keys that exist in `config.js`. |
+| honesty | A page that never says "AI-assisted"; a page, message or ad that counts customers or films, offers a moving photo or a paid extra, or pushes the buyer with a deadline or "only N left". |
+| first-plan | A phrase of the first plan: $29 or $39, the 15-second clip, face movement, a payment provider's name, "6 tracks", the extra delivery files, the names recording, free rounds of changes, UPI for buyers abroad, or a delete period for an unpaid buyer that is not the one in `config.js`. |
+| lock | One of the two locks is weakened (see "Abroad page (abroad.html) and the two locks"). |
+
+The first-plan rule reads the two offer pages and the ad drafts today. The
+message pack and the policy pages join it in the commits that bring them to
+offer v3; until then section 4 lists what is still out of date in them.
+
+The review rules allow the honest lines the pages carry today ("We have no
+customer reviews yet."), the DRAFT line, the word "preview", and "review" used
+as a verb in an ordinary sentence. A heading may not use the word for anything
+but the honest line: reword it. The Hinglish and Hindi patterns are a best
+effort and a native speaker should extend them.
+
+**Publish mode.** A person runs it before anything goes in front of a buyer.
+
+```
+python3 tools/check_pages.py --publish
+python3 tools/check_pages.py --publish abroad
+```
+
+The first line is for India: the India page, the policy pages, the India
+messages and the India ads. The second is for buyers abroad, and it is refused
+(exit code 1, "REFUSED") while `card_route_live` is false. Publish mode checks
+everything the everyday mode checks, and it also fails if:
+
+| Rule | What fails |
+|---|---|
+| blank | A square-bracket blank is visible: a `config.js` value that is still a `[PLACEHOLDER]` and shows on a page or in a message, or a blank typed into the text. Blanks filled per buyer in the chat, such as `[BUYER NAME]`, are not counted. |
+| team-note | A note that starts `TEAM:` is visible. Fill or confirm what it asks, then delete the note. |
+| samples | The sample list in `config.js` is empty (a sample counts only with a `page_consent_date`), or it lists a file that is not there. |
+| delete-period | The page, the policy pages and the messages do not all state the two delete periods of `config.js` (`unpaid_delete_days`, `paid_delete_days`), or one of the three does not state them at all, or a text does not say the unpaid period is counted from the day the photos arrive. |
+| marker | A text says a voice says "preview" in the preview film, but `tools/film_settings.json` names no marker recording (`preview_marker.file`), or the file it names is not there. Without a recording the preview plays a chime, and the page would be wrong. |
+| native-speaker | `hinglish_checked_by` is empty: nobody on the team has read the Hindi and Hinglish text that AI wrote. |
+| draft | A policy page still carries its DRAFT line: no lawyer has signed it off. |
+| button | The WhatsApp number is not set, so the button is off. |
+
+Today the kit is, on purpose, not ready: publish mode exits with code 1 and
+lists what only people can do (section 4). When it prints "READY", that means
+only that this tool found nothing. It does not replace the lawyer, the native
+speaker or a person reading the page on a phone.
+
+Other use: `python3 tools/check_pages.py index.html` checks named files with
+the review rules only. `python3 tools/check_pages.py --help` lists every rule.
+Exit codes: 0 nothing found, 1 something found or refused, 2 nothing to check
+or a wrong option.
 
 If real buyers have written real reviews and the team decides to show them,
 change this check on purpose, in a commit that says so. Never work around it,

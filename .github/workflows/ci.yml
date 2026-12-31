@@ -39,7 +39,7 @@ jobs:
       - name: Check that this ffmpeg has what the film maker needs
         run: python3 tools/film.py check
 
-      - name: Fail if a page has a testimonial or review section, or a lock does not hold
+      - name: Everyday page check (reviews, structure, honesty, first-plan phrases, the two locks)
         run: python3 tools/check_pages.py
 
       # Every test file is named here. A test in tests/test_repo_rules.py fails
@@ -48,7 +48,7 @@ jobs:
         run: |
           for name in \
             test_abroad_and_locks test_check_pages test_config test_delete_media test_film test_kitpng \
-            test_message_pack test_offer_page test_policies test_repo_rules \
+            test_message_pack test_offer_page test_policies test_publish_check test_repo_rules \
             test_script_writer test_tracker test_voice
           do
             test -f "tests/$name.py" || { echo "missing: tests/$name.py"; exit 1; }

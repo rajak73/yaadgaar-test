@@ -96,7 +96,7 @@ class OfferText(unittest.TestCase):
             "if the film misses the date and time we wrote in the chat, you get a full refund, "
             "and you still get the film.",
             "tell us within 3 days of getting the clean film. Full refund. We start the refund the same day.",
-            "nothing to pay.",
+            "If you do not buy: nothing to pay, and we delete your photos",
         ):
             with self.subTest(wanted):
                 self.assertIn(wanted, self.english)
