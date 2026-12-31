@@ -64,7 +64,7 @@ made_up/order_files/         four made-up families (one per occasion) for the dr
 made_up/reply_files/         four fixed replies written by hand, for the dry run and tests
 tools/kitconfig.py           reads config.js from Python
 tools/fill_pack.py           shows a reply with names filled in
-tools/tracker.py             order tracker and the day-14 report
+tools/tracker.py             order tracker: leads, minutes per film, stop rules, the report
 tools/script_writer.py       script writer
 tools/script_settings.json   word limits and model settings for the script writer
 tools/voice.py               voice step: names-only clip, narration, cache, cost log
@@ -76,7 +76,7 @@ tools/kitpng.py              writes PNG pictures and block letters (this ffmpeg 
 tools/delete_media.py        delete tools: one order on request, and unpaid orders past 7 days
 tools/check_pages.py         the testimonial and review check
 tests/                       the tests (standard library, no network)
-.github/workflows/ci.yml     runs the page check and the tests on every push
+.github/workflows/ci.yml     installs ffmpeg, runs the page check and every test on every push
 
 orders/                      NOT in git. Tracker data and each family's order files.
 renders/                     NOT in git. Each order's preview and film files.
@@ -347,6 +347,21 @@ No tool here can do these, and no one should try to automate them.
 ## 8. How to use each tool
 
 Run every command from the top of this folder.
+
+The three things asked most often, each explained in full below:
+
+- **Make a preview and a final film** (film maker): once the order has its
+  script, its narration and its photos, `python3 tools/film.py preview
+  orders/<lead>` makes the whole film small and marked, for the buyer to see
+  before paying. After the money is in, `python3 tools/film.py final
+  orders/<lead>` makes the clean Full HD film from the same timeline.
+- **Delete a family's files** (delete tools): `python3 tools/delete_media.py
+  order <lead>` lists what would go, and the same command with `--confirm`
+  deletes it. `python3 tools/delete_media.py unpaid` does the same for unpaid
+  orders whose photos are 7 or more days old.
+- **Log minutes** (order tracker): `python3 tools/tracker.py minutes <lead> N
+  --step intake` (or `script-check`, `name-check`, `preview-watch`, `changes`),
+  and `python3 tools/tracker.py edited <lead> --script yes|no --film yes|no`.
 
 ### config.js
 
@@ -992,8 +1007,13 @@ with ffprobe and by reading frames and sound, and delete what they made. One
 test tries the Mac's `say` command. Where `say` cannot
 make sound (Linux, or a sandboxed shell on a Mac) it prints "VOICE TEST
 SKIPPED" and the other tests use a generated tone in its place.
-`.github/workflows/ci.yml` installs ffmpeg, runs the page check and then the
-tests on every push and pull request. Run both before every commit.
+`.github/workflows/ci.yml` runs on every push and pull request. It installs
+ffmpeg, runs `python3 tools/film.py check` to see that the runner's ffmpeg has
+what the film maker needs, runs the page check, and then runs every test with
+`KIT_REQUIRE_FFMPEG` set, so that the voice and film tests fail there instead
+of being skipped. It also names every test file: a new test file must be added
+to that list, and a test fails until it is. Run the page check and the tests
+before every commit.
 
 
 ## 9. One order, from first message to deleted photos

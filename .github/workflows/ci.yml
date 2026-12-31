@@ -1,8 +1,11 @@
 # Runs on every push and pull request.
-# 1. Installs ffmpeg, which the sound tests need (the tools install nothing by themselves).
+# 1. Installs ffmpeg, which the sound and film tests need (the tools install nothing by themselves),
+#    and checks that it has every filter and encoder the film maker uses.
 # 2. Fails if any page carries a testimonial or review section.
-# 3. Runs the tests. They use the Python standard library only and no network.
+# 3. Fails if a test file listed below is missing, so a test cannot drop out unseen.
+# 4. Runs the tests. They use the Python standard library only and no network.
 #    KIT_REQUIRE_FFMPEG makes a missing ffmpeg a failure here, not a skipped test.
+#    The film tests render about 5 seconds at 320x180 with two ffmpeg threads, one ffmpeg at a time.
 # No secrets are used here, and none may be added: the tests need no key.
 name: checks
 
@@ -26,14 +29,29 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install ffmpeg for the sound tests
+      - name: Install ffmpeg for the sound and film tests
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -hide_banner -version
 
+      - name: Check that this ffmpeg has what the film maker needs
+        run: python3 tools/film.py check
+
       - name: Fail if a page has a testimonial or review section
         run: python3 tools/check_pages.py
+
+      # Every test file is named here. A test in tests/test_repo_rules.py fails
+      # when a file in tests/ is not on this list, so new tests are added on purpose.
+      - name: Check that every test file is here
+        run: |
+          for name in \
+            test_check_pages test_config test_delete_media test_film test_kitpng \
+            test_message_pack test_offer_page test_policies test_repo_rules \
+            test_script_writer test_tracker test_voice
+          do
+            test -f "tests/$name.py" || { echo "missing: tests/$name.py"; exit 1; }
+          done
 
       - name: Run the tests
         env:

@@ -546,6 +546,27 @@ class CiWorkflow(unittest.TestCase):
         self.assertLess(install, tests)
         self.assertIn('KIT_REQUIRE_FFMPEG: "1"', self.text)
 
+    def test_it_checks_the_film_makers_ffmpeg_before_the_tests(self):
+        install = self.text.index("apt-get install -y --no-install-recommends ffmpeg")
+        check = self.text.index("run: python3 tools/film.py check")
+        tests = self.text.index("run: python3 -m unittest discover -s tests -v")
+        self.assertLess(install, check)
+        self.assertLess(check, tests)
+
+    def test_every_test_file_is_named_in_the_workflow(self):
+        """The voice, film, delete-tool and tracker tests all run in CI: none can be left out unseen."""
+        on_disk = sorted(name[:-3] for name in os.listdir(os.path.join(ROOT, "tests"))
+                         if name.startswith("test_") and name.endswith(".py"))
+        start = self.text.index("for name in \\")
+        block = self.text[start:self.text.index("do\n", start)]
+        listed = sorted(re.findall(r"\btest_[a-z_]+\b", block))
+        self.assertEqual(listed, on_disk)
+        for needed in ("test_voice", "test_film", "test_kitpng", "test_delete_media", "test_tracker"):
+            self.assertIn(needed, listed)
+        # The list is only a guard. The run itself discovers every file in tests/.
+        self.assertLess(start, self.text.index("run: python3 -m unittest discover -s tests -v"))
+        self.assertEqual(self.text.count("discover -s tests -v"), 1)
+
     def test_it_runs_on_every_push_and_pull_request(self):
         self.assertRegex(self.text, r"(?m)^on:\n  push:\n  pull_request:\n")
 
