@@ -18,6 +18,7 @@ TWO RENDERS OF THAT TIMELINE, MADE BY THE SAME CODE
               20 seconds. The buyer sees it before paying. It is not worth
               keeping, but faces can be checked and names can be heard.
     final     Full HD (1920x1080), clean: no band, no marker. Sent after payment.
+              Refused for a lead the tracker does not show as paid (see below).
 The only difference between the two is a block of numbers in
 tools/film_settings.json. All sizes, bitrates, the band's opacity and the
 marker's interval are set there and nowhere else.
@@ -42,6 +43,11 @@ USE
         Make renders/7/preview_360p.mp4: the whole film, marked.
     python3 tools/film.py final orders/7
         Make renders/7/film_1080p.mp4: clean. Only after the money is in.
+        The tool looks the order up in the tracker (orders/tracker.sqlite, or
+        --db PATH) and makes the clean film only if the lead is marked paid,
+        or is a family the team knows (stranger: no). Add --sample for a film
+        made from the team's own or made-up material that is nobody's order;
+        --sample does not open the door for a stranger who has not paid.
     python3 tools/film.py timing
         Time a 60-second preview and final on this computer with made-up
         pictures and a beep for a voice, then delete everything it made.
@@ -76,9 +82,11 @@ import hashlib
 import json
 import math
 import os
+import pathlib
 import re
 import resource
 import shutil
+import sqlite3
 import sys
 import tempfile
 import time
@@ -86,6 +94,7 @@ import time
 import kitconfig
 import kitmedia
 import kitpng
+import tracker
 import voice
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -112,6 +121,12 @@ PREVIEW_MOST = {"width": 640, "height": 360, "video_bitrate_k": 400, "fps": 20}
 BAND_OPACITY_RANGE = (0.2, 0.7)
 BAND_HEIGHT_RANGE = (0.1, 0.3)
 MARKER_INTERVAL_MOST = 30.0
+# The sound marker sits in a pause between two narration lines. When the marker is
+# longer than the pause it spills a little over the end of one line and the start of
+# the next. A pause is not used if a name is estimated to lie within the spill plus
+# this margin, on either side.
+NAME_MARGIN_SECONDS = 0.25
+SHORTEST_PAUSE_SECONDS = 0.05
 
 DEFAULT_SETTINGS = {
     "threads": 2,
@@ -524,12 +539,23 @@ def build_timeline(order_dir, settings, config=None):
         warnings.append("The narration was made with a STAND-IN voice. This film is for testing only "
                         "and must not be sent to a buyer.")
 
+    # Where each narration line starts, for the preview's sound marker. The voice step
+    # joined the lines with one pause between each two; its length is what is left over.
+    spoken = [float(line.get("seconds") or 0.0) for line in manifest["lines"]]
+    pause = max(0.0, (narration_seconds - sum(spoken)) / (len(spoken) - 1)) if len(spoken) > 1 else 0.0
+    said, at = [], lead_in
+    for line, seconds in zip(manifest["lines"], spoken):
+        said.append({"n": line.get("n"), "start": round(at, 3), "seconds": round(seconds, 3),
+                     "text": str(line.get("text") or "")})
+        at += seconds + pause
+
     timeline = {
         "order_id": voice.order_number(record, order_dir),
         "ai_assisted": True,
         "stand_in_voice": stand_in,
         "segments": segments,
-        "narration": {"file": narration_file, "start": lead_in, "seconds": round(narration_seconds, 3)},
+        "narration": {"file": narration_file, "start": lead_in, "seconds": round(narration_seconds, 3),
+                      "lines": said, "pause": round(pause, 3), "names": names_in_order(record, manifest)},
         "music": music,
         "voice_message": voice_message,
         "end_card": card,
@@ -539,6 +565,23 @@ def build_timeline(order_dir, settings, config=None):
     }
     timeline["id"] = timeline_id(timeline, settings)
     return timeline
+
+
+def names_in_order(record, manifest):
+    """Every written form of a name the order gives: the names, what people are called,
+    and the forms the script uses. The preview's sound marker keeps clear of them."""
+    found = []
+    for person in record.get("names") or []:
+        if not isinstance(person, dict):
+            continue
+        forms = [person.get("name"), person.get("called")] + list(person.get("in_script") or [])
+        found += [" ".join(str(form).split()) for form in forms if form]
+    found += [" ".join(str(row.get("written") or "").split()) for row in manifest.get("names") or []]
+    names = []
+    for name in found:
+        if name and name.casefold() not in [have.casefold() for have in names]:
+            names.append(name)
+    return names
 
 
 def timeline_id(timeline, settings):
@@ -559,7 +602,7 @@ def timeline_id(timeline, settings):
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
-def timeline_text(timeline):
+def timeline_text(timeline, settings=None):
     lines = ["Order %s: one timeline, %.1f seconds. Timeline id %s."
              % (timeline["order_id"], timeline["total_seconds"], timeline["id"])]
     for segment in timeline["segments"]:
@@ -586,7 +629,15 @@ def timeline_text(timeline):
     else:
         lines.append("  end card says: %s" % " / ".join(timeline["end_card"]["lines"]))
     lines.append('  on screen for the whole film: the small "AI-assisted" line')
-    for warning in timeline["warnings"]:
+    warnings = list(timeline["warnings"])
+    if settings is not None:
+        length = marker_seconds(settings)
+        places = marker_places(settings, timeline, length)
+        lines.append("  the preview's sound marker (%.1f seconds long), %d times:" % (length, len(places)))
+        for place in places:
+            lines.append("    %6.1f  %s" % (place["at"], place["where"]))
+        warnings += marker_warnings(settings, timeline, places, length)
+    for warning in warnings:
         lines.append("WARNING: %s" % warning)
     return "\n".join(lines)
 
@@ -696,7 +747,7 @@ def end_card_picture(settings, lines, width, height):
 
 
 def marker_times(settings, total):
-    """The seconds at which the preview's sound marker starts."""
+    """The points in the film, about every 20 seconds, that the sound marker is wanted near."""
     marker = settings["preview_marker"]
     times, at = [], float(marker["first_at_seconds"])
     while at < total - 1.0:
@@ -705,9 +756,104 @@ def marker_times(settings, total):
     return times or [round(max(0.0, total / 2.0 - 0.3), 3)]
 
 
-def marker_track(settings, total, out_path, work_dir, threads):
-    """A sound file as long as the film: silence, with the soft marker at each marker time."""
+def marker_seconds(settings):
+    """How long the marker sound is: the two-note tone, or the recording the settings name."""
     marker = settings["preview_marker"]
+    if str(marker.get("file") or "").strip():
+        source = marker["file"] if os.path.isabs(marker["file"]) else os.path.join(ROOT, marker["file"])
+        if not os.path.isfile(source):
+            raise FilmError("film settings: the preview marker sound %s is not there" % marker["file"])
+        return float(kitmedia.probe(source)["duration"])
+    return 0.3 * len(marker["tone_hertz"])
+
+
+def name_spans(line, names):
+    """(start, end) in film seconds of every name in one narration line. The film maker has
+    no timing for single words, so it takes the line as said at an even speed. That is an
+    estimate; NAME_MARGIN_SECONDS is kept clear around it."""
+    text = line["text"]
+    spans = []
+    if not text:
+        return spans
+    for name in names:
+        for match in re.finditer(r"(?<!\w)%s(?!\w)" % re.escape(name), text, re.IGNORECASE):
+            spans.append((line["start"] + line["seconds"] * match.start() / len(text),
+                          line["start"] + line["seconds"] * match.end() / len(text)))
+    return spans
+
+
+def marker_places(settings, timeline, length):
+    """Where the preview's sound marker starts. A list of {"at", "wanted", "where"}.
+
+    For each wanted point (about every 20 seconds) that falls inside the narration, the
+    marker goes to the nearest pause between two narration lines, centred in it, or to
+    the silence just before or just after the narration. It never starts inside a line.
+    A marker longer than the pause spills over the last sound of one line and the first
+    sound of the next; a pause where a name could lie under that spill is not used.
+    A point outside the narration keeps its own time.
+    """
+    narration = timeline["narration"]
+    total = float(timeline["total_seconds"])
+    start, end = float(narration["start"]), float(narration["start"]) + float(narration["seconds"])
+    lines, names = narration.get("lines") or [], narration.get("names") or []
+    slots = []
+    if start >= length:
+        slots.append({"at": start - length, "where": "in the silence before the narration begins"})
+    for before, after in zip(lines, lines[1:]):
+        gap_start, gap_end = before["start"] + before["seconds"], after["start"]
+        if gap_end - gap_start < SHORTEST_PAUSE_SECONDS:
+            continue
+        spill = max(0.0, (length - (gap_end - gap_start)) / 2.0)
+        if spill > 0:
+            reach = spill + NAME_MARGIN_SECONDS
+            if (any(name_end > gap_start - reach for _, name_end in name_spans(before, names))
+                    or any(name_start < gap_end + reach for name_start, _ in name_spans(after, names))):
+                continue
+        slots.append({"at": (gap_start + gap_end - length) / 2.0,
+                      "where": "in the pause after narration line %s" % before["n"]})
+    slots.append({"at": end, "where": "in the silence after the narration ends"})
+
+    places = []
+    for point in marker_times(settings, total):
+        if point + length <= start or point >= end:
+            places.append({"at": point, "wanted": point, "where": "outside the narration"})
+            continue
+        free = [slot for slot in slots if not slot.get("taken")]
+        if not free:
+            continue
+        slot = min(free, key=lambda one: (abs(one["at"] - point), one["at"]))
+        slot["taken"] = True
+        places.append({"at": slot["at"], "wanted": point, "where": slot["where"]})
+    places.sort(key=lambda place: place["at"])
+    apart = []
+    for place in places:
+        if not apart or place["at"] >= apart[-1]["at"] + length:
+            apart.append(dict(place, at=round(max(0.0, place["at"]), 3)))
+    return apart
+
+
+def marker_warnings(settings, timeline, places, length):
+    """Plain words for the person when the marker could not be kept to about every 20 seconds."""
+    warnings = []
+    interval = float(settings["preview_marker"]["interval_seconds"])
+    times = [0.0] + [place["at"] for place in places] + [float(timeline["total_seconds"])]
+    for earlier, later in zip(times, times[1:]):
+        if later - earlier > 1.75 * interval:
+            warnings.append("The preview has no sound marker between %.0f and %.0f seconds: no pause between "
+                            "narration lines there is clear of a name. The moving PREVIEW band is still on "
+                            "every frame." % (earlier, later))
+    pause = float(timeline["narration"].get("pause") or 0.0)
+    if len(timeline["narration"].get("lines") or []) > 1 and length > pause + 0.5:
+        warnings.append("The marker sound is %.1f seconds long and the pause between narration lines is %.2f "
+                        "seconds, so the marker covers the edges of two lines. Use a shorter marker sound."
+                        % (length, pause))
+    return warnings
+
+
+def marker_track(settings, timeline, out_path, work_dir, threads):
+    """A sound file as long as the film: silence, with the soft marker at each marker place."""
+    marker = settings["preview_marker"]
+    total = float(timeline["total_seconds"])
     if str(marker.get("file") or "").strip():
         source = marker["file"] if os.path.isabs(marker["file"]) else os.path.join(ROOT, marker["file"])
         if not os.path.isfile(source):
@@ -720,8 +866,9 @@ def marker_track(settings, total, out_path, work_dir, threads):
                         for pitch in marker["tone_hertz"])
     size = kitmedia.WAV_WIDTH * int(round(total * kitmedia.WAV_RATE))
     track = bytearray(size)
-    for at in marker_times(settings, total):
-        start = kitmedia.WAV_WIDTH * int(round(at * kitmedia.WAV_RATE))
+    length = len(blip) / float(kitmedia.WAV_WIDTH * kitmedia.WAV_RATE)
+    for place in marker_places(settings, timeline, length):
+        start = kitmedia.WAV_WIDTH * int(round(place["at"] * kitmedia.WAV_RATE))
         piece = blip[:max(0, size - start)]
         track[start:start + len(piece)] = piece
     kitmedia.write_wav(out_path, bytes(track))
@@ -911,7 +1058,7 @@ def render(timeline, kind, settings, out_path, threads=None):
         if timeline["voice_message"]:
             add("voice_message", timeline["voice_message"]["file"], sound=True)
         if spec["marker"]:
-            add("marker", marker_track(settings, total, os.path.join(work, "marker.wav"), work, threads),
+            add("marker", marker_track(settings, timeline, os.path.join(work, "marker.wav"), work, threads),
                 sound=True)
 
         counts = frame_counts(timeline, fps)
@@ -980,16 +1127,74 @@ def notes_for(kind, log, timeline):
     return notes
 
 
-def make(order_dir, kind, settings, out_dir=None, threads=None, now=None, config=None):
-    """Make one render for an order. Returns (facts, timeline, notes for the person)."""
+def tracker_lead(order_id, db_path=None):
+    """The tracker's row for an order number, read without changing the tracker.
+    None when the tracker has no data file, the order is not a lead number, or there is no such lead."""
+    path = db_path or os.environ.get("KIT_TRACKER_DB") or tracker.DEFAULT_DB
+    if not str(order_id).isdigit() or not os.path.isfile(path):
+        return None
+    try:
+        book = sqlite3.connect(pathlib.Path(os.path.abspath(path)).as_uri() + "?mode=ro", uri=True)
+        try:
+            book.row_factory = sqlite3.Row
+            row = book.execute("SELECT * FROM leads WHERE id = ?", (int(order_id),)).fetchone()
+        finally:
+            book.close()
+    except sqlite3.Error as err:
+        raise FilmError("the tracker's data file could not be read (%s). The clean film is not made "
+                        "until the tracker can say whether this order is paid." % err)
+    return dict(row) if row is not None else None
+
+
+def final_allowed(order_id, db_path=None, sample=False):
+    """Why the clean film may be made for this order: "paid", "known" (a family the team
+    knows) or "sample". Raises FilmError, in plain words, when it may not."""
+    lead = tracker_lead(order_id, db_path)
+    if lead is not None:
+        if lead.get("paid_at"):
+            return "paid"
+        if not lead.get("stranger"):
+            return "known"
+        raise FilmError(
+            "the clean film is not made: the tracker does not show lead %s as paid. "
+            "A stranger gets the clean film only after the money is in the account. "
+            "Until then send the preview (python3 tools/film.py preview). When the payment is in, "
+            "mark it (python3 tools/tracker.py paid %s --amount AMOUNT --method METHOD) and run this again.%s"
+            % (order_id, order_id,
+               " --sample does not change this: a sample is never a stranger's unpaid order." if sample else ""))
+    if sample:
+        return "sample"
+    raise FilmError(
+        "the clean film is not made: the tracker has no lead %s, so nothing shows this order as paid. "
+        "If the order is in another tracker file, name it with --db PATH. If this film is a sample made "
+        "from the team's own or made-up material and is nobody's order, add --sample." % order_id)
+
+
+def make(order_dir, kind, settings, out_dir=None, threads=None, now=None, config=None,
+         tracker_db=None, sample=False):
+    """Make one render for an order. Returns (facts, timeline, notes for the person).
+
+    A final film is made only when final_allowed() says so; nothing is rendered otherwise."""
     now = now or dt.datetime.now()
     timeline = build_timeline(order_dir, settings, config)
+    allowed = final_allowed(timeline["order_id"], tracker_db, sample) if kind == "final" else None
     out_dir = os.path.abspath(out_dir or renders_dir_for(order_dir))
     log = read_render_log(out_dir)
     notes = notes_for(kind, log, timeline)
+    if kind == "preview":
+        length = marker_seconds(settings)
+        notes += marker_warnings(settings, timeline, marker_places(settings, timeline, length), length)
+    if allowed == "known":
+        notes.append("The tracker shows this lead as a family the team knows, not as paid. "
+                     "That is why the clean film was made without a payment.")
+    if allowed == "sample":
+        notes.append("Made with --sample: the tracker has no lead with this number. "
+                     "A sample is not a buyer's order and is not sent to a buyer as their film.")
     facts = render(timeline, kind, settings, os.path.join(out_dir, output_name(timeline, settings, kind)), threads)
     facts.update(made_at=now.strftime("%Y-%m-%dT%H:%M"), order_id=timeline["order_id"], ai_assisted=True,
                  stand_in_voice=timeline["stand_in_voice"], file=os.path.basename(facts["file"]))
+    if allowed:
+        facts["final_allowed_because"] = allowed
     log.append(facts)
     path = os.path.join(out_dir, RENDER_LOG_NAME)
     with open(path + ".part", "w", encoding="utf-8") as handle:
@@ -1007,8 +1212,9 @@ def result_text(facts, timeline, notes):
              % (facts["seconds"], facts["width"], facts["height"], facts["size_bytes"] / 1048576.0,
                 "mono" if facts["audio_channels"] == 1 else "stereo", facts["render_seconds"])]
     if kind == "preview":
-        lines.append("  It is the whole film with the moving PREVIEW band and the marker tone. "
-                     "Watch it once to the end before it goes to the buyer: faces, names, facts.")
+        lines.append("  It is the whole film with the moving PREVIEW band and the sound marker, which sits "
+                     "in pauses between narration lines. Watch it once to the end before it goes to the "
+                     "buyer: faces, names, facts, and that no marker lands on a name.")
     else:
         lines.append("  It is clean: no band, no marker. Send it only after the money is in the account "
                      "(tracker: paid). Watch it to the end first.")
@@ -1098,10 +1304,17 @@ def main(argv=None):
 
     order_command("plan", "print the timeline and every warning; makes no film")
     for name, help_text in (("preview", "make the whole film, small and marked, for the buyer to see before paying"),
-                            ("final", "make the clean Full HD film, after payment")):
+                            ("final", "make the clean Full HD film; refused for a lead the tracker does not "
+                                      "show as paid")):
         sub = order_command(name, help_text)
         sub.add_argument("--out-dir", default=None, help="where to put the film (default: renders/<order>)")
         sub.add_argument("--threads", type=int, default=None, help="ffmpeg threads (default: from the settings)")
+        if name == "final":
+            sub.add_argument("--db", default=None,
+                             help="the tracker's data file (default: orders/tracker.sqlite, or KIT_TRACKER_DB)")
+            sub.add_argument("--sample", action="store_true",
+                             help="a film from the team's own or made-up material that is nobody's order; "
+                                  "refused if the tracker shows the number as a stranger who has not paid")
     check = commands.add_parser("check", help="say whether this computer's ffmpeg can make films")
     check.add_argument("--settings", default=None, help="another settings file (for tests)")
     timing = commands.add_parser("timing", help="time a made-up preview and final here, then delete them")
@@ -1125,9 +1338,10 @@ def main(argv=None):
             print(timing_text(args.seconds, settings, args.threads))
             return EXIT_OK
         if args.command == "plan":
-            print(timeline_text(build_timeline(args.order_dir, settings)))
+            print(timeline_text(build_timeline(args.order_dir, settings), settings))
             return EXIT_OK
-        facts, timeline, notes = make(args.order_dir, args.command, settings, args.out_dir, args.threads)
+        facts, timeline, notes = make(args.order_dir, args.command, settings, args.out_dir, args.threads,
+                                      tracker_db=getattr(args, "db", None), sample=getattr(args, "sample", False))
         if timeline["stand_in_voice"]:
             print(voice.STAND_IN_WARNING)
         print(result_text(facts, timeline, notes))

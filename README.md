@@ -964,11 +964,11 @@ two ways **with the same code**. Only a block of numbers differs:
 
 | | `preview` | `final` |
 |---|---|---|
-| When | Before payment. The buyer sees the whole film. | After payment. |
+| When | Before payment. The buyer sees the whole film. | After payment. Refused for a lead the tracker does not show as paid. |
 | Picture | 640x360, low bitrate | 1920x1080 (Full HD) |
 | Sound | mono | stereo |
 | PREVIEW band | Two see-through bands that keep moving down and across the frame for the whole length | none |
-| Sound marker | A soft two-note tone about every 20 seconds | none |
+| Sound marker | A soft two-note tone about every 20 seconds, placed in a pause between two narration lines | none |
 | "AI-assisted" line | on screen throughout, drawn above the band | on screen throughout |
 | End card | yes | yes |
 
@@ -977,6 +977,7 @@ python3 tools/film.py check
 python3 tools/film.py plan orders/7
 python3 tools/film.py preview orders/7
 python3 tools/film.py final orders/7
+python3 tools/film.py final orders/sample-anniversary --sample
 python3 tools/film.py timing
 ```
 
@@ -987,9 +988,27 @@ python3 tools/film.py timing
 - `final` makes `renders/7/film_1080p.mp4`. Send it only after the money is in
   the account. If a photo, the script, the voice or the music changed since
   the last preview, the tool says so.
+- **`final` is refused for a lead the tracker does not show as paid.** The
+  order's number is the tracker's lead number. Before it renders anything, the
+  tool looks that lead up in the tracker (`orders/tracker.sqlite`; another
+  file with `--db PATH` or `KIT_TRACKER_DB`). It only reads; it changes nothing
+  there.
+
+  | The tracker shows | `final` |
+  |---|---|
+  | the lead, marked `paid` | made |
+  | the lead, a family the team knows (`--stranger no`), not paid | made, with a note saying why |
+  | the lead, a stranger, not paid | refused: "the tracker does not show lead 7 as paid". `--sample` does not change this. |
+  | no such lead, or no tracker file | refused, unless `--sample` is given |
+
+  `--sample` is for a film made from the team's own or made-up material that
+  is nobody's order (a folder such as `orders/sample-anniversary`). The reason
+  a clean film was allowed (`paid`, `known` or `sample`) is written in
+  `renders.json`. A refusal exits with code 2 and makes no file.
 - `timing` makes a made-up 60-second film both ways, prints how long each
   took, and deletes everything it made.
-- `--threads N` and `--out-dir FOLDER` are there for `preview` and `final`.
+- `--threads N` and `--out-dir FOLDER` are there for `preview` and `final`;
+  `--db PATH` and `--sample` for `final` only.
 
 What the film maker needs in the order's folder:
 
@@ -1018,7 +1037,7 @@ orders/7/film.json        optional, written by hand
 | `photos` | Optional. The order to show the photos in. Left out: every picture in `photos/`, by name (2 before 10). |
 | `music` | The track, as a path inside the order's folder or from the kit's folder. Empty or left out: narration only. |
 | `music_licence_checked_by` | Required with `music`. The team member who read the licence. It confirms the track is an instrumental licensed for paid client films. **Never a film song.** |
-| `voice_message` | Optional. The buyer's own recording. It plays after the narration, over a photo, before the end card. Nothing is done to it: no music under it, no change to its level. (In the preview the marker tone still sounds over it.) |
+| `voice_message` | Optional. The buyer's own recording. It plays after the narration, over a photo, before the end card. Nothing is done to it: no music under it, no change to its level. (In the preview the marker can still sound over it: only the narration's lines and names are kept clear.) |
 | `voice_message_photo` | Optional. The photo shown while it plays. Left out: the last photo. |
 | `end_card_png` | Optional. A ready end card picture, for example in Hindi. The "AI-assisted" line still sits on top of it. |
 
@@ -1040,6 +1059,31 @@ Things to know:
   soft spoken "preview". No voice is chosen yet, so the tool ships a soft tone.
   To use a recording of the word, put its path in `preview_marker.file` in the
   settings.
+- **The sound marker sits in the pauses, and never over a name.** A marker is
+  wanted about every 20 seconds (`first_at_seconds`, then every
+  `interval_seconds`). For each of those points that falls inside the
+  narration, the tool takes the nearest pause between two narration lines and
+  centres the marker in it; the silence just before the first line and just
+  after the last count as well. A marker never starts inside a line. The
+  shipped tone is 0.6 seconds long and the voice step's pause between lines is
+  0.35 seconds, so the marker covers about an eighth of a second of the end of
+  one line and of the start of the next. A pause is therefore **not used** when
+  a name from the order (a person's name, what the family calls them, or the
+  form the script uses) could lie under that edge: the tool estimates where
+  each name is said from its place in the line's text and keeps a quarter of a
+  second clear around it. Then it takes the next nearest pause. `plan` prints
+  every marker's time and place.
+  - This is an estimate, because the film maker has no timing for single
+    words. A name the order does not list is not known to the tool. **The
+    person who watches the preview to the end is the check.**
+  - If no pause near a point is clear of a name, that stretch has no sound
+    marker and the tool says so in a warning. The moving PREVIEW band is still
+    on every frame.
+  - A marker sound much longer than the pause covers more of both lines; the
+    tool warns ("Use a shorter marker sound"). To keep the marker wholly in
+    silence, record a marker shorter than the pause, or raise
+    `pause_between_lines_seconds` in the voice settings and make the narration
+    again.
 - **A stand-in voice marks the film.** If the narration was made with a
   stand-in voice, both files get `STAND_IN_` at the front of their names and
   the tool prints a warning. Such a film is for testing only.
@@ -1356,8 +1400,13 @@ the timeline as a plain dict (segments, narration, music, voice message, end
 card, total length, warnings, id). `film.render(timeline, kind, settings,
 out_path)` makes a file; `kind` is `preview` or `final` and picks a block of
 numbers from the settings, nothing else. `film.band_rows` and
-`film.marker_times` give the band's place and the marker's times with the same
-sums ffmpeg uses, so tests can check a frame or a stretch of sound.
+`film.marker_places(settings, timeline, marker_seconds)` give the band's place
+and the marker's times with the same sums the render uses, so tests can check a
+frame or a stretch of sound. `film.marker_times` gives the 20-second points the
+marker is wanted near; `timeline["narration"]` carries `lines` (each line's
+start, length and text), `pause` and `names` for the placing.
+`film.final_allowed(order_id, db_path, sample)` is the paid check; `film.make`
+calls it before it renders a final film.
 
 **`script.json`.** Fields: `order_id`, `occasion`, `language`, `seconds`,
 `ai_assisted` (always true), `status` (`ready`, `refused` or `not_ready`),
@@ -1425,6 +1474,16 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
 - **Say-it-like-this spellings are a best effort.** How well a voice follows
   "ramesh guptaa" depends on the voice. That is why the buyer hears the names
   first, and why `say_as.json` lets the team give the voice any text.
+- **The paid check on the clean film is a check of the tracker, not of the
+  bank.** `film.py final` trusts the tracker's `paid` mark. A person looks at
+  the account, then marks the payment. `--sample` and "a family the team
+  knows" are doors a person opens on purpose; the reason is written in
+  `renders.json`.
+- **"Never over a name" is an estimate.** The film maker places the preview's
+  sound marker in pauses between narration lines and skips a pause when a name
+  the order lists could lie under the marker's edge. It has no timing for
+  single words and does not know names the order does not list. Watching the
+  preview to the end stays the real check.
 - **The film maker has only seen made-up pictures.** It has not been run on a
   real family's photos or with a real voice. Watch the first real films with
   care: the pan and zoom should look smooth (raise `still_scale` in the

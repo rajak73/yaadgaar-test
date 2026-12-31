@@ -427,6 +427,7 @@ As soon as you pay, we write the date and time your clean film will reach you, i
 
 === 08A | DELIVERY | with the clean film ===
 NOTE: A person must watch the whole clean film first: faces, names, facts, the "AI-assisted" line. Then: tracker delivered.
+NOTE: Mark the payment in the tracker first (tracker paid). The film maker refuses a clean film for a lead the tracker does not show as paid.
 NOTE: The buyer gets one file: the clean Full HD film. Send it as a document, so that WhatsApp does not shrink it. Nobody on the team has yet checked how the file arrives on a second phone: do that before the first delivery.
 NOTE: The Hinglish and Hindi were written by AI. A native Hindi speaker on the team must read them before use.
 --- HINGLISH ---

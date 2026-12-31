@@ -22,6 +22,7 @@ import film
 import kitconfig
 import kitmedia
 import kitpng
+import tracker
 import voice
 
 TEST_SETTINGS = {
@@ -72,17 +73,33 @@ def run_cli(argv):
     return code, out.getvalue(), err.getvalue()
 
 
+def made_up_tracker(folder, leads=7, stranger=True, paid=()):
+    """A throwaway tracker with made-up leads; the ones in `paid` are taken to payment."""
+    path = os.path.join(folder, "made_up_tracker.sqlite")
+    book = tracker.Tracker(path)
+    for number in range(1, leads + 1):
+        book.add_lead("ad-meta1", stranger, "anniversary", language="hindi", seconds=60)
+        if number in paid:
+            book.photos(number)
+            book.preview(number)
+            book.paid(number, 999, "upi-qr")
+    book.close()
+    return path
+
+
 def setUpModule():
     """Make one made-up order and render it both ways, once, for every test below."""
     if not (kitmedia.have_tool("ffmpeg") and kitmedia.have_tool("ffprobe")):
         return
     base, order_dir = make_film_order(_ModuleCleanup, lead="7", script=SCRIPT)
     path, settings = test_settings(base)
+    MADE["tracker"] = made_up_tracker(base, leads=7, paid=(7,))
     before = set(glob.glob(os.path.join(tempfile.gettempdir(), "kit_film_*")))
     MADE.update(base=base, order_dir=order_dir, settings_path=path, settings=settings,
                 out_dir=film.renders_dir_for(order_dir))
     MADE["preview_cli"] = run_cli(["preview", order_dir, "--settings", path, "--threads", "2"])
-    MADE["final_cli"] = run_cli(["final", order_dir, "--settings", path, "--threads", "2"])
+    MADE["final_cli"] = run_cli(["final", order_dir, "--settings", path, "--threads", "2",
+                                 "--db", MADE["tracker"]])
     MADE["left_behind"] = set(glob.glob(os.path.join(tempfile.gettempdir(), "kit_film_*"))) - before
     MADE["timeline"] = film.build_timeline(order_dir, settings)
     for kind in film.KINDS:
@@ -600,14 +617,22 @@ class RenderedFilms(unittest.TestCase):
     def test_the_preview_has_the_soft_marker_and_the_final_has_none(self):
         preview, final = MADE["preview_sound"], MADE["final_sound"]
         self.assertEqual(film.marker_times(self.settings, self.timeline["total_seconds"]), [1.0, 3.0])
-        for start in (1.0, 3.0):
+        # The made-up narration is one line from 0.3 to about 2.2 seconds. The point at 1.0
+        # falls inside it, so that marker waits for the line to end; the one at 3.0 is past it.
+        narration = self.timeline["narration"]
+        after = round(narration["start"] + narration["seconds"], 3)
+        places = film.marker_places(self.settings, self.timeline, 0.6)
+        self.assertEqual([place["at"] for place in places], [after, 3.0])
+        self.assertEqual(places[0]["where"], "in the silence after the narration ends")
+        for start in (after, 3.0):
             with self.subTest(start=start):
                 self.assertGreater(tone_level(preview, 880, start + 0.03, 0.24), 0.05)
                 self.assertGreater(tone_level(preview, 660, start + 0.33, 0.24), 0.05)
                 self.assertLess(tone_level(final, 880, start + 0.03, 0.24), 0.012)
                 self.assertLess(tone_level(final, 660, start + 0.33, 0.24), 0.012)
-        self.assertLess(tone_level(preview, 880, 1.03, 0.24), 0.2, "the marker is soft, not loud")
-        self.assertLess(tone_level(preview, 880, 2.0, 0.5), 0.012, "no marker between marker times")
+        self.assertLess(tone_level(preview, 880, after + 0.03, 0.24), 0.2, "the marker is soft, not loud")
+        self.assertLess(tone_level(preview, 880, 1.0, 0.9), 0.012, "no marker over the narration line")
+        self.assertLess(tone_level(preview, 660, 1.0, 0.9), 0.012, "no marker over the narration line")
 
     def test_the_narration_is_well_above_the_music(self):
         pitch = 220 + int(hashlib.sha256(SCRIPT.encode("utf-8")).hexdigest()[:4], 16) % 220
@@ -643,6 +668,274 @@ class RenderedFilms(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("Everything the film maker needs is here", out)
         self.assertIn("PNG pictures", out)
+
+
+class FinalOnlyForAPaidLead(unittest.TestCase):
+    """The clean film is refused for a lead the tracker does not show as paid, unless the
+    lead is a family the team knows, or the film is a sample that is nobody's order."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="kit_test_")
+        self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
+
+    def refused(self, *args, **kwargs):
+        with self.assertRaises(film.FilmError) as caught:
+            film.final_allowed(*args, **kwargs)
+        return str(caught.exception)
+
+    def test_a_stranger_who_has_not_paid_gets_no_clean_film(self):
+        book = made_up_tracker(self.folder, leads=3, paid=(2,))
+        message = self.refused("3", book)
+        self.assertIn("the tracker does not show lead 3 as paid", message)
+        self.assertIn("only after the money is in the account", message)
+        self.assertIn("python3 tools/tracker.py paid 3", message)
+        self.assertIn("send the preview", message)
+        self.assertEqual(film.final_allowed("2", book), "paid")
+
+    def test_a_preview_alone_is_not_a_payment(self):
+        book = made_up_tracker(self.folder, leads=1)
+        ledger = tracker.Tracker(book)
+        ledger.photos(1)
+        ledger.preview(1)
+        ledger.close()
+        self.assertIn("does not show lead 1 as paid", self.refused("1", book))
+
+    def test_a_family_the_team_knows_is_allowed_without_a_payment(self):
+        book = made_up_tracker(self.folder, leads=2, stranger=False)
+        self.assertEqual(film.final_allowed("2", book), "known")
+
+    def test_a_sample_is_allowed_only_when_it_is_nobodys_order(self):
+        book = made_up_tracker(self.folder, leads=2)
+        self.assertEqual(film.final_allowed("sample-anniversary", book, sample=True), "sample")
+        self.assertEqual(film.final_allowed("9", book, sample=True), "sample")
+        message = self.refused("2", book, sample=True)
+        self.assertIn("does not show lead 2 as paid", message)
+        self.assertIn("--sample does not change this", message)
+
+    def test_no_tracker_and_no_such_lead_are_refused_in_plain_words(self):
+        missing = os.path.join(self.folder, "no_tracker_here.sqlite")
+        for order, book in (("7", missing), ("9", made_up_tracker(self.folder, leads=2)), ("timing", missing)):
+            with self.subTest(order=order):
+                message = self.refused(order, book)
+                self.assertIn("the tracker has no lead %s" % order, message)
+                self.assertIn("--db PATH", message)
+                self.assertIn("--sample", message)
+        self.assertFalse(os.path.exists(missing), "looking a lead up must not create a tracker file")
+
+    def test_looking_a_lead_up_changes_nothing_in_the_tracker(self):
+        book = made_up_tracker(self.folder, leads=2, paid=(1,))
+        before = read_bytes(book)
+        film.final_allowed("1", book)
+        self.refused("2", book)
+        self.assertEqual(read_bytes(book), before)
+
+    def test_the_command_refuses_before_it_renders_anything(self):
+        base, order_dir = make_film_order(self, lead="3", voice_message_hertz=None)
+        path, _ = test_settings(base)
+        book = made_up_tracker(base, leads=3, paid=(1,))
+        out_dir = os.path.join(base, "films")
+        code, out, err = run_cli(["final", order_dir, "--settings", path, "--db", book, "--out-dir", out_dir])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertTrue(err.startswith("film: the clean film is not made: the tracker does not show lead 3 as paid"))
+        self.assertFalse(os.path.exists(out_dir), "nothing may be made for a lead that has not paid")
+        code, out, err = run_cli(["final", order_dir, "--settings", path, "--db", book, "--out-dir", out_dir,
+                                  "--sample"])
+        self.assertEqual(code, 2)
+        self.assertIn("--sample does not change this", err)
+        self.assertFalse(os.path.exists(out_dir))
+
+    def test_make_takes_the_same_door_as_the_command(self):
+        base, order_dir = make_film_order(self, lead="3", voice_message_hertz=None)
+        _, settings = test_settings(base)
+        book = made_up_tracker(base, leads=3)
+        with self.assertRaises(film.FilmError):
+            film.make(order_dir, "final", settings, out_dir=os.path.join(base, "films"), tracker_db=book)
+        self.assertFalse(os.path.exists(os.path.join(base, "films")))
+
+    def test_the_default_tracker_is_the_one_the_tracker_tool_uses(self):
+        self.assertEqual(os.path.realpath(tracker.DEFAULT_DB),
+                         os.path.realpath(os.path.join(ROOT, "orders", "tracker.sqlite")))
+        source = read("tools/film.py")
+        self.assertIn('os.environ.get("KIT_TRACKER_DB") or tracker.DEFAULT_DB', source)
+
+
+def read_bytes(path):
+    with open(path, "rb") as handle:
+        return handle.read()
+
+
+def made_up_narration(texts, names, start=1.0, pause=0.35, per_character=0.07, tail=1.5, card=4.0):
+    """A timeline's narration part, by hand: every line said at an even speed, as the stand-in voice does."""
+    lines, at = [], start
+    for number, text in enumerate(texts, 1):
+        seconds = round(len(text) * per_character, 3)
+        lines.append({"n": number, "start": round(at, 3), "seconds": seconds, "text": text})
+        at += seconds + pause
+    end = at - pause
+    return {"total_seconds": round(end + tail + card, 3),
+            "narration": {"start": start, "seconds": round(end - start, 3), "lines": lines,
+                          "pause": pause, "names": list(names)}}
+
+
+FAMILY_LINES = [
+    "Namaste Ramesh ji aur Sunita ji.",
+    "Yeh film aapke pachaas saal ki kahani hai.",
+    "Saal 1975 mein Jaipur mein shaadi hui thi.",
+    "Phir ghar mein aaye Amit aur Neha.",
+    "Ghar hamesha hansi se bhara raha.",
+    "Aaj poora parivaar aapko pranam karta hai, Ramesh ji.",
+    "Sunita ji, aapka pyaar sabse bada tohfa hai.",
+    "Hamesha aise hi khush rahiye.",
+]
+FAMILY_NAMES = ["Ramesh", "Sunita", "Amit", "Neha"]
+
+
+class MarkerInThePauses(unittest.TestCase):
+    """The preview's sound marker goes to the nearest pause between narration lines to each
+    20-second point, and never over a name."""
+
+    def setUp(self):
+        self.settings = film.load_settings(None)
+        self.timeline = made_up_narration(FAMILY_LINES * 3, FAMILY_NAMES)
+        self.lines = self.timeline["narration"]["lines"]
+
+    def word_spans(self, word):
+        """Where a word is said, worked out here from the text alone (even speed)."""
+        spans = []
+        for line in self.lines:
+            at = line["text"].find(word)
+            while at != -1:
+                each = line["seconds"] / len(line["text"])
+                spans.append((line["start"] + at * each, line["start"] + (at + len(word)) * each))
+                at = line["text"].find(word, at + 1)
+        return spans
+
+    def test_each_marker_is_centred_in_a_pause_between_two_lines(self):
+        places = film.marker_places(self.settings, self.timeline, 0.6)
+        self.assertGreaterEqual(len(places), 3)
+        pauses = {line["n"]: (line["start"] + line["seconds"], following["start"])
+                  for line, following in zip(self.lines, self.lines[1:])}
+        for place in places:
+            with self.subTest(at=place["at"]):
+                self.assertTrue(place["where"].startswith("in the pause after narration line "), place["where"])
+                start, end = pauses[int(place["where"].rsplit(" ", 1)[1])]
+                self.assertAlmostEqual(place["at"] + 0.3, (start + end) / 2.0, places=2)
+
+    def test_no_marker_is_over_a_name(self):
+        for length in (0.4, 0.6, 0.9):
+            places = film.marker_places(self.settings, self.timeline, length)
+            self.assertTrue(places)
+            for place in places:
+                for name in FAMILY_NAMES:
+                    for start, end in self.word_spans(name):
+                        with self.subTest(length=length, at=place["at"], name=name):
+                            clear = place["at"] + length <= start - 0.2 or place["at"] >= end + 0.2
+                            self.assertTrue(clear, "the marker at %.2f is on or beside %s (%.2f to %.2f)"
+                                            % (place["at"], name, start, end))
+
+    def test_a_pause_beside_a_name_is_passed_over_for_the_next_nearest(self):
+        texts = ["Yeh kahani pachaas saal purani hai.", "Is ghar ki neev rakhi thi Ramesh ji ne.",
+                 "Sunita ji ne ise pyaar se sajaya.", "Hamesha aise hi khush rahiye."]
+        # The pause after line 2 is the nearest to the 5-second point. Line 3 opens with a name,
+        # which would lie under the marker's edge, so with the names known that pause is not used.
+        plain = made_up_narration(texts, [])
+        self.assertEqual(film.marker_places(self.settings, plain, 0.6)[0]["where"],
+                         "in the pause after narration line 2")
+        named = made_up_narration(texts, ["Ramesh", "Sunita"])
+        first = film.marker_places(self.settings, named, 0.6)[0]
+        self.assertEqual(first["wanted"], 5.0)
+        self.assertEqual(first["where"], "in the pause after narration line 1")
+        # A name that ends a line closes the pause after it in the same way.
+        texts[1] = "Is ghar ki neev rakhi thi unhone hi."
+        texts[0] = "Yeh kahani hai hamare pyaare Ramesh."
+        named = made_up_narration(texts, ["Ramesh", "Sunita"])
+        used = [place["where"] for place in film.marker_places(self.settings, named, 0.6)]
+        self.assertNotIn("in the pause after narration line 1", used)
+        self.assertNotIn("in the pause after narration line 2", used)
+
+    def test_the_markers_stay_about_20_seconds_apart(self):
+        places = film.marker_places(self.settings, self.timeline, 0.6)
+        for place in places:
+            self.assertLess(abs(place["at"] - place["wanted"]), 5.0)
+        self.assertEqual(film.marker_warnings(self.settings, self.timeline, places, 0.6), [])
+        self.assertEqual(len(places), len(film.marker_times(self.settings, self.timeline["total_seconds"])))
+
+    def test_a_marker_never_starts_inside_a_line(self):
+        for length in (0.2, 0.6, 1.0):
+            for place in film.marker_places(self.settings, self.timeline, length):
+                middle = place["at"] + length / 2.0
+                inside = [line["n"] for line in self.lines
+                          if line["start"] < middle < line["start"] + line["seconds"]]
+                self.assertEqual(inside, [], "the middle of a marker lies inside line %s" % inside)
+
+    def test_names_in_every_pause_send_the_marker_outside_the_narration(self):
+        texts = ["Ramesh ji ko pranam karte hain Sunita", "Sunita ji ko pranam karte hain Ramesh"] * 9
+        timeline = made_up_narration(texts, ["Ramesh", "Sunita"])
+        narration = timeline["narration"]
+        places = film.marker_places(self.settings, timeline, 0.6)
+        self.assertGreaterEqual(len(places), 1, "a preview is never left without its sound marker")
+        for place in places:
+            outside = (place["at"] + 0.6 <= narration["start"] + 0.001
+                       or place["at"] >= narration["start"] + narration["seconds"] - 0.001)
+            self.assertTrue(outside, place)
+        warnings = film.marker_warnings(self.settings, timeline, places, 0.6)
+        self.assertTrue(any("no sound marker between" in warning for warning in warnings), warnings)
+
+    def test_a_marker_shorter_than_the_pause_sits_wholly_in_silence(self):
+        timeline = made_up_narration(FAMILY_LINES * 3, FAMILY_NAMES, pause=0.8)
+        for place in film.marker_places(self.settings, timeline, 0.6):
+            for line in timeline["narration"]["lines"]:
+                self.assertTrue(place["at"] + 0.6 <= line["start"] + 0.001
+                                or place["at"] >= line["start"] + line["seconds"] - 0.001)
+
+    def test_a_long_marker_sound_is_reported(self):
+        places = film.marker_places(self.settings, self.timeline, 1.2)
+        warnings = film.marker_warnings(self.settings, self.timeline, places, 1.2)
+        self.assertTrue(any("Use a shorter marker sound" in warning for warning in warnings), warnings)
+
+    def test_the_marker_sound_track_holds_the_tone_at_those_places_and_nowhere_else(self):
+        work = tempfile.mkdtemp(prefix="kit_test_")
+        self.addCleanup(shutil.rmtree, work, ignore_errors=True)
+        timeline = made_up_narration(FAMILY_LINES, FAMILY_NAMES)
+        path = film.marker_track(self.settings, timeline, os.path.join(work, "marker.wav"), work, 1)
+        sound = kitmedia.wav_frames(path)
+        places = film.marker_places(self.settings, timeline, 0.6)
+        self.assertTrue(places)
+        for place in places:
+            self.assertGreater(tone_level(sound, 880, place["at"] + 0.03, 0.24), 0.05)
+            self.assertGreater(tone_level(sound, 660, place["at"] + 0.33, 0.24), 0.05)
+        for name in FAMILY_NAMES:
+            for line in timeline["narration"]["lines"]:
+                at = line["text"].find(name)
+                if at == -1:
+                    continue
+                each = line["seconds"] / len(line["text"])
+                start = line["start"] + at * each
+                for pitch in (880, 660):
+                    self.assertLess(tone_level(sound, pitch, start, len(name) * each), 0.012,
+                                    "the marker tone sounds while %s is said" % name)
+
+    def test_the_timeline_carries_the_lines_and_names_the_marker_needs(self):
+        base, order_dir = make_film_order(self, lead="6", voice_message_hertz=None,
+                                          script="Namaste Papa aur Mummy. Yeh film aapke liye hai. Hamesha khush rahiye.")
+        with open(os.path.join(order_dir, "script.json"), encoding="utf-8") as handle:
+            record = json.load(handle)
+        _, settings = test_settings(base)
+        timeline = film.build_timeline(order_dir, settings)
+        narration = timeline["narration"]
+        self.assertEqual([line["n"] for line in narration["lines"]], [1, 2, 3])
+        self.assertAlmostEqual(narration["pause"], voice.load_settings()["pause_between_lines_seconds"], places=2)
+        last = narration["lines"][-1]
+        self.assertAlmostEqual(last["start"] + last["seconds"], narration["start"] + narration["seconds"], places=2)
+        self.assertEqual(narration["names"], [])
+        people = [{"name": "Ramesh Kumar", "called": "Papa", "in_script": ["Papa"]},
+                  {"name": "Sunita Devi", "called": "Mummy", "in_script": ["Mummy"]}]
+        self.assertEqual(film.names_in_order(dict(record, names=people), {"names": [{"written": "papa"}]}),
+                         ["Ramesh Kumar", "Papa", "Sunita Devi", "Mummy"])
+        text = film.timeline_text(timeline, settings)
+        self.assertIn("the preview's sound marker", text)
+        self.assertIn("in the pause after narration line", text)
 
 
 class OtherShapesOfOrder(unittest.TestCase):
