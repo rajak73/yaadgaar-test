@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Show WhatsApp replies from whatsapp/message_pack.txt with the team's names filled in.
+
+Standard library only. It reads files and prints text. It sends nothing.
+
+Use:
+    python3 tools/fill_pack.py --list
+    python3 tools/fill_pack.py --show 07A --lang hinglish
+    python3 tools/fill_pack.py --show 05A --lang hindi --set "DATE=5 January" --set "TIME=10"
+    python3 tools/fill_pack.py                 (the whole pack, filled, with the team notes)
+    python3 tools/fill_pack.py --check         (is the pack file in the right shape?)
+
+Blanks such as [FOUNDER NAME] come from config.js. Blanks such as [DATE] are for
+one buyer: give them with --set, or type them in the chat. With --show and
+--lang, the message alone goes to standard output, ready to copy; the team
+notes and any warning about blanks left go to standard error.
+"""
+
+import argparse
+import os
+import re
+import sys
+
+import kitconfig
+
+PACK_PATH = os.path.join(kitconfig.ROOT, "whatsapp", "message_pack.txt")
+LANGS = ("hinglish", "hindi", "english")
+
+# Blank in the pack -> key in config.js.
+CONFIG_BLANKS = {
+    "BRAND NAME": "brand_name",
+    "FOUNDER NAME": "founder_name",
+    "CITY": "city",
+    "BUSINESS NAME": "business_name",
+    "WHATSAPP NUMBER": "whatsapp_display",
+    "SITE URL": "site_url",
+}
+# Blanks a person fills for one buyer.
+BUYER_BLANKS = (
+    "BUYER NAME", "OCCASION", "DATE", "TIME", "AMOUNT", "60 SECOND OR 2 MINUTE",
+    "UPI QR OR PAYMENT LINK", "PAYMENT ID", "LANGUAGE", "1 OR 2", "REFERRAL CODE",
+)
+
+HEAD_RE = re.compile(r"^=== (.+) ===$")
+LANG_RE = re.compile(r"^--- (HINGLISH|HINDI|ENGLISH) ---$")
+BLANK_RE = re.compile(r"\[([^\[\]\n]+)\]")
+
+
+class PackError(Exception):
+    """The message pack file is not in the expected shape."""
+
+
+def parse_pack(text):
+    """Return the messages in file order.
+
+    Each message is a dict: id, title, when, notes (list of str) and
+    text (dict: language -> message text).
+    """
+    messages = []
+    current = None
+    lang = None
+    for number, line in enumerate(text.splitlines(), 1):
+        head = HEAD_RE.match(line)
+        if head:
+            parts = [part.strip() for part in head.group(1).split("|")]
+            if len(parts) != 3 or not all(parts):
+                raise PackError("line %d: a heading must be '=== ID | TITLE | when to use it ==='" % number)
+            current = {"id": parts[0], "title": parts[1], "when": parts[2], "notes": [], "text": {}}
+            messages.append(current)
+            lang = None
+            continue
+        if current is None:
+            if line.strip() and not line.startswith("#"):
+                raise PackError("line %d: text before the first message heading" % number)
+            continue
+        marker = LANG_RE.match(line)
+        if marker:
+            lang = marker.group(1).lower()
+            if lang in current["text"]:
+                raise PackError("line %d: message %s has %s twice" % (number, current["id"], lang))
+            current["text"][lang] = []
+            continue
+        if lang is None:
+            if line.startswith("NOTE:"):
+                current["notes"].append(line[len("NOTE:"):].strip())
+            elif line.strip():
+                raise PackError(
+                    "line %d: message %s: only NOTE lines may come before the first language"
+                    % (number, current["id"])
+                )
+            continue
+        if line.startswith("NOTE:"):
+            raise PackError("line %d: message %s: a NOTE inside the message text would be sent to a buyer"
+                            % (number, current["id"]))
+        current["text"][lang].append(line)
+
+    seen = set()
+    for message in messages:
+        if message["id"] in seen:
+            raise PackError("message id %s is used twice" % message["id"])
+        seen.add(message["id"])
+        for name in LANGS:
+            if name not in message["text"]:
+                raise PackError("message %s has no %s text" % (message["id"], name))
+            body = "\n".join(message["text"][name]).strip("\n")
+            if not body.strip():
+                raise PackError("message %s: the %s text is empty" % (message["id"], name))
+            message["text"][name] = body
+    if not messages:
+        raise PackError("no messages found")
+    return messages
+
+
+def load_pack(path=None):
+    with open(path or PACK_PATH, encoding="utf-8") as handle:
+        return parse_pack(handle.read())
+
+
+def blanks_in(text):
+    """Every [BLANK] in the text, in order, without repeats."""
+    found = []
+    for name in BLANK_RE.findall(text):
+        if name not in found:
+            found.append(name)
+    return found
+
+
+def fill(text, config, values=None):
+    """Put config values and per-buyer values into the blanks.
+
+    A config value that is still a [PLACEHOLDER] leaves the blank as it is, so
+    an unfilled name is never replaced by something that looks real.
+    """
+    values = values or {}
+
+    def swap(match):
+        name = match.group(1)
+        if name in values and str(values[name]).strip():
+            return str(values[name]).strip()
+        key = CONFIG_BLANKS.get(name)
+        if key and kitconfig.is_filled(config.get(key)):
+            return str(config[key]).strip()
+        return match.group(0)
+
+    return BLANK_RE.sub(swap, text)
+
+
+def find_message(messages, wanted):
+    for message in messages:
+        if message["id"].upper() == wanted.strip().upper():
+            return message
+    raise PackError("no message with id %r. Use --list to see the ids." % wanted)
+
+
+def parse_sets(pairs):
+    """--set "DATE=5 January" -> {"DATE": "5 January"}; only known per-buyer blanks."""
+    values = {}
+    for pair in pairs or []:
+        if "=" not in pair:
+            raise PackError('--set needs NAME=VALUE, for example --set "DATE=5 January"')
+        name, value = pair.split("=", 1)
+        name = name.strip().upper()
+        if name not in BUYER_BLANKS:
+            raise PackError("--set: %r is not a per-buyer blank. Known: %s" % (name, ", ".join(BUYER_BLANKS)))
+        values[name] = value.strip()
+    return values
+
+
+def check(messages):
+    """Return a list of problems in the pack (empty when it is sound)."""
+    problems = []
+    known = set(CONFIG_BLANKS) | set(BUYER_BLANKS)
+    for message in messages:
+        per_lang = {name: set(blanks_in(message["text"][name])) for name in LANGS}
+        for name in LANGS:
+            for blank in sorted(per_lang[name] - known):
+                problems.append("%s %s: unknown blank [%s]" % (message["id"], name, blank))
+        if not (per_lang["hinglish"] == per_lang["hindi"] == per_lang["english"]):
+            problems.append("%s: the three languages do not use the same blanks" % message["id"])
+    return problems
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Show WhatsApp replies with names from config.js filled in. Sends nothing."
+    )
+    parser.add_argument("--list", action="store_true", help="list the message ids and titles")
+    parser.add_argument("--show", metavar="ID", help="show one message, for example 07A")
+    parser.add_argument("--lang", choices=LANGS, help="one language only (with --show: the message alone)")
+    parser.add_argument("--set", action="append", metavar="NAME=VALUE",
+                        help='fill a per-buyer blank, for example --set "DATE=5 January"')
+    parser.add_argument("--check", action="store_true", help="check the shape of the pack file")
+    parser.add_argument("--pack", default=None, help="another pack file (for tests)")
+    parser.add_argument("--config", default=None, help="another config.js (for tests)")
+    args = parser.parse_args(argv)
+
+    try:
+        messages = load_pack(args.pack)
+        config = kitconfig.load_config(args.config)
+        values = parse_sets(args.set)
+
+        if args.check:
+            problems = check(messages)
+            for line in problems:
+                print("PROBLEM: " + line)
+            print("%d messages, %d problems" % (len(messages), len(problems)))
+            return 1 if problems else 0
+
+        if args.list:
+            for message in messages:
+                print("%-4s %-34s %s" % (message["id"], message["title"], message["when"]))
+            return 0
+
+        chosen = [find_message(messages, args.show)] if args.show else messages
+        langs = (args.lang,) if args.lang else LANGS
+        alone = bool(args.show and args.lang)
+        left = []
+        for message in chosen:
+            if alone:
+                for note in message["notes"]:
+                    print("TEAM NOTE (do not send): " + note, file=sys.stderr)
+            else:
+                print("=== %s | %s | %s ===" % (message["id"], message["title"], message["when"]))
+                for note in message["notes"]:
+                    print("TEAM NOTE (do not send): " + note)
+            for name in langs:
+                body = fill(message["text"][name], config, values)
+                for blank in blanks_in(body):
+                    if blank not in left:
+                        left.append(blank)
+                if not alone:
+                    print("--- %s ---" % name.upper())
+                print(body)
+            if not alone:
+                print()
+        if alone and left:
+            print(
+                "NOT READY TO SEND. Blanks still open: %s. Fill config.js, use --set, or type them in the chat."
+                % ", ".join("[%s]" % blank for blank in left),
+                file=sys.stderr,
+            )
+        return 0
+    except (PackError, kitconfig.ConfigError, OSError) as err:
+        print("fill_pack: %s" % err, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
