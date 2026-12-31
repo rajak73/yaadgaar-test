@@ -129,7 +129,9 @@ People
 - B, 90 min: start the payment account application in B's own name. Send the
   text in payment_application_text.txt, unchanged. Upload the KYC papers.
 - B, 15 min: book one hour with a chartered accountant, day 4 to day 9.
-- C, 90 min: create accounts with up to three voice services. Read each
+- C, 90 min: set up the free local voice (tools/local_voice/setup.sh) and
+  listen to it. Create accounts with other voice services only if a better
+  candidate is wanted, three candidates at most. Read each
   licence: stock voices only, paid films for clients allowed, what happens to
   the text sent. Switch off any use of the text for training where the
   account allows it. Keys go to the kit by environment variable, never in a
@@ -160,8 +162,9 @@ People
 - Each, 25 min: answer the question set for the occasion in the chat, by text
   or voice note, and send one voice note saying every name. Add nothing later
   by word of mouth.
-- C, 60 min: with the native Hindi speaker, read the two test scripts aloud
-  and fix the wording (Hindi and Hinglish; see the voice test protocol).
+- C, 60 min: with the native Hindi speaker, read the two test scripts in
+  voice_test_scripts.json aloud and fix the wording (Hindi and Hinglish; see
+  the voice test protocol). That speaker signs in the file.
   Listen to the candidate voices. Shortlist two or three stock voices and
   write the shortlist down.
 - Each, 10 min: ask one Hindi speaker outside the team for 30 minutes
@@ -169,12 +172,12 @@ People
   sample films.
 - Desk's estimate: A 1 h 40 min, B 1 h 40 min, C 2 h 40 min.
 Software
-- With C's keys: make the two test scripts and a names-only clip in each
-  shortlisted voice. Same words, same pauses, same loudness, no music, no
-  pictures.
-- Give the clips neutral code letters (K, M, T). Keep the key to the codes
-  away from B, who runs the sessions. Prepare three play orders so that each
-  voice is heard first once.
+- python3 tools/voice_test_pack.py --voices ...       makes the two test
+  scripts and a names-only clip in each shortlisted voice. Same words, same
+  pauses, same loudness, no music, no pictures. It gives the clips neutral
+  code letters (K, M, T), prepares three play orders so that each voice is
+  heard first once, and fills the order columns of the score sheet.
+- C keeps the key folder away from B, who runs the sessions.
 Gate
 - No hard gate. Checkpoint: a written answer from each parent, three sets of
   photos and answers in the chat, three listeners with a time for tomorrow.
@@ -214,8 +217,10 @@ People
   today (60 min), B runs three sessions on days 5 and 6, all meet for 20 min
   on day 6. The films then move to days 7 and 8, with no slack left.
 - C, 60 min: put the chosen stock voice in tools/voice_settings.json and write
-  C's own name in "stock_voice_confirmed_by". Write the service's name in
-  voice_service in config.js. Run one made-up order end to end. Watch the
+  C's own name, the voice and its speed in the three "voice_test_passed_"
+  fields (the local voice), or C's own name in "stock_voice_confirmed_by" and
+  the voice in "stock_voices_confirmed" (an outside service, whose name also
+  goes in voice_service in config.js). Run one made-up order end to end. Watch the
   marked preview and the clean film once each.
 - B, 90 min: pick the instrumental tracks, at least one quiet one. Read each
   licence for four uses: paid films made for clients, playing at a function,

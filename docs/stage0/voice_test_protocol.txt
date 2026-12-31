@@ -40,7 +40,10 @@ music, no photos. A native Hindi speaker on the team writes or reads both
 scripts first, so that bad wording is not blamed on the voice. The family in
 the scripts is made up: no real family's words are sent to a voice service
 for this test.
-[TEAM: the two test scripts are not written yet. A native Hindi speaker on the team writes them, or reads and corrects a draft, before day 2.]
+Both scripts and the names are drafted in voice_test_scripts.json. An AI
+assistant wrote them. [TEAM: a native Hindi speaker reads them aloud, corrects them and signs in read_by_a_native_speaker, before day 2.]
+The clips, the codes, the play orders and the score sheet are made with:
+  python3 tools/voice_test_pack.py --voices local:hf_alpha,local:hf_beta,local:hm_omega
 
 CODES AND ORDER
 Label the voices K, M and T (not 1, 2, 3 or A, B, C, which suggest a rank).

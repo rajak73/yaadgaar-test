@@ -6,6 +6,7 @@ say about prices, delete periods and tracker commands is what the kit does. No n
 import contextlib
 import csv
 import io
+import json
 import os
 import re
 import unittest
@@ -21,6 +22,7 @@ FILES = (
     "consent_form_long_draft.txt",
     "runbook_10_days.txt",
     "voice_test_protocol.txt",
+    "voice_test_scripts.json",
     "voice_score_sheet.csv",
     "time_log_columns.txt",
     "time_log.csv",
@@ -320,8 +322,11 @@ class VoiceTest(unittest.TestCase):
         self.assertIn("english_voice_checked_by", kitconfig.load_config())
         self.assertIn("Indian names", english)
 
-    def test_the_test_scripts_are_a_blank_for_the_team(self):
-        self.assertIn("[TEAM: the two test scripts are not written yet.", self.text)
+    def test_the_test_scripts_wait_for_a_native_speaker(self):
+        self.assertIn("[TEAM: a native Hindi speaker reads them aloud, corrects them and signs", self.text)
+        scripts = json.loads(doc("voice_test_scripts.json"))
+        self.assertIn("DRAFT WRITTEN BY AN AI ASSISTANT", scripts["_note"])
+        self.assertEqual(scripts["read_by_a_native_speaker"], "", "only a person may sign, and not in a commit by a tool")
         self.assertIn("no real family's words are sent to a voice service\nfor this test", self.text)
 
     def test_the_sheet_has_exactly_the_columns_the_protocol_lists(self):

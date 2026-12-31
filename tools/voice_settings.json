@@ -1,10 +1,23 @@
 {
-  "_note": "Settings for tools/voice.py. NO VOICE SERVICE HAS BEEN CHOSEN YET. 'mac_say' and 'tone' are stand-ins for testing: neither is the voice customers will hear, and nothing made with them may be sent to a buyer. When a person has chosen a service by ear and read its licence, fill the 'http' block (or write a provider for that service), set 'provider' to it, and put the service's name in voice_service in config.js. Address and key come from environment variables only, never from this file.",
-  "provider": "mac_say",
+  "_note": "Settings for tools/voice.py. NO VOICE HAS BEEN PASSED BY LISTENERS YET. 'local' is a free Hindi voice that runs on this laptop (set up: tools/local_voice/setup.sh); it stays a stand-in until the voice test in docs/stage0/ is done and a person fills the three 'voice_test_passed_' fields: their name, and the voice and speed the listeners passed. A change of voice or speed makes it a stand-in again. 'mac_say' and 'tone' are for testing only. For an outside service, fill the 'http' block after reading its licence and put its name in voice_service in config.js; address and key come from environment variables only, never from this file. 'reads': 'devanagari' means the voice is given the voice text made by tools/voice_text.py, never the script.",
+  "provider": "local",
   "min_words_per_line": 3,
   "pause_between_lines_seconds": 0.35,
   "pause_between_names_seconds": 0.7,
   "providers": {
+    "local": {
+      "voice_test_passed_by": "",
+      "voice_test_passed_voice": "",
+      "voice_test_passed_speed": null,
+      "voice": "hf_alpha",
+      "speed": 0.95,
+      "threads": 3,
+      "folder": "~/kit-voice",
+      "reads": "devanagari",
+      "say_as_style": "as_written",
+      "cost_per_1000_chars_inr": 0,
+      "timeout_seconds": 300
+    },
     "mac_say": {
       "stand_in": true,
       "voice": "Lekha",
@@ -26,12 +39,17 @@
       "key_prefix": "Bearer ",
       "voice": "[VOICE ID]",
       "stock_voice_confirmed_by": "",
-      "body": {"text": "{text}", "voice": "{voice}"},
+      "stock_voices_confirmed": [],
+      "body": {
+        "text": "{text}",
+        "voice": "{voice}"
+      },
       "reply_is": "audio",
       "reply_json_field": "",
-      "say_as_style": "plain",
+      "say_as_style": "as_written",
       "cost_per_1000_chars_inr": null,
-      "timeout_seconds": 60
+      "timeout_seconds": 60,
+      "reads": "devanagari"
     }
   }
 }

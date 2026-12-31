@@ -4,16 +4,25 @@
 Standard library only, plus the ffmpeg already on the laptop. AI is used here:
 the narrator is a computer voice. It is not a human narrator and not a relative.
 
-NO VOICE SERVICE HAS BEEN CHOSEN YET
-The team has not picked the narrator. Until a person does, this tool ships with
-two STAND-INS FOR TESTING. Neither is the voice customers will hear, and nothing
-made with a stand-in may be sent to a buyer:
-    mac_say   the Mac's built-in "say" command with a Hindi voice. Runs offline.
-    tone      a plain beep as long as the text. For tests and for shells where
-              "say" cannot make sound. It is not a voice at all.
-A third provider, "http", is a TEMPLATE for the service the team picks. It reads
-the service's address and key from environment variables and has never been run
+NO VOICE HAS BEEN PASSED BY LISTENERS YET
+Until a person writes their name in the settings, everything made here is marked
+as a STAND-IN, and nothing made with a stand-in may be sent to a buyer:
+    local     a free Hindi voice model (Kokoro-82M) that runs on this laptop and
+              sends nothing anywhere. It is the first real candidate. It stays a
+              stand-in until the voice test in docs/stage0/ is done and
+              "voice_test_passed_by" is filled. Set up: tools/local_voice/setup.sh
+    mac_say   the Mac's built-in "say" command with a Hindi voice. For testing only.
+    tone      a plain beep as long as the text. For tests. It is not a voice at all.
+A fourth provider, "http", is a TEMPLATE for an outside service. It reads the
+service's address and key from environment variables and has never been run
 against a real service. See HttpTemplate below.
+
+WHICH LETTERS THE VOICE READS
+A Hindi voice reads Latin letters as English and says 1987 as a counting number.
+A provider whose settings say "reads": "devanagari" is therefore given the voice
+text (orders/<lead>/voice_text.json, made by tools/voice_text.py from the final
+script) and never the script itself. If any Latin letter or digit is left, this
+tool stops instead of saying it wrongly.
 
 WHAT GOES TO AN OUTSIDE VOICE SERVICE (http provider only)
 The script text with the names in it, and the voice's id. Never photos, never a
@@ -34,6 +43,9 @@ USE
     python3 tools/voice.py narration orders/7 --checked-by "NAME"
         Make the whole narration. --checked-by is the team member who read the
         script against the buyer's answers. It is asked for every time.
+    python3 tools/voice.py marker
+        Say the one word "preview" for the preview's sound marker and save it in
+        media/. A person listens, then names the file in tools/film_settings.json.
     python3 tools/voice.py cost orders/7
         What the voice has cost for this order so far.
     Add --to-tracker to names or narration to add the new cost to the tracker.
@@ -61,6 +73,7 @@ EXIT CODES
 """
 
 import argparse
+import atexit
 import base64
 import csv
 import datetime as dt
@@ -69,8 +82,11 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unicodedata
 import urllib.error
 import urllib.request
@@ -87,6 +103,10 @@ EXIT_VOICE = 5
 
 CONSENT_WORDS = ("HAAN", "YES")
 SAY_AS_STYLES = ("plain", "spaced", "as_written")
+READS = ("as_written", "devanagari")
+VOICE_TEXT_NAME = "voice_text.json"
+MARKER_WORD = {"as_written": "preview", "devanagari": "प्रीव्यू"}
+MARKER_NAME = "preview_word.wav"
 COST_LOG_NAME = "voice_cost_log.csv"
 COST_LOG_HEAD = ["at", "order", "what", "provider", "stand_in", "voice", "pieces_made",
                  "pieces_from_cache", "characters_sent", "rate_inr_per_1000_chars", "cost_inr"]
@@ -101,19 +121,23 @@ ABBREVIATIONS = {"dr", "mr", "mrs", "ms", "smt", "sh", "shri", "km", "prof", "st
                  "capt", "er", "adv", "jr", "sr", "no"}
 
 DEFAULT_SETTINGS = {
-    "provider": "mac_say",
+    "provider": "local",
     "min_words_per_line": 3,
     "pause_between_lines_seconds": 0.35,
     "pause_between_names_seconds": 0.7,
     "providers": {
+        "local": {"voice_test_passed_by": "", "voice_test_passed_voice": "", "voice_test_passed_speed": None,
+                  "voice": "hf_alpha", "speed": 0.95, "threads": 3,
+                  "folder": "~/kit-voice", "reads": "devanagari", "say_as_style": "as_written",
+                  "cost_per_1000_chars_inr": 0, "timeout_seconds": 300},
         "mac_say": {"stand_in": True, "voice": "Lekha", "words_per_minute": 0,
                     "say_as_style": "plain", "cost_per_1000_chars_inr": 0},
         "tone": {"stand_in": True, "seconds_per_character": 0.06,
                  "say_as_style": "plain", "cost_per_1000_chars_inr": 0},
         "http": {"stand_in": False, "url_env": "VOICE_API_URL", "key_env": "VOICE_API_KEY",
                  "key_header": "Authorization", "key_prefix": "Bearer ", "voice": "[VOICE ID]",
-                 "stock_voice_confirmed_by": "", "body": {"text": "{text}", "voice": "{voice}"},
-                 "reply_is": "audio", "reply_json_field": "", "say_as_style": "plain",
+                 "stock_voice_confirmed_by": "", "stock_voices_confirmed": [], "body": {"text": "{text}", "voice": "{voice}"},
+                 "reply_is": "audio", "reply_json_field": "", "reads": "devanagari", "say_as_style": "as_written",
                  "cost_per_1000_chars_inr": None, "timeout_seconds": 60},
     },
 }
@@ -158,6 +182,22 @@ def load_settings(path=None):
 
 def is_placeholder(value):
     return not kitconfig.is_filled(value)
+
+
+NOT_A_NAME = {"no", "none", "nobody", "false", "true", "yes", "ok", "done", "pending", "todo", "tbd", "null", "na", "nil"}
+
+
+def is_signed(value):
+    """True when a sign-off field holds a person's name, and not "no", "not yet", false or a blank."""
+    if not isinstance(value, str) or is_placeholder(value):
+        return False
+    words = re.findall(r"[^\W\d_]+", value.casefold())
+    return sum(map(len, words)) >= 2 and words[0] != "not" and words[0] not in NOT_A_NAME
+
+
+def _part(path):
+    """The name a file is written under until it is whole. Two runs at once never share it."""
+    return "%s.%d.part" % (path, os.getpid())
 
 
 # ---------------------------------------------------------------------------
@@ -228,6 +268,103 @@ def style_say_as(say_as, style):
     raise VoiceError("voice settings: say_as_style must be one of %s" % ", ".join(SAY_AS_STYLES))
 
 
+def canon(text):
+    """One form for Hindi spellings that differ only in dots: nukta off, chandrabindu as anusvara."""
+    text = unicodedata.normalize("NFD", str(text or "").casefold())
+    text = re.sub("[\u093c\u200c\u200d]", "", text).replace("\u0901", "\u0902")
+    text = re.sub("[\u0919\u091e\u0923\u0928\u092e]\u094d(?=[\u0915-\u092d])", "\u0902", text)
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def word_spans(text):
+    """[(word, start, end)] of a text, without punctuation. A hyphen parts two words."""
+    out, start, word = [], 0, ""
+    for at, ch in enumerate(text):
+        if unicodedata.category(ch)[0] in "LMN" or ch in "\u200c\u200d":
+            start = start if word else at
+            word += ch
+        elif ch in "'\u2019" and word:
+            continue
+        elif word:
+            out.append((word, start, at))
+            word = ""
+    return out + ([(word, start, len(text))] if word else [])
+
+
+def words_of(text):
+    return [word for word, _, _ in word_spans(unicodedata.normalize("NFC", str(text or "")))]
+
+
+def swap_names(text, pairs):
+    """`text` with each (spelling, new spelling) put in. Whole words only, the longest name first, and
+    a spelling that differs only in dots is still the same name. A pair that changes nothing still
+    keeps its words, so that a change to "Neha" never reaches "Neha Gupta"."""
+    text = unicodedata.normalize("NFC", text)
+    spans, taken, swaps = word_spans(text), set(), []
+    words = [canon(word) for word, _, _ in spans]
+    for old, new in sorted(pairs, key=lambda pair: -len(words_of(pair[0]))):
+        wanted = [canon(word) for word in words_of(old)]
+        size = len(wanted)
+        for at in range(len(words) - size + 1) if size else ():
+            here = set(range(at, at + size))
+            if words[at:at + size] == wanted and not here & taken:
+                taken |= here
+                swaps.append((spans[at][1], spans[at + size - 1][2], new))
+    out, at = [], 0
+    for start, end, new in sorted(swaps):
+        out += [text[at:start], new]
+        at = end
+    return "".join(out) + text[at:]
+
+
+def is_devanagari(text):
+    """True when every letter of the text is Devanagari and there is at least one."""
+    letters = [ch for ch in str(text or "") if unicodedata.category(ch)[0] == "L"]
+    return bool(letters) and all("\u0900" <= ch <= "\u097f" for ch in letters)
+
+
+def cannot_read(text):
+    """Why a voice that reads only Devanagari would say this text wrongly, or ""."""
+    text = str(text or "")
+    if any(unicodedata.category(ch)[0] == "N" for ch in text):
+        return "it still has digits; every number must be written in Hindi words"
+    if not is_devanagari(text):
+        return "it still has letters that are not Devanagari; the voice would read them as English"
+    return ""
+
+
+def load_voice_text(order_dir, record, min_words):
+    """voice_text.json of an order, only if it is ready and was made from this very script."""
+    path = os.path.join(order_dir, VOICE_TEXT_NAME)
+    again = "Run: python3 tools/voice_text.py %s --save" % order_dir
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except OSError:
+        raise VoiceError("this voice reads only Devanagari and the order has no %s yet. %s" % (VOICE_TEXT_NAME, again))
+    except ValueError as err:
+        raise VoiceError("%s is not valid JSON: %s" % (VOICE_TEXT_NAME, err))
+    if not isinstance(data, dict) or data.get("status") != "ready":
+        raise VoiceError('%s is not marked "ready". %s' % (VOICE_TEXT_NAME, again))
+    lines = data.get("lines") if isinstance(data.get("lines"), list) else []
+    if data.get("script_sha256") != script_hash(record) or \
+            [row.get("text") for row in lines] != split_lines(record["script"], min_words):
+        raise VoiceError("the script changed after %s was made. %s" % (VOICE_TEXT_NAME, again))
+    # The checks run again on what is in the file now: it may have been changed by hand since.
+    import voice_text
+    problems = voice_text.problems_in_file(record, data)
+    if problems:
+        raise VoiceError("%s breaks a rule: %s. Put the right text in a reply file and run: "
+                         "python3 tools/voice_text.py %s --reply FILE --save"
+                         % (VOICE_TEXT_NAME, "; ".join(problems[:3]), order_dir))
+    return data
+
+
+def voice_text_hash(data):
+    rows = [[row["voice"] for row in data["lines"]], [[row["written"], row["voice"]] for row in data.get("names") or []]]
+    return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def load_overrides(order_dir):
     """orders/<lead>/say_as.json: {"written name": "exactly what the voice is given"}."""
     path = os.path.join(order_dir, "say_as.json")
@@ -241,6 +378,10 @@ def load_overrides(order_dir):
     if not isinstance(data, dict) or not all(isinstance(v, str) and v.strip() for v in data.values()):
         raise VoiceError('say_as.json must look like {"Ramesh Gupta": "ramesh gupta"}')
     return {norm(key): " ".join(value.split()) for key, value in data.items() if not key.startswith("_")}
+
+
+def overrides_hash(overrides):
+    return hashlib.sha256(json.dumps(overrides, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def name_table(record, overrides, style):
@@ -274,6 +415,41 @@ def name_table(record, overrides, style):
             rows.append({"written": written, "say_as": say_as, "sent_to_voice": sent,
                          "source": source, "in_names_clip": source != "as written"})
     return rows, missing
+
+
+def devanagari_rows(rows, data, overrides):
+    """The name rows for a voice that reads only Devanagari.
+
+    The buyer's say-it-like-this spelling is in Latin letters ("ra-MESH"), so it
+    is shown to the person who listens and not sent. What is sent, in order of
+    preference: say_as.json, a say_as already written in Devanagari, the name's
+    spelling in the voice text.
+    """
+    spellings = {norm(row.get("written")): " ".join(str(row.get("voice") or "").split())
+                 for row in data.get("names") or []}
+    for row in rows:
+        key = norm(row["written"])
+        row["in_voice_text"] = spellings.get(key, "")
+        if not row["in_voice_text"]:
+            raise VoiceError('%s has no spelling for the name "%s". Make the voice text again.'
+                             % (VOICE_TEXT_NAME, row["written"]))
+        if key in overrides:
+            row["sent_to_voice"] = overrides[key]
+        elif is_devanagari(row["say_as"]):
+            row["sent_to_voice"] = style_say_as(row["say_as"], "plain")      # "शार-दा" is said "शारदा"
+        else:
+            row["sent_to_voice"] = row["in_voice_text"]
+            row["source"] = row["source"] if row["source"] == "as written" else "voice text"
+        why = cannot_read(row["sent_to_voice"])
+        if why:
+            raise VoiceError('the spelling of "%s" for the voice is "%s": %s'
+                             % (row["written"], row["sent_to_voice"], why))
+    return rows
+
+
+def spoken_from_voice_text(spoken, rows):
+    """A line of the voice text with every name exactly as the names clip says it."""
+    return swap_names(spoken, [(row["in_voice_text"], row["sent_to_voice"]) for row in rows])
 
 
 def _is_word_char(ch):
@@ -336,6 +512,12 @@ class Provider:
         if style not in SAY_AS_STYLES:
             raise VoiceError("voice settings: say_as_style must be one of %s" % ", ".join(SAY_AS_STYLES))
         self.say_as_style = style
+        self.reads = options.get("reads", "as_written")
+        if self.reads not in READS:
+            raise VoiceError("voice settings: reads must be one of %s" % ", ".join(READS))
+
+    def close(self):
+        """Stop anything the provider keeps running."""
 
     @property
     def voice(self):
@@ -360,6 +542,125 @@ class Provider:
 
     def speak(self, text, wav_path, work_dir):
         raise NotImplementedError
+
+
+class LocalVoice(Provider):
+    """A free Hindi voice model that runs on this laptop. Nothing is sent anywhere.
+
+    The model lives in its own folder with its own Python (tools/local_voice/setup.sh),
+    so this kit still needs no packages. It is started once and kept open while the
+    lines of one command are made.
+    """
+
+    name = "local"
+    program = os.path.join(ROOT, "tools", "local_voice", "speak.py")
+
+    def __init__(self, options, environ=None, urlopen=None):
+        super().__init__(options, environ=environ, urlopen=urlopen)
+        # A pass is for the voice and the speed the listeners heard, and for no other.
+        self.stand_in = not (is_signed(options.get("voice_test_passed_by"))
+                             and str(options.get("voice_test_passed_voice") or "") == self.voice != ""
+                             and options.get("voice_test_passed_speed") == options.get("speed"))
+        self.process, self.log = None, None
+
+    @property
+    def folder(self):
+        return os.path.expanduser(self.environ.get("KIT_VOICE_DIR") or str(self.options.get("folder") or ""))
+
+    @property
+    def python(self):
+        return os.path.join(self.folder, "venv", "bin", "python")
+
+    def describe(self):
+        note = "" if not self.stand_in else (
+            '; a candidate: the voice settings name no person who passed this voice at this speed')
+        return "Kokoro-82M on this laptop, voice %s%s" % (self.voice or "(not set)", note)
+
+    def cache_tag(self):
+        return [self.name, "kokoro-v1.0", self.voice, float(self.options.get("speed") or 1.0)]
+
+    def ready(self):
+        needed = [self.python] + [os.path.join(self.folder, "models", name)
+                                  for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin")]
+        if not all(os.path.exists(path) for path in needed):
+            return False, "it is not set up in %s. Run tools/local_voice/setup.sh once" % (self.folder or "(no folder)")
+        if is_placeholder(self.voice):
+            return False, 'voice settings: fill "voice" in the local block, for example hf_alpha'
+        return True, ""
+
+    def _answer(self):
+        """One line from the voice program, or a ProviderError. A stuck program is stopped."""
+        limit = float(self.options.get("timeout_seconds") or 300)
+        timer, started = threading.Timer(limit, self.process.kill), time.monotonic()
+        timer.start()
+        try:
+            line = self.process.stdout.readline()
+        finally:
+            timer.cancel()
+        try:
+            return json.loads(line.decode("utf-8"))
+        except ValueError:
+            self.log.seek(0)
+            tail = self.log.read().decode("utf-8", "replace").strip().splitlines()[-4:]
+            self.close()
+            if time.monotonic() - started >= limit:
+                raise ProviderError("the local voice took more than %g seconds for one line and was stopped "
+                                    '("timeout_seconds" in the voice settings).' % limit)
+            raise ProviderError("the local voice stopped without an answer. %s" % " / ".join(tail))
+
+    def _start(self):
+        self.log = tempfile.TemporaryFile()
+        self.process = subprocess.Popen(
+            [self.python, "-I", self.program, self.folder, str(int(self.options.get("threads") or 3))],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log)
+        atexit.register(self.close)
+        hello = self._answer()
+        if not hello.get("ready"):
+            self.close()
+            raise ProviderError("the local voice could not start: %s" % hello.get("why"))
+        if self.voice not in hello.get("voices", []):
+            self.close()
+            raise ProviderError('the local voice has no Hindi voice "%s". It has: %s'
+                                % (self.voice, ", ".join(hello.get("voices", []))))
+
+    def speak(self, text, wav_path, work_dir):
+        why = cannot_read(text)
+        if why:
+            raise ProviderError('the local voice was given "%s": %s' % (text, why))
+        if self.process is None:
+            self._start()
+        raw = os.path.join(work_dir, "local_raw.wav")
+        ask = {"text": text, "voice": self.voice, "speed": float(self.options.get("speed") or 1.0), "out": raw}
+        try:
+            self.process.stdin.write((json.dumps(ask, ensure_ascii=False) + "\n").encode("utf-8"))
+            self.process.stdin.flush()
+        except OSError:
+            pass                                          # it has stopped: _answer says why
+        reply = self._answer()
+        if not reply.get("ok"):
+            raise ProviderError("the local voice could not say a line: %s" % reply.get("why"))
+        try:
+            kitmedia.to_wav(raw, wav_path)
+        except kitmedia.MediaError as err:
+            raise ProviderError(str(err))
+
+    def close(self):
+        process, self.process = self.process, None
+        if process is not None:
+            for pipe in (process.stdin, process.stdout):
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        if self.log is not None:
+            self.log.close()
+            self.log = None
+        atexit.unregister(self.close)
 
 
 class MacSay(Provider):
@@ -449,8 +750,8 @@ class HttpTemplate(Provider):
                 replaced inside its strings.
       reply     "reply_is": "audio"        the reply is the sound file itself
                 "reply_is": "json_base64"  the reply is JSON; "reply_json_field"
-                                           (for example "audio" or "data.audio")
-                                           names the base64 sound inside it
+                                           (for example "audio", "data.audio" or
+                                           "audios.0") names the base64 sound inside it
       voice     "voice": the id of a STOCK voice from the service's own list.
                 Never a voice made from a recording of a person: this kit does
                 not copy voices. A team member writes their name in
@@ -488,9 +789,11 @@ class HttpTemplate(Provider):
             return False, "%s is not set in the environment" % self.options.get("key_env")
         if is_placeholder(self.voice):
             return False, 'voice settings: fill "voice" in the http block with a stock voice id from the service'
-        if is_placeholder(self.options.get("stock_voice_confirmed_by")):
-            return False, ('voice settings: a team member must write their name in "stock_voice_confirmed_by" '
-                           "to confirm the voice is the service's own stock voice and not a copy of any person's voice")
+        if not is_signed(self.options.get("stock_voice_confirmed_by")) or \
+                self.voice not in (self.options.get("stock_voices_confirmed") or []):
+            return False, ('voice settings: a team member must list the voice in "stock_voices_confirmed" and write '
+                           'their name in "stock_voice_confirmed_by" to confirm it is '
+                           "the service's own stock voice and not a copy of any person's voice")
         if self.options.get("reply_is") not in ("audio", "json_base64"):
             return False, 'voice settings: "reply_is" must be "audio" or "json_base64"'
         return True, ""
@@ -523,9 +826,9 @@ class HttpTemplate(Provider):
             try:
                 value = json.loads(reply.decode("utf-8"))
                 for part in str(self.options.get("reply_json_field") or "").split("."):
-                    value = value[part]
+                    value = value[int(part)] if isinstance(value, list) else value[part]
                 reply = base64.b64decode(value, validate=True)
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, IndexError, TypeError):
                 raise ProviderError('the voice service\'s reply has no base64 sound at "%s"'
                                     % self.options.get("reply_json_field"))
         if not reply:
@@ -541,7 +844,7 @@ class HttpTemplate(Provider):
             os.remove(raw)
 
 
-PROVIDERS = {"mac_say": MacSay, "tone": Tone, "http": HttpTemplate}
+PROVIDERS = {"local": LocalVoice, "mac_say": MacSay, "tone": Tone, "http": HttpTemplate}
 
 
 def make_provider(settings, name=None, environ=None, urlopen=None):
@@ -637,8 +940,8 @@ class Session:
                 raise ProviderError(str(err))
             if seconds <= 0:
                 raise ProviderError("the voice made no sound for one of the pieces")
-            shutil.copyfile(draft, path + ".part")
-            os.replace(path + ".part", path)
+            shutil.copyfile(draft, _part(path))
+            os.replace(_part(path), path)
         finally:
             shutil.rmtree(work, ignore_errors=True)
         self.made += 1
@@ -718,10 +1021,10 @@ def target_name(provider, name):
 
 
 def _write_json(path, data):
-    with open(path + ".part", "w", encoding="utf-8") as handle:
+    with open(_part(path), "w", encoding="utf-8") as handle:
         json.dump(data, handle, ensure_ascii=False, indent=1)
         handle.write("\n")
-    os.replace(path + ".part", path)
+    os.replace(_part(path), path)
 
 
 def _common_record(record, order_dir, provider, now, config):
@@ -736,30 +1039,39 @@ def _common_record(record, order_dir, provider, now, config):
         "note": STAND_IN_WARNING if provider.stand_in else
                 "The narrator is an AI voice. It is not a human narrator and not a relative.",
         "script_sha256": script_hash(record),
+        "say_as_sha256": overrides_hash(load_overrides(order_dir)),
     }
 
 
-def _prepare(order_dir, provider):
+def _prepare(order_dir, provider, settings):
+    """(script record, name rows, [(script line, what the voice is given)], voice text hash or "")."""
     record = load_script(order_dir)
     ok, why = provider.ready()
     if not ok:
         raise ProviderError("the %s voice cannot run here: %s" % (provider.name, why))
     if not provider.local:
         check_consent(order_dir)
-    rows, missing = name_table(record, load_overrides(order_dir), provider.say_as_style)
+    overrides = load_overrides(order_dir)
+    rows, missing = name_table(record, overrides, provider.say_as_style)
     if missing:
         raise VoiceError(
             "no say-it-like-this spelling for: %s. Ask the buyer for a voice note (message 03), add say_as "
             "to the order file and run the script writer again, or write what the voice should be given "
             "in say_as.json. Do not guess." % ", ".join(missing))
-    return record, rows
+    if provider.reads != "devanagari":
+        lines = split_lines(record["script"], settings["min_words_per_line"])
+        return record, rows, [(line, spoken_text(line, rows)) for line in lines], ""
+    data = load_voice_text(order_dir, record, settings["min_words_per_line"])
+    rows = devanagari_rows(rows, data, overrides)
+    return (record, rows, [(row["text"], spoken_from_voice_text(row["voice"], rows)) for row in data["lines"]],
+            voice_text_hash(data))
 
 
 def make_names(order_dir, provider, settings, now=None, config=None):
     """Make the "names only" clip. Returns a dict with the file, the rows and the cost."""
     now = now or dt.datetime.now()
     config = kitconfig.load_config() if config is None else config
-    record, rows = _prepare(order_dir, provider)
+    record, rows, _, _ = _prepare(order_dir, provider, settings)
     said = [row for row in rows if row["in_names_clip"]]
     if not said:
         raise VoiceError("the script names nobody with a say-it-like-this spelling, so there is no names clip to make")
@@ -779,8 +1091,8 @@ def make_names(order_dir, provider, settings, now=None, config=None):
                 os.remove(os.path.join(session.audio_dir, old))
         target = os.path.join(session.audio_dir, target_name(provider, "names_only.m4a"))
         kitmedia.to_m4a(joined, os.path.join(work, "names.m4a"))
-        shutil.copyfile(os.path.join(work, "names.m4a"), target + ".part")
-        os.replace(target + ".part", target)
+        shutil.copyfile(os.path.join(work, "names.m4a"), _part(target))
+        os.replace(_part(target), target)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     info = _common_record(record, order_dir, provider, now, config)
@@ -804,14 +1116,12 @@ def make_narration(order_dir, provider, settings, checked_by, first=None, now=No
                          "No audio is made from a script that no person has read.")
     if first is not None and first < 1:
         raise VoiceError("--first must be 1 or more")
-    record, rows = _prepare(order_dir, provider)
-    lines = split_lines(record["script"], settings["min_words_per_line"])
+    record, rows, lines, voice_text = _prepare(order_dir, provider, settings)
     wanted = lines if first is None else lines[:first]
     session = Session(order_dir, provider)
     pause = float(settings["pause_between_lines_seconds"])
     made, parts = [], []
-    for number, line in enumerate(wanted, 1):
-        sent = spoken_text(line, rows)
+    for number, (line, sent) in enumerate(wanted, 1):
         path, seconds = session.piece(sent)
         made.append({"n": number, "text": line, "sent_to_voice": sent,
                      "file": os.path.relpath(path, session.audio_dir), "seconds": round(seconds, 3)})
@@ -821,12 +1131,12 @@ def make_narration(order_dir, provider, settings, checked_by, first=None, now=No
         if os.path.exists(os.path.join(session.audio_dir, old)):
             os.remove(os.path.join(session.audio_dir, old))
     target = os.path.join(session.audio_dir, target_name(provider, "narration.wav"))
-    total, _ = kitmedia.join_wavs(parts[:-1], target + ".part")
-    os.replace(target + ".part", target)
+    total, _ = kitmedia.join_wavs(parts[:-1], _part(target))
+    os.replace(_part(target), target)
     info = _common_record(record, order_dir, provider, now, config)
     info.update(script_checked_by=checked_by, lines_total=len(lines), lines_made=len(made),
                 complete=len(made) == len(lines), lines=made, audio_file=os.path.basename(target),
-                seconds=round(total, 2),
+                seconds=round(total, 2), voice_text_sha256=voice_text,
                 names=[{key: row[key] for key in ("written", "sent_to_voice", "source")} for row in rows])
     _write_json(os.path.join(session.audio_dir, "narration.json"), info)
     cost = log_cost(order_dir, order, "narration", session, now)
@@ -848,6 +1158,14 @@ def load_narration(order_dir):
     if manifest.get("script_sha256") != script_hash(load_script(order_dir)):
         raise VoiceError("the script changed after the narration was made. Run the voice step again "
                          "(only the changed lines are made again).")
+    if manifest.get("voice_text_sha256"):
+        data = load_voice_text(order_dir, load_script(order_dir), load_settings()["min_words_per_line"])
+        if manifest["voice_text_sha256"] != voice_text_hash(data):
+            raise VoiceError("the voice text changed after the narration was made. Run the voice step again "
+                             "(only the changed lines are made again).")
+    if manifest.get("say_as_sha256", overrides_hash({})) != overrides_hash(load_overrides(order_dir)):
+        raise VoiceError("say_as.json changed after the narration was made, so the film would say a name the old "
+                         "way. Run the voice step again (only the changed lines are made again).")
     for line in manifest.get("lines") or []:
         path = os.path.join(audio_dir, line["file"])
         if not os.path.exists(path):
@@ -856,6 +1174,25 @@ def load_narration(order_dir):
     if not manifest.get("lines"):
         raise VoiceError("the narration has no lines. Run the voice step again.")
     return manifest
+
+
+def make_marker(provider, folder):
+    """Say the word "preview" once, for the preview's sound marker. Returns (path, seconds)."""
+    ok, why = provider.ready()
+    if not ok:
+        raise ProviderError("the %s voice cannot run here: %s" % (provider.name, why))
+    work = tempfile.mkdtemp(prefix="kit_voice_")
+    try:
+        draft = os.path.join(work, "marker.wav")
+        provider.speak(MARKER_WORD[provider.reads], draft, work)
+        seconds = kitmedia.wav_seconds(draft)
+        os.makedirs(folder, exist_ok=True)
+        target = os.path.join(folder, target_name(provider, MARKER_NAME))
+        shutil.copyfile(draft, _part(target))
+        os.replace(_part(target), target)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return target, seconds
 
 
 # ---------------------------------------------------------------------------
@@ -884,13 +1221,13 @@ def main(argv=None, environ=None, urlopen=None):
     environ = os.environ if environ is None else environ
     parser = argparse.ArgumentParser(
         description="Voice step: the names-only clip and the narration. AI is used: the narrator is a "
-                    "computer voice. The providers shipped today are stand-ins for testing.")
+                    "computer voice. No voice has been passed by listeners yet.")
     commands = parser.add_subparsers(dest="command")
 
     def order_command(name, help_text):
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument("order_dir", help="the order's folder, for example orders/7")
-        sub.add_argument("--provider", default=None, help="mac_say, tone or http (default: from the settings)")
+        sub.add_argument("--provider", default=None, help="local, mac_say, tone or http (default: from the settings)")
         sub.add_argument("--settings", default=None, help="another settings file (for tests)")
         return sub
 
@@ -904,6 +1241,10 @@ def main(argv=None, environ=None, urlopen=None):
         sub.add_argument("--to-tracker", action="store_true", help="add this run's new cost to the tracker")
         sub.add_argument("--db", default=None, help="tracker data file (default: the tracker's own)")
     order_command("cost", "show what the voice has cost for this order")
+    marker = commands.add_parser("marker", help='say the word "preview" for the preview\'s sound marker')
+    marker.add_argument("--provider", default=None, help="local, mac_say, tone or http (default: from the settings)")
+    marker.add_argument("--settings", default=None, help="another settings file (for tests)")
+    marker.add_argument("--out", default=os.path.join(ROOT, "media"), help="folder for the sound (default: media/)")
     listing = commands.add_parser("providers", help="list the providers and whether each can run here")
     listing.add_argument("--settings", default=None, help="another settings file (for tests)")
     args = parser.parse_args(argv)
@@ -911,10 +1252,11 @@ def main(argv=None, environ=None, urlopen=None):
         parser.print_help()
         return EXIT_USAGE
 
+    provider = None
     try:
         settings = load_settings(args.settings)
         if args.command == "providers":
-            print("No voice service has been chosen yet. mac_say and tone are stand-ins for testing.")
+            print("A voice marked STAND-IN may not be sent to a buyer. mac_say and tone are for testing only.")
             for name in sorted(PROVIDERS):
                 provider = make_provider(settings, name, environ=environ, urlopen=urlopen)
                 ok, why = provider.ready()
@@ -951,6 +1293,13 @@ def main(argv=None, environ=None, urlopen=None):
         if provider.stand_in:
             print(STAND_IN_WARNING)
         print("Voice: %s." % provider.describe())
+        if args.command == "marker":
+            path, seconds = make_marker(provider, args.out)
+            print('The word "preview" is saved in %s (%.1f seconds).' % (path, seconds))
+            print("Listen to it." if provider.stand_in else
+                  'Listen to it. If it is clear, write its path in "file" under "preview_marker" in '
+                  "tools/film_settings.json.")
+            return EXIT_OK
         if args.command == "names":
             result = make_names(args.order_dir, provider, settings)
             for gap in _spelling_gaps(result["record"]):
@@ -978,6 +1327,9 @@ def main(argv=None, environ=None, urlopen=None):
     except (ProviderError, kitmedia.MediaError) as err:
         print("voice: %s" % err, file=sys.stderr)
         return EXIT_VOICE
+    finally:
+        if provider is not None:
+            provider.close()
 
 
 if __name__ == "__main__":

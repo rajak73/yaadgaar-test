@@ -161,6 +161,18 @@ def make_order_folder(test, family="anniversary", lead="7"):
     return base, order_dir
 
 
+def add_voice_text(order_dir, family):
+    """Put the made-up voice text of one family into an order folder, through the tool's own checks."""
+    import voice
+    import voice_text
+    record = voice.load_script(order_dir)
+    lines = voice.split_lines(record["script"], voice.load_settings()["min_words_per_line"])
+    reply = voice_text.load_reply_file(os.path.join(ROOT, "made_up", "voice_replies", family + ".json"))
+    result = voice_text.check_voice_text(record, lines, reply)
+    result.update(source="saved-reply", model="", calls=0, usage={"input_tokens": 0, "output_tokens": 0})
+    return voice_text.save(result, order_dir)
+
+
 def grab_frame(path, seconds, threads=2):
     """One frame of a film as (width, height, RGB bytes), read with one short ffmpeg run."""
     import kitmedia

@@ -103,6 +103,17 @@ the ten-day runbook, the voice test protocol and score sheet, the time log,
 the call script for people who did not buy, and the payment application
 text. See the table in section 5.
 
+**A real voice, and the letters it can read (added later the same day).** A
+free Hindi voice model (Kokoro-82M) now runs on the laptop and sends nothing
+anywhere. It is a candidate, not the chosen narrator: everything it makes is
+marked STAND_IN until listeners have passed it. A Hindi voice reads Latin
+letters as English ("ki" comes out as "kai") and says 1987 as a counting
+number, so there is a new step between the script and the voice:
+`tools/voice_text.py` writes the approved script in Devanagari with every
+number in words, and checks it against the script word by word.
+`tools/voice_test_pack.py` makes the coded clips for the voice test, and the two
+test scripts are drafted. See section 8, "Voice text" and "Voice step".
+
 **Asked for and not built** is listed in section 10. **What only people can
 do** is section 7, rewritten for the three stages.
 
@@ -125,7 +136,9 @@ time, and count how many minutes of a person each film takes:
 | `whatsapp/message_pack.txt` + `tools/fill_pack.py` | Ready replies in Hinglish, Hindi and English, with the team's names filled in. Sends nothing. | No |
 | `tools/tracker.py` | Counts every lead the same way, logs a person's minutes on each film, and prints each stop rule with its count and whether it is hit. | No |
 | `tools/script_writer.py` | Drafts the narration script, a facts-used checklist and a list of gaps. | **Yes.** The draft comes from an AI writing service (Claude, made by Anthropic). A person reads every script. |
-| `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice service is chosen yet: the two voices shipped are stand-ins for testing. |
+| `tools/voice_text.py` | Writes the approved script in the letters and number words a Hindi voice can read, and checks it word by word. | **Yes.** The draft comes from the same AI writing service. A person reads it next to the script. |
+| `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice has been passed by listeners yet: every voice here is marked as a stand-in. |
+| `tools/voice_test_pack.py` | Makes the coded clips, the play sheet and the score sheet for the voice test. | **Yes.** Every clip is a computer voice, and the two test scripts were written by AI. |
 | `tools/film.py` | Builds one timeline from an order and renders it twice: the whole film as a small marked preview, and the clean Full HD film. | **Yes, in what it shows.** It joins the AI-drafted script's narration to the photos and puts an "AI-assisted" line on every frame. It calls no AI service itself. |
 | `tools/delete_media.py` | Deletes one order's photos, audio and films on request, and the media of unpaid orders past 7 days. A dry run is the default. | No |
 | `tools/check_pages.py` | Page check in two modes. Everyday: reviews, structure, honesty, first-plan phrases, the two locks. Publish: also blanks, TEAM notes, samples, delete periods, the preview marker. | No |
@@ -153,12 +166,17 @@ whatsapp/message_pack.txt    34 ready replies (offer v3), each in three language
 media/                       real photo, music and sample films go here; git ignores them
 made_up/order_files/         four made-up families (one per occasion) for the dry run and tests
 made_up/reply_files/         four fixed replies written by hand, for the dry run and tests
+made_up/voice_replies/       four fixed voice texts for the same families, for the tests
 tools/kitconfig.py           reads config.js from Python
 tools/fill_pack.py           shows a reply with names filled in
 tools/tracker.py             order tracker: leads, minutes per film, stop rules, the report
 tools/script_writer.py       script writer
 tools/script_settings.json   word limits and model settings for the script writer
+tools/voice_text.py          the approved script in Devanagari, numbers in words, checked word by word
+tools/voice_words.txt        about 580 words whose Hindi spelling the check cannot work out by itself
 tools/voice.py               voice step: names-only clip, narration, cache, cost log
+tools/voice_test_pack.py     coded clips, play sheet and score sheet for the voice test
+tools/local_voice/           set-up and helper program of the free voice that runs on the laptop
 tools/voice_settings.json    which voice is used, pauses, cost per 1,000 characters
 tools/kitmedia.py            shared sound and video helpers (runs ffmpeg, one at a time)
 tools/film.py                film maker: one timeline, a marked preview and a clean final film
@@ -300,7 +318,8 @@ used with a real person.
 | `docs/stage0/runbook_10_days.txt` | The ten days: what each person does, what is run with the kit, and the gate of each day. Holds the day 1 page, the steps for making a film of your own parents, and the stage 0 score sheet. | The team writes the real dates and the open readings on the day 1 page. The times in it are estimates. |
 | `docs/stage0/consent_stage0_plain.txt` | The plain one-paragraph consent each parent gives on day 2, in English and Hinglish. It covers one thing: make the film and show it to the family only. Marked draft. | The team fills its blanks, among them where the photos are kept and when they are deleted. A native Hindi speaker reads the Hinglish. The lawyer reads it in the lawyer's hour. |
 | `docs/stage0/consent_form_long_draft.txt` | The longer form with six separate ticks (family only, page, paid ads, social media, testers, quoted words). Its first line: "DRAFT FOR LAWYER REVIEW: do not use before a lawyer has read it". | A lawyer reads it and the team makes the changes. Until then no parent is asked for anything public. |
-| `docs/stage0/voice_test_protocol.txt` | How three outside listeners judge the voice, in Hindi and in Hinglish, and what counts as a reject. | A native Hindi speaker writes the two test scripts: they are not in the kit. |
+| `docs/stage0/voice_test_protocol.txt` | How three outside listeners judge the voice, in Hindi and in Hinglish, and what counts as a reject. | Make the clips with `tools/voice_test_pack.py` (section 8). |
+| `docs/stage0/voice_test_scripts.json` | The two test scripts about a made-up family and the eight names. Drafted by an AI assistant. | A native Hindi speaker reads them aloud, corrects them and signs in `read_by_a_native_speaker`. |
 | `docs/stage0/voice_score_sheet.csv` | The sheet for that test: a header row, one row for each listener, voice and language. No names. | Copy it out of git before filling it. |
 | `docs/stage0/time_log_columns.txt` | What is timed for each film, by stopwatch, and how "edited by a person" is kept as three separate facts. | The team writes its rule for "edited" and for "under 2 hours" on the day 1 page. |
 | `docs/stage0/time_log.csv` | The sheet for that: a header row, one row for each film. | Copy it out of git before filling it. The same minutes go into the tracker. |
@@ -471,23 +490,29 @@ this kit sends a message, signs anything, takes a payment or decides to stop.
 
 **The voice and the language**
 
-- Open accounts with the candidate voice services. Read each licence: stock
+- Listen to the free local voices first (section 8, "Voice step"). If one is
+  good enough for the voice test, no family's text has to leave the laptop
+  for the voice.
+- For any outside candidate, open an account. Read each licence: stock
   voices only, paid films for clients allowed, what happens to the text
   sent. Switch off any use of the text for training where the account
   allows it, before any real family's text is sent. Read the writing
   service's data terms too.
-- Write the two voice test scripts (Hindi and Hinglish, a made-up family).
-  They are not in the kit.
+- Read the two drafted voice test scripts aloud (Hindi and Hinglish, a
+  made-up family), correct them and sign them
+  (`docs/stage0/voice_test_scripts.json`).
 - Run the voice test with three Hindi speakers outside the team, one over 55
   (`docs/stage0/voice_test_protocol.txt`). Choose the voice by ear. It must
   be a stock voice from the service's own list, never a copy of a person's
   voice. Then fill `tools/voice_settings.json` and `voice_service` in
-  `config.js`.
+  `config.js`. If the local voice is chosen, ask the lawyer to check the
+  privacy page's lines about a voice service: with it, no text goes to one.
 - Have the native Hindi speaker read every Hinglish and Hindi line: both
   pages, the message pack, the ads, the stage 0 consent, the call script
   and the script writer's fixed lines. Write that person's name in
   `hinglish_checked_by`.
-- Record or choose the spoken word "preview" for the preview, put its path in
+- Record the spoken word "preview", or make it with the chosen voice
+  (`python3 tools/voice.py marker`), put its path in
   `preview_marker.file` in `tools/film_settings.json`, and listen to it over
   one sample film. Until then the preview plays a soft tone and no text may
   promise a spoken word.
@@ -1097,19 +1122,67 @@ request and names the `anthropic-beta` header or `fallbacks`, set
 
 Four made-up examples are in `made_up/order_files/`.
 
+### Voice text (tools/voice_text.py)
+
+AI is used here: the draft comes from the same AI writing service as the
+script. It runs once the script is final, before the voice step.
+
+A Hindi voice reads only Devanagari. It says Latin letters as English and
+digits as long counting numbers, so a Hinglish script cannot be given to it as
+it is. This tool writes the same words in Devanagari, with every number in the
+words families use (1987 is "unnees sau sattaasi", not "one thousand nine
+hundred"), and saves them in `orders/7/voice_text.json`. The buyer never sees
+this text; they approve the script.
+
+```
+python3 tools/voice_text.py orders/7 --check
+python3 tools/voice_text.py orders/7 --save
+python3 tools/voice_text.py orders/7 --reply corrected.json --save
+```
+
+- `--check` shows what would be sent and calls nothing. What is sent: the
+  script's lines, the names in it and the number words. Never the order number,
+  photos or a phone number. Nothing is sent before the buyer's HAAN or YES.
+- The tool checks every line: no Latin letters and no digits; every number,
+  amount and clock time said with the right words (1.5 lakh is "dedh laakh",
+  10:30 is "saadhe das"); every name spelled one way, and no two names alike;
+  every word, name and number in its own place, nothing left out and nothing
+  added. A draft that breaks a rule goes back once with the reason.
+- It prints the script and the voice text side by side. **A person reads each
+  pair aloud.** The word check compares rough sounds, so it helps the reader
+  and does not replace one.
+- To correct a line, change the draft file (or put `lines` and `names` in a
+  file of your own) and give it with `--reply`.
+- The check can stop on a word that is right, most often an English word it
+  does not know. After a person has compared the two aloud, the tool's own
+  ready-made command allows it: a name as it is (`--allow Iyer`), any other
+  word with its line number, once for each side (`--allow 3:WORD`). It counts
+  for that line only, and what was allowed is printed and written in the file.
+  A wrong number can only be corrected. If the word will come again, add it to
+  `tools/voice_words.txt`.
+- When the script changes, the voice step refuses the old voice text. Run this
+  again: lines that did not change, and every name, stay as they were, with
+  your corrections (`--fresh` starts from nothing). Only the changed lines are
+  spoken again.
+- The voice step runs the same checks on the file each time, so a slip made in
+  it by hand is stopped. A draft that breaks a rule is saved apart, as
+  `voice_text_draft.json`, and never takes the place of a ready one.
+
+Exit codes: `0` ready for a person to read, `2` the order folder or the command
+is wrong, `4` a rule is broken, `5` the AI service could not be used.
+
 ### Voice step (tools/voice.py)
 
 AI is used here: the narrator is a computer voice. It is not a human narrator
 and not a relative.
 
-**No voice service has been chosen yet.** Until a person picks one by ear and
-reads its licence, the tool ships with two stand-ins for testing. Neither is
-the voice customers will hear. Nothing made with a stand-in may be sent to a
-buyer, and every file a stand-in makes has `STAND_IN_` at the front of its
-name:
+**No voice has been passed by listeners yet.** Until one has, every voice here
+is a stand-in. Nothing made with a stand-in may be sent to a buyer, and every
+file a stand-in makes has `STAND_IN_` at the front of its name:
 
 | Provider | What it is |
 |---|---|
+| `local` | The first real candidate, and the default. Kokoro-82M, a free Hindi voice model that runs on the laptop and sends nothing anywhere. A STAND-IN until a person fills the three `voice_test_passed_` settings, and again if the voice or its speed is changed. Voices: `hf_alpha`, `hf_beta` (female), `hm_omega`, `hm_psi` (male). |
 | `mac_say` | STAND-IN. The Mac's built-in `say` command with the Hindi voice Lekha. Offline, free. See the installed voices with `say -v "?"`. |
 | `tone` | STAND-IN. A beep as long as the text. For tests, and for shells where `say` cannot make sound. Not a voice at all. |
 | `http` | TEMPLATE for the service the team picks. It has never been run against a real service. Expect to edit it. |
@@ -1120,9 +1193,10 @@ python3 tools/voice.py names orders/7
 python3 tools/voice.py narration orders/7 --checked-by "[TEAM MEMBER NAME]" --first 2
 python3 tools/voice.py narration orders/7 --checked-by "[TEAM MEMBER NAME]"
 python3 tools/voice.py cost orders/7
+python3 tools/voice.py marker
 ```
 
-- `providers` lists the three and says whether each can run on this computer.
+- `providers` lists them all and says whether each can run on this computer.
 - `names` makes the "names only" clip (`audio/names_only.m4a`): the narrator
   says each name in the script, with a pause between them. It is for the team:
   listen to every name before the preview is made. It is not sent. The buyer
@@ -1140,7 +1214,24 @@ python3 tools/voice.py cost orders/7
 - Add `--to-tracker` to `names` or `narration` to add the run's new cost to the
   lead's tool cost in the tracker. Without it the tool prints the tracker
   command to run.
-- `--provider tone` (or `mac_say`, `http`) picks a provider for one run.
+- `marker` says the one word "preview" and saves it in `media/`, for
+  `preview_marker.file` in `tools/film_settings.json`. A person listens first.
+- `--provider tone` (or `local`, `mac_say`, `http`) picks a provider for one run.
+
+Setting up the local voice, once: `tools/local_voice/setup.sh`. It needs Python
+3.10 or newer and about 500 MB. It puts the model and its own Python packages in
+`~/kit-voice` (or the folder in `KIT_VOICE_DIR`), outside this repo, and checks
+the two model files against known sums. The model and its voices are under the
+Apache 2.0 licence, and its page welcomes commercial use; it names no licence
+for the sound itself and does not say whose recordings the Hindi voices were
+trained on, so put that to the lawyer. One of its helper packages (espeak-ng) is
+GPL 3.0; it is installed beside the kit and not copied into it. Its makers grade
+the four Hindi voices C. On an 8 GB M1 laptop a line takes about one and a half
+times as long to make as to say.
+
+Which letters the voice reads. A provider with `"reads": "devanagari"` (`local`
+and `http`) is given the voice text from the step above, never the script. If
+there is none, or a Latin letter or a digit is left in it, the tool stops.
 
 How names are said. The order file gives each name a say-it-like-this spelling
 (`say_as`), written from the buyer's voice note. The voice is given that
@@ -1151,8 +1242,13 @@ written. If the buyer says a name still sounds wrong, write exactly what the
 voice should be given in `orders/7/say_as.json` and run `names` again:
 
 ```
-{"Ramesh Gupta": "ramesh gupta", "Kiara": "kiyaaraa"}
+{"Ramesh Gupta": "रमेश गुप्ता", "Kiara": "कियारा"}
 ```
+
+A voice that reads Devanagari cannot use "ra-MESH". It is given the name's
+spelling in the voice text, or `say_as.json`, or a `say_as` that is itself in
+Devanagari; the Latin spelling is then only for the person who listens to the
+names clip against the buyer's voice note.
 
 Only the changed names are made again. Everything else comes from the cache.
 
@@ -1165,14 +1261,20 @@ no names and no script text, and it stays when the order's files are deleted.
 The cost is characters sent times `cost_per_1000_chars_inr`. While that rate is
 empty the log says the cost is not known. It never guesses a number.
 
-When the service is chosen. One person does this, once:
+When the local voice has passed the voice test: in the `local` block of
+`tools/voice_settings.json`, write the name of the person who ran it in
+`voice_test_passed_by`, and the voice and speed the listeners heard in
+`voice_test_passed_voice` and `voice_test_passed_speed`. From then on its files
+are no stand-ins. Another voice or speed is a stand-in again.
+
+When an outside service is chosen instead. One person does this, once:
 
 1. Put the service's name in `voice_service` in `config.js`. The privacy page
    shows it.
 2. In the `http` block of `tools/voice_settings.json`: set `voice` to the id of
-   a stock voice from the service's own list, write your name in
-   `stock_voice_confirmed_by` (it confirms the voice is not a copy of any
-   person's voice), set `body` and `reply_is` to match the service's documents,
+   a stock voice from the service's own list, list the same id in
+   `stock_voices_confirmed` and write your name in `stock_voice_confirmed_by`
+   (it confirms the voice is not a copy of any person's voice), set `body` and `reply_is` to match the service's documents,
    and set `cost_per_1000_chars_inr` from its price page.
 3. Set `provider` to `http`.
 4. Give the address and the key in the shell, never in a file:
@@ -1196,8 +1298,30 @@ voice could not be used.
 
 Settings (`tools/voice_settings.json`): `provider`, `min_words_per_line`,
 `pause_between_lines_seconds`, `pause_between_names_seconds`, and one block per
-provider with `stand_in`, `voice`, `say_as_style` (`plain`, `spaced` or
-`as_written`) and `cost_per_1000_chars_inr`.
+provider with `stand_in`, `voice`, `reads` (`as_written` or `devanagari`),
+`say_as_style` (`plain`, `spaced` or `as_written`) and
+`cost_per_1000_chars_inr`. `local` also has `speed`, `threads` and `folder`.
+
+### Voice test pack (tools/voice_test_pack.py)
+
+AI is used here: every clip is a computer voice. The tool makes what day 2 of
+the runbook needs: a Hindi script, a Hinglish script and eight names, said by
+two or three voices, all at the same loudness, under the codes K, M and T.
+
+```
+python3 tools/voice_test_pack.py --check
+python3 tools/voice_test_pack.py --voices local:hf_alpha,local:hf_beta,local:hm_omega
+```
+
+The pack goes to `orders/voice_test_round_1/`, which git ignores: nine clips,
+`play_sheet.txt` (who hears which code first), `score_sheet.csv` with one row
+for each listener, voice and language, and `key/`. The person who runs the
+sessions does not open `key/` before all the sheets are in. The tool never
+writes over a pack. An outside service can be a candidate too:
+`http:ITS_VOICE_ID`, once its settings are filled.
+
+Exit codes: `0` done, `2` the scripts or the command are wrong, `5` a voice
+could not be used.
 
 ### Film maker (tools/film.py)
 
@@ -1615,8 +1739,7 @@ without a paid service:
   phone, backups).
 - A check that a sample or an ad carries the right consent tick beyond the
   dates in `config.js`.
-- A preflight for the voice service's settings, and the voice test pack (the
-  two test scripts and the coded clips).
+- A preflight for the voice service's settings.
 - A check of the clean film's size against WhatsApp's document limit beyond
   the note the film maker prints.
 - Answers in the message pack for the India price asked from abroad and for a
@@ -1651,6 +1774,8 @@ orders/voice_cost_log.csv      one row per voice run: order number and counts, n
 orders/<lead>/order.json       written by hand (section 8)
 orders/<lead>/script.json      written by script_writer.py --save
 orders/<lead>/script.txt       the same, as text for people
+orders/<lead>/voice_text.json  written by voice_text.py --save: each line and name as the voice gets it
+orders/<lead>/voice_text_draft.json  a voice text that broke a rule, kept apart from the ready one
 orders/<lead>/say_as.json      optional, by hand: what the voice is given for a name
 orders/<lead>/audio/           voice step output: names clip, narration, narration.json
 orders/<lead>/audio/cache/     one sound file per spoken piece
@@ -1729,7 +1854,13 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
 
 - **The AI service call has never been run for real.** It was written from the
   service's current developer notes and is tested only against a stand-in. Run
-  one made-up order with a real key before the first real family.
+  one made-up order with a real key before the first real family. The prompts
+  themselves were tried on 31 December 2026: a fresh AI agent on the same model
+  was given exactly what the tool would send, once for each of five new made-up
+  orders. All five scripts passed every check on the first try, and so did the
+  voice text of three; the other two were stopped by a fault in the check (the
+  Hindi word for February), now fixed. Five is a small number, and an agent is
+  not the service itself.
 - **The Hinglish and Hindi text has not been read by a native speaker.** That
   covers the page, the message pack, the script writer's fixed lines and the
   hand-written sample scripts.
@@ -1739,10 +1870,15 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   request phrased another way reaches the AI service, whose prompt carries the
   same rule, and then a person. The person reading the script is the real
   check.
-- **No voice service has been chosen.** The two voices shipped are stand-ins
-  for testing. The `http` provider is a template that has never been run
-  against a real service. Timings, the word limits and the cost per film are
-  unknown until a real voice is picked.
+- **No voice has been chosen.** The local voice works and is a candidate; no
+  listener has judged it. The `http` provider is a template that has never been
+  run against a real service. The word limits and the cost per film are not
+  settled until a voice is picked.
+- **The voice text's word check compares rough sounds.** It cannot tell a long
+  vowel from a short one where the script does not show it ("din" is a day or a
+  poor man, "log" may come back as "laug"), it takes Patil and Patel for one
+  name, and it does not know if a Hindi spelling is the natural one. The person
+  who reads the pairs aloud is the real check.
 - **The Mac's `say` command makes no sound inside a sandboxed shell.** It exits
   without an error and writes an empty file; the tool reports that. Run the
   voice step in a normal Terminal window.
@@ -1770,7 +1906,8 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   supplied as a PNG. The "AI-assisted" line on the film is in English.
 - **A preview can still be screen-recorded.** The band and the marker make it
   not worth keeping; they do not make copying impossible.
-- **The CI workflow has not run on GitHub yet.** Nothing was pushed.
+- **CI does not test the local voice itself.** The tests use a small fake
+  program in its place, because the model is too large to fetch on every push.
 - **Two leftovers of the first plan are still in the tools, and nothing a
   buyer reads mentions them.** The film maker can still place a buyer's own
   recording (`voice_message` in `film.json`); offer v3 does not sell it, so

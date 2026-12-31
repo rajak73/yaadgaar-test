@@ -1109,8 +1109,14 @@ def render(timeline, kind, settings, out_path, threads=None):
 # ---------------------------------------------------------------------------
 # One order: make a preview or the final film, and keep a small log
 # ---------------------------------------------------------------------------
+def stand_in_marker(settings):
+    """True when the preview's marker sound was made with a voice no listener has passed."""
+    return os.path.basename(str(settings["preview_marker"].get("file") or "")).startswith(STAND_IN_PREFIX)
+
+
 def output_name(timeline, settings, kind):
-    return (STAND_IN_PREFIX if timeline["stand_in_voice"] else "") + settings["renders"][kind]["file"]
+    stand_in = timeline["stand_in_voice"] or (kind == "preview" and stand_in_marker(settings))
+    return (STAND_IN_PREFIX if stand_in else "") + settings["renders"][kind]["file"]
 
 
 def read_render_log(out_dir):
@@ -1197,6 +1203,9 @@ def make(order_dir, kind, settings, out_dir=None, threads=None, now=None, config
         chime = marker_sound_note(settings)
         if chime:
             notes.append(chime)
+        if stand_in_marker(settings):
+            notes.append("The marker sound was made with a STAND-IN voice. This preview is for testing only and "
+                         "must not be sent to a buyer.")
     if allowed == "known":
         notes.append("The tracker shows this lead as a family the team knows, not as paid. "
                      "That is why the clean film was made without a payment.")
@@ -1205,7 +1214,7 @@ def make(order_dir, kind, settings, out_dir=None, threads=None, now=None, config
                      "A sample is not a buyer's order and is not sent to a buyer as their film.")
     facts = render(timeline, kind, settings, os.path.join(out_dir, output_name(timeline, settings, kind)), threads)
     facts.update(made_at=now.strftime("%Y-%m-%dT%H:%M"), order_id=timeline["order_id"], ai_assisted=True,
-                 stand_in_voice=timeline["stand_in_voice"], file=os.path.basename(facts["file"]))
+                 stand_in_voice=timeline["stand_in_voice"] or (kind == "preview" and stand_in_marker(settings)), file=os.path.basename(facts["file"]))
     if allowed:
         facts["final_allowed_because"] = allowed
     log.append(facts)
@@ -1355,7 +1364,7 @@ def main(argv=None):
             return EXIT_OK
         facts, timeline, notes = make(args.order_dir, args.command, settings, args.out_dir, args.threads,
                                       tracker_db=getattr(args, "db", None), sample=getattr(args, "sample", False))
-        if timeline["stand_in_voice"]:
+        if facts["stand_in_voice"]:
             print(voice.STAND_IN_WARNING)
         print(result_text(facts, timeline, notes))
         return EXIT_OK

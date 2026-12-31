@@ -197,7 +197,22 @@ class PhotosStayStill(unittest.TestCase):
         self.assertIn("Photos jaisi hain waisi rehti hain.", page)
 
 
+# The one file that runs in another Python with its own packages, outside this repo. No tool imports it.
+LOCAL_VOICE_PROGRAM = os.path.join("tools", "local_voice", "speak.py")
+
+
 class StandardLibraryOnly(unittest.TestCase):
+    def test_the_local_voice_program_is_started_and_never_imported(self):
+        self.assertIn(LOCAL_VOICE_PROGRAM, repo_files())
+        for name in repo_files():
+            if name.endswith(".py") and name != LOCAL_VOICE_PROGRAM:
+                with self.subTest(name):
+                    self.assertNotRegex(read(name), r"(?m)^\s*(import|from)\s+(speak|local_voice)\b")
+        pinned = [line for line in read("tools", "local_voice", "requirements.txt").splitlines()
+                  if line and not line.startswith("#")]
+        self.assertTrue(pinned and all(re.fullmatch(r"[a-z-]+==[0-9.]+", line) for line in pinned), pinned)
+        self.assertEqual(len(re.findall(r"\b[0-9a-f]{64}\b", read("tools", "local_voice", "setup.sh"))), 2)
+
     def test_every_import_is_standard_library_or_our_own(self):
         own = set()
         for folder in ("tools", "tests"):
@@ -206,7 +221,7 @@ class StandardLibraryOnly(unittest.TestCase):
                     own.add(name[:-3])
         allowed = set(sys.stdlib_module_names) | own
         for name in repo_files():
-            if not name.endswith(".py"):
+            if not name.endswith(".py") or name == LOCAL_VOICE_PROGRAM:
                 continue
             tree = ast.parse(read(name), filename=name)
             for node in ast.walk(tree):
@@ -517,9 +532,9 @@ class ReadmeCommandsRun(unittest.TestCase):
     def test_the_voice_commands_are_real_and_the_placeholder_name_is_refused(self):
         import voice
         commands = readme_commands("voice.py")
-        self.assertEqual({argv[0] for argv in commands}, {"providers", "names", "narration", "cost"})
+        self.assertEqual({argv[0] for argv in commands}, {"providers", "names", "narration", "cost", "marker"})
         for argv in commands:
-            if argv[0] == "providers":
+            if argv[0] in ("providers", "marker"):
                 continue
             self.assertTrue(argv[1].startswith("orders/"), argv)
             out, err = io.StringIO(), io.StringIO()
@@ -533,6 +548,31 @@ class ReadmeCommandsRun(unittest.TestCase):
                 if "[TEAM MEMBER NAME]" in argv:
                     self.assertIn("in place of the square brackets", err.getvalue())
         self.assertEqual(os.listdir(self.folder), [])
+
+    def test_the_voice_text_commands_are_real(self):
+        import voice_text
+        commands = readme_commands("voice_text.py")
+        self.assertEqual({flag for argv in commands for flag in argv[1:] if flag.startswith("--")},
+                         {"--check", "--save", "--reply"})
+        for argv in commands:
+            self.assertTrue(argv[0].startswith("orders/"), argv)
+            # No such order here: the tool must say so and make nothing.
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = voice_text.main([os.path.join(self.folder, "no_such_order")] + argv[1:], environ={})
+            with self.subTest(" ".join(argv)):
+                self.assertEqual(code, 2)
+        self.assertEqual(os.listdir(self.folder), [])
+
+    def test_the_voice_test_pack_commands_are_real_and_the_check_passes(self):
+        import voice_test_pack
+        commands = readme_commands("voice_test_pack.py")
+        self.assertEqual([argv[0] for argv in commands], ["--check", "--voices"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(voice_test_pack.main(commands[0]), 0)
+        for spec in commands[1][1].split(","):
+            provider, name = spec.split(":")
+            self.assertEqual(provider, "local", "the example must work without an account")
+            self.assertIn(name, ("hf_alpha", "hf_beta", "hm_omega", "hm_psi"))
 
     def test_the_film_maker_commands_are_real_and_the_order_free_ones_run(self):
         import film

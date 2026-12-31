@@ -613,8 +613,11 @@ def call_service(payload, api_key, settings, urlopen=None, sleep=time.sleep):
     raise ServiceError(last)
 
 
-def read_reply(response):
-    """Take the script reply out of the service's answer. Check stop_reason first."""
+def read_reply(response, check_shape=None):
+    """Take the reply out of the service's answer. Check stop_reason first.
+
+    check_shape: the function that checks its fields (default: the script reply's).
+    """
     if not isinstance(response, dict):
         raise ServiceError("the AI service sent an answer in an unknown shape")
     stop = response.get("stop_reason")
@@ -643,7 +646,7 @@ def read_reply(response):
         reply = json.loads(texts[-1])
     except ValueError:
         raise SchemaFailed("the AI service's reply is not valid JSON")
-    return check_reply_shape(reply)
+    return (check_shape or check_reply_shape)(reply)
 
 
 def check_reply_shape(reply):

@@ -18,7 +18,7 @@ import unittest
 import urllib.error
 import urllib.request
 
-from helpers import ROOT, make_order_folder, need_ffmpeg, read
+from helpers import ROOT, add_voice_text, make_order_folder, need_ffmpeg, read
 
 import kitconfig
 import kitmedia
@@ -91,7 +91,8 @@ class FakeService:
 def http_settings(**options):
     data = voice.load_settings()
     data["provider"] = "http"
-    data["providers"]["http"].update({"voice": "stock-voice-1", "stock_voice_confirmed_by": "Test Person"})
+    data["providers"]["http"].update({"voice": "stock-voice-1", "stock_voice_confirmed_by": "Test Person",
+                                      "stock_voices_confirmed": ["stock-voice-1"]})
     data["providers"]["http"].update(options)
     return data
 
@@ -206,13 +207,13 @@ class Providers(unittest.TestCase):
 
     def test_the_shipped_default_is_marked_as_a_stand_in(self):
         shipped = voice.load_settings()
-        self.assertEqual(shipped["provider"], "mac_say")
-        for name in ("mac_say", "tone"):
+        self.assertEqual(shipped["provider"], "local")
+        for name in ("local", "mac_say", "tone"):
             self.assertIs(voice.make_provider(shipped, name).stand_in, True)
         self.assertIs(voice.make_provider(shipped, "http").stand_in, False)
         note = json.loads(read("tools", "voice_settings.json"))["_note"]
-        self.assertIn("NO VOICE SERVICE HAS BEEN CHOSEN YET", note)
-        self.assertIn("stand-ins for testing", note)
+        self.assertIn("NO VOICE HAS BEEN PASSED BY LISTENERS YET", note)
+        self.assertIn("for testing only", note)
 
     def test_no_setting_can_un_mark_a_testing_voice(self):
         edited = voice.load_settings()
@@ -250,6 +251,8 @@ class Providers(unittest.TestCase):
             ({"VOICE_API_URL": FAKE_ADDRESS}, {}, "VOICE_API_KEY is not set"),
             (HTTP_ENV, {"voice": "[VOICE ID]"}, "stock voice id"),
             (HTTP_ENV, {"stock_voice_confirmed_by": ""}, "not a copy of any person's voice"),
+            (HTTP_ENV, {"stock_voice_confirmed_by": "not yet"}, "not a copy of any person's voice"),
+            (HTTP_ENV, {"voice": "copy-of-a-relative"}, "not a copy of any person's voice"),
             (HTTP_ENV, {"reply_is": "smoke"}, "reply_is"),
         )
         for environ, options, wanted in cases:
@@ -292,6 +295,16 @@ class Providers(unittest.TestCase):
         path = os.path.join(self.folder, "t.wav")
         provider.speak("namaste", path, self.folder)
         self.assertAlmostEqual(kitmedia.wav_seconds(path), 0.4, delta=0.05)
+        listed = json.dumps({"audios": [json.loads(reply)["data"]["audio"]]}).encode("utf-8")
+        options_list = dict(options, reply_json_field="audios.0")
+        provider = voice.make_provider(http_settings(**options_list), "http", environ=HTTP_ENV,
+                                       urlopen=FakeService(listed))
+        provider.speak("namaste", path, self.folder)
+        self.assertAlmostEqual(kitmedia.wav_seconds(path), 0.4, delta=0.05)
+        for empty in (b'{"audios": []}', b'{"audios": "x"}'):
+            with self.assertRaises(voice.ProviderError):
+                voice.make_provider(http_settings(**options_list), "http", environ=HTTP_ENV,
+                                    urlopen=FakeService(empty)).speak("namaste", path, self.folder)
         bad = voice.make_provider(http_settings(**options), "http", environ=HTTP_ENV, urlopen=FakeService(b'{"x": 1}'))
         with self.assertRaises(voice.ProviderError):
             bad.speak("namaste", path, self.folder)
@@ -481,6 +494,7 @@ class OutsideService(unittest.TestCase):
     def setUp(self):
         need_ffmpeg(self)
         self.base, self.order_dir = make_order_folder(self, "anniversary", lead="7")
+        add_voice_text(self.order_dir, "anniversary")
 
     def test_text_goes_out_only_after_the_buyers_haan_or_yes(self):
         path = os.path.join(self.order_dir, "order.json")
@@ -506,6 +520,7 @@ class OutsideService(unittest.TestCase):
         for request, line in zip(service.requests, result["lines"]):
             body = json.loads(request.data.decode("utf-8"))
             self.assertEqual(body, {"text": line["sent_to_voice"], "voice": "stock-voice-1"})
+            self.assertEqual(voice.cannot_read(body["text"]), "")
         manifest = result["manifest"]
         self.assertIs(manifest["stand_in"], False)
         self.assertEqual(manifest["service"], "Made-up Voice Co")
@@ -594,7 +609,8 @@ class CommandLine(unittest.TestCase):
     def test_providers_lists_the_stand_ins_and_what_cannot_run(self):
         code, out, err = run_cli(["providers"])
         self.assertEqual(code, 0, err)
-        self.assertIn("No voice service has been chosen yet", out)
+        self.assertIn("A voice marked STAND-IN may not be sent to a buyer", out)
+        self.assertRegex(out, r"\* local\s+STAND-IN")
         self.assertRegex(out, r"mac_say\s+STAND-IN")
         self.assertRegex(out, r"tone\s+STAND-IN")
         self.assertIn("VOICE_API_URL is not set", out)

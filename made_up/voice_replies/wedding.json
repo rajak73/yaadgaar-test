@@ -1,0 +1,55 @@
+{
+ "_note": "FIXED SAMPLE VOICE TEXT, WRITTEN BY AN AI ASSISTANT AND FIXED BY HAND, for the tests. It was not produced by tools/voice_text.py. No native speaker has read it.",
+ "lines": [
+  {
+   "n": 1,
+   "voice": "साल दो हज़ार इक्कीस। पुणे का एक ऑफ़िस।"
+  },
+  {
+   "n": 2,
+   "voice": "यहीं अनन्या जोशी और कार्तिक मेहरा मिले।"
+  },
+  {
+   "n": 3,
+   "voice": "पहली बात कैंटीन की चाय पर हुई।"
+  },
+  {
+   "n": 4,
+   "voice": "अनन्या, जिन्हें घर में सब अनु बुलाते हैं, बचपन से इंदौर में डांस सीखती थी।"
+  },
+  {
+   "n": 5,
+   "voice": "कार्तिक जयपुर में अपने स्कूल की क्रिकेट टीम का कैप्टन था।"
+  },
+  {
+   "n": 6,
+   "voice": "आज संगीत है।"
+  },
+  {
+   "n": 7,
+   "voice": "दुल्हन की मां सुमन जोशी, दूल्हे के पिताजी प्रकाश मेहरा और परिवार की तरफ़ से एक ही बात: अनु और कार्तिक, तुम दोनों की चाय हमेशा गरम रहे और हंसी कभी कम ना हो। बहुत-बहुत बधाई!"
+  }
+ ],
+ "names": [
+  {
+   "written": "Ananya Joshi",
+   "voice": "अनन्या जोशी"
+  },
+  {
+   "written": "Anu",
+   "voice": "अनु"
+  },
+  {
+   "written": "Kartik Mehra",
+   "voice": "कार्तिक मेहरा"
+  },
+  {
+   "written": "Suman Joshi",
+   "voice": "सुमन जोशी"
+  },
+  {
+   "written": "Prakash Mehra",
+   "voice": "प्रकाश मेहरा"
+  }
+ ]
+}

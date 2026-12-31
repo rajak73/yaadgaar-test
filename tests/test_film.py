@@ -393,6 +393,15 @@ class Timeline(unittest.TestCase):
         self.assertTrue(film.output_name(timeline, self.settings, "final").startswith("STAND_IN_"))
         self.assertTrue(film.output_name(timeline, self.settings, "preview").startswith("STAND_IN_"))
 
+    def test_a_stand_in_marker_word_marks_the_preview_and_only_the_preview(self):
+        settings = json.loads(json.dumps(self.settings))
+        settings["preview_marker"]["file"] = "media/STAND_IN_preview_word.wav"
+        passed = {"stand_in_voice": False}
+        self.assertTrue(film.output_name(passed, settings, "preview").startswith("STAND_IN_"))
+        self.assertFalse(film.output_name(passed, settings, "final").startswith("STAND_IN_"))
+        settings["preview_marker"]["file"] = "media/preview_word.wav"
+        self.assertFalse(film.output_name(passed, settings, "preview").startswith("STAND_IN_"))
+
     def test_the_end_card_says_ai_assisted_and_takes_the_name_from_config(self):
         brand = kitconfig.load_config()["brand_name"]
         timeline = film.build_timeline(self.order_dir, self.settings)

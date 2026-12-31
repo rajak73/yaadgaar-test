@@ -1,0 +1,9 @@
+# The local voice's own packages. setup.sh puts them in a folder outside this repo; the kit itself needs none.
+# Licences as their pages gave them on 31 December 2026:
+#   kokoro-onnx MIT, the Kokoro-82M model and voices Apache 2.0, onnxruntime MIT, numpy BSD,
+#   phonemizer and espeak-ng (brought in by kokoro-onnx) GPL 3.0. None of them is copied into this repo.
+kokoro-onnx==0.7.0
+onnxruntime==1.32.0
+numpy==2.6.0
+phonemizer==3.6.0
+espeakng-loader==0.2.4
