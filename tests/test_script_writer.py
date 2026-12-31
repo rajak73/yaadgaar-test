@@ -392,6 +392,120 @@ class FactsUsed(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
+class AddressAndNameOrder(TempOrder):
+    """Message 03 tells the buyer "we follow it", so the check must hold without trusting the AI service."""
+
+    def order(self, address=None, name_order=None, **more):
+        raw = sample_raw("anniversary")
+        if address:
+            raw["people"][0]["address"] = address
+        raw["people"][0].update(more)
+        if name_order is not None:
+            raw["name_order"] = name_order
+        return raw
+
+    def result(self, raw, old="", new=""):
+        reply = sample_reply("anniversary")
+        reply["script"] = reply["script"].replace(old, new) if old else reply["script"]
+        return check("anniversary", reply, order=sw.clean_order(raw))
+
+    def test_the_address_as_asked_is_ready_and_on_the_buyers_list(self):
+        raw = self.order("Shri Ramesh Gupta ji", address_say_as="shree ra-MESH GUP-taa jee")
+        result = self.result(raw, "Ramesh Gupta", "Shri Ramesh Gupta ji")
+        self.assertEqual((result["status"], result["problems"]), ("ready", []))
+        row = [fact for fact in result["facts"] if fact["in_script"] == "Shri Ramesh Gupta ji"]
+        self.assertEqual([fact["say_as"] for fact in row], ["shree ra-MESH GUP-taa jee"])
+        self.assertIn("Shri Ramesh Gupta ji", result["names"][0]["in_script"])
+
+    def test_the_bare_name_is_not_ready_when_an_address_was_asked(self):
+        result = self.result(self.order("Shri Ramesh Gupta ji"))
+        self.assertEqual(result["status"], "not_ready")
+        self.assertIn('write "Shri Ramesh Gupta ji"', " ".join(result["problems"]))
+
+    def test_one_right_and_one_bare_mention_is_still_not_ready(self):
+        result = self.result(self.order("Shri Ramesh Gupta ji"), "Papa kapde",
+                             "Shri Ramesh Gupta ji kapde")
+        self.assertEqual(result["status"], "not_ready")
+
+    def test_only_the_family_word_is_not_enough(self):
+        result = self.result(self.order("Gupta ji"), "Ramesh Gupta aur", "Papa aur")
+        self.assertIn('never as "Gupta ji"', " ".join(result["problems"]))
+
+    def test_an_address_without_the_name_asks_for_its_spelling(self):
+        result = self.result(self.order("Gupta ji"), "Ramesh Gupta", "Gupta ji")
+        self.assertEqual(result["status"], "ready")
+        self.assertIn('"Gupta ji" (how Ramesh Gupta is addressed)', " ".join(result["gaps"]))
+
+    def test_the_name_order_is_checked_on_first_mentions(self):
+        kept = self.result(self.order(name_order=["Ramesh Gupta", "Sunita Gupta", "Neha", "Rohit", "Kiara"]))
+        self.assertEqual((kept["status"], kept["problems"]), ("ready", []))
+        broken = self.result(self.order(name_order=["Kiara", "Neha", "Rohit"]))
+        self.assertEqual(broken["status"], "not_ready")
+        self.assertIn("in the order Neha, Rohit, Kiara; the buyer asked for Kiara, Neha, Rohit", broken["problems"][0])
+
+    def test_someone_in_the_name_order_who_is_not_in_the_script_is_a_warning(self):
+        result = self.result(self.order(name_order=["Neha", "Kiara"]), " aur poti Kiara", "")
+        self.assertEqual(result["status"], "ready")
+        self.assertTrue(any('"Kiara"' in line for line in result["warnings"]))
+
+    def test_a_name_inside_another_name_and_a_shared_word_are_not_mixed_up(self):
+        raw = self.order(name_order=["Sunita Gupta", "Neha"])
+        raw["people"][1]["name"], raw["people"][1]["called"] = "Neha Gupta", "Papa"
+        raw["name_order"] = ["Neha Gupta", "Neha"]
+        order = sw.clean_order(raw)
+        found = sw.mentions(order, sw.norm("Papa aur Neha Gupta ke saath beti Neha."))
+        self.assertEqual({index: [kind for _, kind in places] for index, places in found.items()},
+                         {1: ["name"], 2: ["name"]})
+
+    def test_works_in_devanagari(self):
+        raw = sample_raw("anniversary")
+        raw.update(language="hindi", name_order=["सुनीता गुप्ता", "रमेश गुप्ता"])
+        raw["people"] = [{"name": "रमेश गुप्ता", "say_as": "x", "address": "श्री रमेश गुप्ता जी"},
+                         {"name": "सुनीता गुप्ता", "say_as": "x"}]
+        order, problems = sw.clean_order(raw), []
+        sw.check_address_and_order(order, sw.norm("सुनीता गुप्ता और श्री रमेश गुप्ता जी।"), problems, [])
+        self.assertEqual(problems, [])
+        sw.check_address_and_order(order, sw.norm("रमेश गुप्ता और सुनीता गुप्ता।"), problems, [])
+        self.assertEqual(len(problems), 2)
+
+    def test_bad_fields_are_turned_away(self):
+        for raw, words in (
+            (self.order(name_order="Neha"), "must be a list of names"),
+            (self.order(name_order=["Nobody"]), "must match the"),
+            (self.order(name_order=["Neha", "neha"]), "twice"),
+            (self.order(address=["ji"]), "must be text"),
+        ):
+            with self.assertRaises(sw.OrderError) as caught:
+                sw.clean_order(raw)
+            self.assertIn(words, str(caught.exception))
+
+    def test_the_two_fields_are_sent_and_an_order_without_them_is_sent_as_before(self):
+        sent = sw.order_for_service(sw.clean_order(self.order("Gupta ji", ["Neha"], address_say_as="SECRET-SPELLING")))
+        self.assertEqual((sent["people"][0]["address"], sent["name_order"]), ("Gupta ji", ["Neha"]))
+        self.assertNotIn("SECRET-SPELLING", json.dumps(sent))
+        plain = json.dumps(sw.order_for_service(sample_order("anniversary")))
+        self.assertNotIn("address", plain)
+        self.assertNotIn("name_order", plain)
+
+    def test_a_draft_with_the_wrong_address_is_sent_back_once_with_the_reason(self):
+        good = sample_reply("anniversary")
+        good["script"] = good["script"].replace("Ramesh Gupta", "Shri Ramesh Gupta ji")
+        service = FakeService(api_response(sample_reply("anniversary")), api_response(good))
+        order = sw.clean_order(self.order("Shri Ramesh Gupta ji"))
+        result = sw.write_script(order, sw.load_settings(), 140, FAKE_KEY, urlopen=service, sleep=lambda _: None)
+        self.assertEqual((result["status"], result["calls"]), ("ready", 2))
+
+    def test_the_voice_says_the_name_inside_the_address_with_its_spelling(self):
+        import voice
+        for spelling, wanted in (("", "Shri ra-MESH ji"), ("shree RAMESH jee", "shree RAMESH jee")):
+            record = {"names": [{"name": "Ramesh", "say_as": "ra-MESH", "address": "Shri Ramesh ji",
+                                 "address_say_as": spelling, "in_script": ["Ramesh", "Shri Ramesh ji"]}]}
+            rows, missing = voice.name_table(record, {}, "as_written")
+            self.assertEqual(missing, [])
+            self.assertEqual(voice.spoken_text("Yeh Shri Ramesh ji hain.", rows), "Yeh %s hain." % wanted)
+
+
+# ---------------------------------------------------------------------------
 class RefusalRule(TempOrder):
     def order_with(self, name, requests=None, **changes):
         raw = sample_raw(name)
@@ -616,7 +730,7 @@ class Service(TempOrder):
         self.assertEqual(saved["word_count"], sw.count_words(saved["script"]))
         self.assertEqual(saved["names"][0], {
             "name": "Ramesh Gupta", "say_as": "ra-MESH GUP-taa", "called": "Papa",
-            "called_say_as": "", "in_script": ["Ramesh Gupta", "Papa"],
+            "called_say_as": "", "address": "", "address_say_as": "", "in_script": ["Ramesh Gupta", "Papa"],
         })
         for key in ("script", "facts", "gaps", "problems", "warnings", "written_at", "usage", "model"):
             self.assertIn(key, saved)

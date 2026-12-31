@@ -6,6 +6,12 @@ The working name of the service is the `brand_name` value in `config.js`. It
 is a working name only and has not been trademark-checked, so this file never
 spells it. Change it in `config.js` and it changes everywhere.
 
+Status: a test kit, not a running service. Nothing can be ordered here. Every
+family in `made_up/` and in the tests is invented, and the policy pages and
+consent forms are drafts that no lawyer has read. Never commit a real order,
+photo, film or phone number: `orders/`, `renders/` and `media/` are ignored by
+git for that reason.
+
 Contents of this file:
 
 1. What this kit is
@@ -28,8 +34,9 @@ Read "What changed in this version" first. It comes before section 1.
 
 The founders' decision of 31 December 2026 and the reader's list of changes
 turned the kit from the first two-week plan into a test in three stages. This
-is what is different, and where to read more. Nothing was pushed, sent or
-published: every change is in this folder only.
+is what is different, and where to read more. The code is in a public
+repository. The service itself is not open: no page is live, no ad has run and
+nobody has been sent anything.
 
 **The offer (India).** `index.html` and `config.js` now carry offer v3:
 Rs 999 for 60 seconds and Rs 1,499 for 2 minutes, paid by UPI after the buyer
@@ -1004,8 +1011,8 @@ read -s ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
 ```
 
 What is sent, and what is not. Sent: the occasion, language, film length, the
-people (name, relation, what the family calls them, whether they have died),
-the answers and the requests. Never sent: photos, phone numbers, the order
+people (name, relation, what the family calls them, how they are addressed,
+whether they have died), the order of names, the answers and the requests. Never sent: photos, phone numbers, the order
 number. Nothing is sent unless the order file records the buyer's HAAN or YES
 to the consent message (04A). The default model needs 30-day data retention on
 the service's side; it is not offered with zero retention. A person must read
@@ -1020,6 +1027,12 @@ The hard rules, in the prompt and checked again by the tool:
   for that, the tool refuses the order before anything is sent (exit code 3).
   Send message 12A. Write one request per line in `requests`.
 - No film songs and no imitation of one. The narrator is not a relative.
+- The form of address and the order of names. A script that uses the bare name
+  of a person who has an `address`, never uses the address, or first names the
+  people in `name_order` in another order is not ready. The draft goes back to
+  the service once with the reason. The tool checks this itself; how often the
+  service gets it right on the first try is not known, because the paid service
+  has not been called.
 - Word limits: 140 words for 60 seconds and 280 for 120 seconds. These are a
   starting point. Tune them in `tools/script_settings.json` once the real
   voice has been timed.
@@ -1055,8 +1068,11 @@ request and names the `anthropic-beta` header or `fallbacks`, set
      "relation": "Papa",
      "called": "Papa",
      "called_say_as": "",
+     "address": "[HOW THE NARRATOR MUST NAME THEM]",
+     "address_say_as": "",
      "deceased": false}
   ],
+  "name_order": ["[NAMES FROM people, IN THE ORDER THE BUYER ASKED FOR]"],
   "answers": [{"question": "...", "answer": "..."}],
   "requests": ["one request per line, in the buyer's words"]
 }
@@ -1073,7 +1089,9 @@ request and names the `anthropic-beta` header or `fallbacks`, set
 | `people[].say_as` | Say-it-like-this spelling, from the buyer's voice note (message 03). The voice step reads this. |
 | `people[].relation` | Relation to the buyer. |
 | `people[].called`, `called_say_as` | Optional: what the family calls them, and how to say it. |
+| `people[].address`, `address_say_as` | Optional: the form of address the buyer asked for in message 03 ("Sharma ji", "Shri Ramesh Gupta ji", "Swargiya Dadaji"), and how to say it. |
 | `people[].deceased` | Optional: `true` if the person has died. |
+| `name_order` | Optional: names from `people`, in the order the buyer wants the family named. |
 | `answers[]` | The question set (02A to 02D) and the buyer's answers, word for word. |
 | `requests[]` | Anything else the buyer asked for. One request per line. |
 
@@ -1587,14 +1605,6 @@ The plan lists these as "do not build yet". None of them is in this kit:
 version.** Each needs a person's decision first, or could not be tested here
 without a paid service:
 
-- Order-file fields for how each person is addressed (ji, Shri and so on) and
-  the order in which family members are named. Building it means changing
-  the prompt sent to the AI writing service, the checker that reads the
-  reply, and the facts list the buyer sees in two languages. Whether the
-  service then follows the two fields can only be seen by calling the paid
-  service, which this build did not do. Until then, write the form of
-  address in `people[].called`, and the wanted order in a `requests` line;
-  the person who reads the script checks both.
 - A refusal to render a customer preview while no recording of the spoken
   word "preview" is set. Today the preview plays a soft tone, and the publish
   check fails any text that promises a spoken word.
@@ -1676,7 +1686,7 @@ calls it before it renders a final film.
 **`script.json`.** Fields: `order_id`, `occasion`, `language`, `seconds`,
 `ai_assisted` (always true), `status` (`ready`, `refused` or `not_ready`),
 `script`, `word_count`, `word_limit`, `names` (a list of `name`, `say_as`,
-`called`, `called_say_as`, `in_script`), `facts`, `gaps`, `not_done`,
+`called`, `called_say_as`, `address`, `address_say_as`, `in_script`), `facts`, `gaps`, `not_done`,
 `problems`, `warnings`, `refusal_reason`, `source`, `model`, `calls`, `usage`,
 `written_at`. Make audio only when `status` is `ready` and a person has read
 the script. The voice step should speak `say_as` (and `called_say_as`) for each

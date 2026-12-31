@@ -254,7 +254,8 @@ def name_table(record, overrides, style):
     for person in record.get("names") or []:
         used = {norm(form) for form in (person.get("in_script") or [])}
         forms = ((person.get("name"), person.get("say_as"), True),
-                 (person.get("called"), person.get("called_say_as"), False))
+                 (person.get("called"), person.get("called_say_as"), False),
+                 (person.get("address"), person.get("address_say_as"), False))
         for written, say_as, is_name in forms:
             written, say_as = " ".join(str(written or "").split()), str(say_as or "").strip()
             key = norm(written)

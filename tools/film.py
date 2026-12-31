@@ -574,7 +574,7 @@ def names_in_order(record, manifest):
     for person in record.get("names") or []:
         if not isinstance(person, dict):
             continue
-        forms = [person.get("name"), person.get("called")] + list(person.get("in_script") or [])
+        forms = [person.get("name"), person.get("called"), person.get("address")] + list(person.get("in_script") or [])
         found += [" ".join(str(form).split()) for form in forms if form]
     found += [" ".join(str(row.get("written") or "").split()) for row in manifest.get("names") or []]
     names = []

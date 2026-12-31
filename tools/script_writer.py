@@ -38,8 +38,11 @@ ORDER FILE (JSON, written by hand from the chat)
          "relation": "Papa",              relation to the buyer
          "called": "Papa",                optional: what the family calls them
          "called_say_as": "",             optional: say-it-like-this spelling for "called"
+         "address": "Shri Ramesh Gupta ji", optional: how the narrator must name them
+         "address_say_as": "",            optional: say-it-like-this spelling for "address"
          "deceased": false}               optional: true if the person has died
       ],
+      "name_order": ["Ramesh Gupta"],     optional: the order in which people are first named
       "answers": [{"question": "...", "answer": "..."}],
       "requests": ["anything else the buyer asked for, in their words"]
     }
@@ -128,6 +131,8 @@ Hard rules. They matter more than a good-sounding script.
 Writing the script
 - Language "hinglish": Hindi in Latin letters, the way families write on WhatsApp. Language "hindi": simple spoken Hindi in Devanagari.
 - Write every person's name exactly as it is written in "name" or "called" in the order, letter for letter. A later step replaces these with a pronunciation spelling.
+- If a person has an "address" in the order, that is how the family wants them named. When you name that person, write the "address" exactly, letter for letter, and never the bare "name". Use the "address" at least once if the person is in the script at all. The words in "called" may also be used.
+- If the order has a "name_order", first mention those people in that order. It lists people by their "name". Do not invent anything about a person just to fit them in.
 - Write years and numbers in digits, exactly as the buyer gave them.
 - Stay at or under the word limit given with the order. Words are counted by spaces. Shorter is fine when the answers are thin. Do not pad.
 - Short spoken sentences. No headings, no stage directions, no emoji: only the words the narrator says.
@@ -346,8 +351,27 @@ def clean_order(raw):
             "relation": _text(person.get("relation")),
             "called": _text(person.get("called")),
             "called_say_as": _text(person.get("called_say_as")),
+            "address": _text(person.get("address")),
+            "address_say_as": _text(person.get("address_say_as")),
             "deceased": deceased,
         })
+        for field in ("address", "address_say_as"):
+            if not isinstance(person.get(field, ""), str):
+                problems.append('people[%d]: "%s" must be text' % (index, field))
+
+    name_order = []
+    raw_name_order = raw.get("name_order", [])
+    if not isinstance(raw_name_order, list) or not all(_text(item) for item in raw_name_order):
+        problems.append('"name_order" must be a list of names from "people"')
+        raw_name_order = []
+    listed_names = [norm(person["name"]) for person in people]
+    for item in raw_name_order:
+        if listed_names.count(norm(item)) != 1:
+            problems.append('"name_order": "%s" must match the "name" of exactly one person in "people"' % item.strip())
+        elif norm(item) in [norm(name) for name in name_order]:
+            problems.append('"name_order" lists "%s" twice' % item.strip())
+        else:
+            name_order.append(people[listed_names.index(norm(item))]["name"])
 
     answers = []
     raw_answers = raw.get("answers")
@@ -379,6 +403,7 @@ def clean_order(raw):
         "language": language,
         "seconds": seconds,
         "people": people,
+        "name_order": name_order,
         "answers": answers,
         "requests": requests,
     }
@@ -399,7 +424,7 @@ def order_text(order):
     """Everything the buyer told us, as one text: the only source a fact may come from."""
     parts = []
     for person in order["people"]:
-        parts += [person["name"], person["called"], person["relation"]]
+        parts += [person["name"], person["called"], person["address"], person["relation"]]
     parts += [item["answer"] for item in order["answers"]]
     parts += order["requests"]
     return norm(" \n ".join(part for part in parts if part))
@@ -417,8 +442,10 @@ def _dead_and_speaking(order, lines):
     dead_terms = []
     for person in order["people"]:
         if person["deceased"]:
-            dead_terms += [term for term in (person["name"], person["called"], person["relation"]) if term]
-    known_names = [term for person in order["people"] for term in (person["name"], person["called"]) if term]
+            dead_terms += [term for term in (person["name"], person["called"], person["address"], person["relation"])
+                           if term]
+    known_names = [term for person in order["people"]
+                   for term in (person["name"], person["called"], person["address"]) if term]
     late_names = "|".join(re.escape(norm(word)) for word in list(LATE_BEFORE) + known_names)
     late_re = re.compile(r"(?<![a-z])late[\s.(]+(?:%s)(?![a-z])" % late_names)
     for line in lines:
@@ -460,10 +487,15 @@ def order_for_service(order):
         entry = {"name": person["name"], "relation": person["relation"]}
         if person["called"]:
             entry["called"] = person["called"]
+        if person["address"]:
+            entry["address"] = person["address"]
         if person["deceased"]:
             entry["deceased"] = True
         people.append(entry)
-    return {"people": people, "answers": order["answers"], "requests": order["requests"]}
+    sent = {"people": people, "answers": order["answers"], "requests": order["requests"]}
+    if order["name_order"]:
+        sent["name_order"] = order["name_order"]
+    return sent
 
 
 def build_user_message(order, limit, feedback=None):
@@ -645,6 +677,62 @@ def check_reply_shape(reply):
 # ---------------------------------------------------------------------------
 # Checking a reply against the order: word limit, facts used, rules
 # ---------------------------------------------------------------------------
+def mentions(order, script_norm):
+    """Where each person is named: {index in people: [(position, "name" | "called" | "address"), ...]}.
+
+    Whole words only, and the longest form first, so the name inside "Shri Ramesh
+    Gupta ji" counts as the address and "Neha" inside "Neha Gupta" is not another
+    person. A form that two people share (two people both called Papa) is left out:
+    it cannot say which of them is meant.
+    """
+    owners = {}
+    for index, person in enumerate(order["people"]):
+        for kind in ("address", "name", "called"):       # the first kind wins when two are the same words
+            form = norm(person[kind])
+            if form and (index not in owners.setdefault(form, {})):
+                owners[form][index] = kind
+    found, taken = {}, []
+    for form in sorted(owners, key=len, reverse=True):
+        at = script_norm.find(form)
+        while at >= 0:
+            end = at + len(form)
+            whole = not (at and unicodedata.category(script_norm[at - 1])[0] in "LMN") and not (
+                end < len(script_norm) and unicodedata.category(script_norm[end])[0] in "LMN")
+            if whole and not any(at < other_end and start < end for start, other_end in taken):
+                taken.append((at, end))
+                if len(owners[form]) == 1:
+                    for index, kind in owners[form].items():
+                        found.setdefault(index, []).append((at, kind))
+            at = script_norm.find(form, end)
+    return {index: sorted(places) for index, places in found.items()}
+
+
+def check_address_and_order(order, script_norm, problems, warnings):
+    """The buyer was told "we follow it", so a script that does not is not ready."""
+    found = mentions(order, script_norm)
+    for index, person in enumerate(order["people"]):
+        kinds = [kind for _, kind in found.get(index, [])]
+        if not person["address"] or not kinds:
+            continue
+        if "name" in kinds:
+            problems.append('"%s" is named without the form of address the buyer asked for: write "%s"'
+                            % (person["name"], person["address"]))
+        elif "address" not in kinds:
+            problems.append('"%s" is in the script but never as "%s", the form of address the buyer asked for'
+                            % (person["name"], person["address"]))
+
+    index_of = {person["name"]: index for index, person in enumerate(order["people"])}
+    wanted = [name for name in order["name_order"] if index_of[name] in found]
+    actual = sorted(wanted, key=lambda name: found[index_of[name]][0][0])
+    if wanted != actual:
+        problems.append("the family is first named in the order %s; the buyer asked for %s"
+                        % (", ".join(actual), ", ".join(wanted)))
+    for name in order["name_order"]:
+        if name not in wanted:
+            warnings.append('"%s" is in the order in which the buyer wants the family named, but could not be '
+                            "found in the script by name. Read the script for this person." % name)
+
+
 def check_script(order, reply, limit):
     """Return the result dict for one reply. Nothing here uses the network."""
     result = {
@@ -715,7 +803,8 @@ def check_script(order, reply, limit):
 
     # 2. People from the order who are in the script: always on the list, with how to say the name.
     for person in order["people"]:
-        used = [term for term in (person["name"], person["called"]) if term and has_term(script_norm, term)]
+        used = [term for term in (person["name"], person["called"], person["address"])
+                if term and has_term(script_norm, term)]
         for term in used:
             if not listed("name", term) and not listed("relation", term):
                 facts.append({"kind": "name", "in_script": term, "from_answers": term, "ok": True,
@@ -723,7 +812,8 @@ def check_script(order, reply, limit):
         if not used:
             continue
         result["names"].append({"name": person["name"], "say_as": person["say_as"], "called": person["called"],
-                                "called_say_as": person["called_say_as"], "in_script": used})
+                                "called_say_as": person["called_say_as"], "address": person["address"],
+                                "address_say_as": person["address_say_as"], "in_script": used})
         for item in facts:
             if item["kind"] != "name":
                 continue
@@ -731,6 +821,8 @@ def check_script(order, reply, limit):
                 item["say_as"] = person["say_as"]
             elif person["called"] and norm(item["in_script"]) == norm(person["called"]):
                 item["say_as"] = person["called_say_as"]
+            elif person["address"] and norm(item["in_script"]) == norm(person["address"]):
+                item["say_as"] = person["address_say_as"]
         if person["name"] in used and not person["say_as"]:
             result["gaps"].append('No say-it-like-this spelling for "%s". Ask for the name in a voice note '
                                   "(message 03) and add say_as to the order file." % person["name"])
@@ -739,6 +831,11 @@ def check_script(order, reply, limit):
             result["gaps"].append('No say-it-like-this spelling for "%s" (what %s is called). Add called_say_as '
                                   "to the order file if the voice may say it wrongly."
                                   % (person["called"], person["name"]))
+        if (person["address"] in used and not person["address_say_as"]
+                and not any(form and has_term(person["address"], form) for form in (person["name"], person["called"]))):
+            result["gaps"].append('No say-it-like-this spelling for "%s" (how %s is addressed). Add address_say_as '
+                                  "to the order file if the voice may say it wrongly."
+                                  % (person["address"], person["name"]))
         if person["deceased"]:
             warnings.append('"%s" is marked as having died. Read every line about them: the narrator\'s '
                             "own words only, nothing in their voice, no message from them." % person["name"])
@@ -755,7 +852,8 @@ def check_script(order, reply, limit):
                           "say_as": "", "how": "same words"})
 
     # 3. A name in the script that is not in the order's people list has no pronunciation spelling.
-    known = [norm(term) for person in order["people"] for term in (person["name"], person["called"], person["relation"]) if term]
+    known = [norm(term) for person in order["people"]
+             for term in (person["name"], person["called"], person["address"], person["relation"]) if term]
     for item in facts:
         if item["kind"] == "name" and item["ok"] and norm(item["in_script"]) not in known:
             result["gaps"].append('"%s" is named in the script but is not in the order\'s people list, so the '
@@ -774,7 +872,10 @@ def check_script(order, reply, limit):
             if line not in problems:
                 problems.append(line)
 
-    # 5. Religion, caste and health: only if the buyer wrote the same word.
+    # 5. The form of address and the order of names, as the buyer asked.
+    check_address_and_order(order, script_norm, problems, warnings)
+
+    # 6. Religion, caste and health: only if the buyer wrote the same word.
     for topic, words in SENSITIVE_WORDS.items():
         for word in words:
             if has_term(script_norm, word) and not has_term(source, word):
