@@ -581,3 +581,17 @@ fail फ़ेल
 pass पास
 apple एप्पल ऐप्पल
 gym जिम
+kilometre किलोमीटर
+kilometres किलोमीटर
+kilometer किलोमीटर
+metre मीटर
+litre लीटर
+centre सेंटर
+acre एकड़
+acres एकड़
+muffler मफ़लर
+chef शेफ़
+courier कूरियर कुरियर
+chowk चौक
+paon पाँव
+chhaon छाँव

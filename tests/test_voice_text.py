@@ -53,6 +53,10 @@ class NumberWords(unittest.TestCase):
                 self.assertEqual(vt.cardinal(number)[0], words)
         self.assertEqual(vt.cardinal(12500000)[0], "एक करोड़ पच्चीस लाख")
         self.assertEqual(vt.cardinal(9876543210), [], "a phone number is not read out")
+        for number, also in ((250, "ढाई सौ"), (150, "डेढ़ सौ"), (350, "साढ़े तीन सौ"), (125, "सवा सौ"), (1500, "डेढ़ हज़ार"),
+                             (2500, "ढाई हज़ार"), (150000, "डेढ़ लाख"), (12500000, "सवा करोड़")):
+            self.assertIn(also, vt.cardinal(number))
+        self.assertNotIn("ढाई सौ", vt.cardinal(350))
 
     def test_numbers_are_found_with_their_endings(self):
         for text, told in (
@@ -89,7 +93,8 @@ class Words(unittest.TestCase):
         for pair in ("mein में", "hai है", "woh वह", "yeh यह", "liye लिए", "rehte रहते", "office ऑफ़िस", "ladka लड़का",
                      "pahar पहाड़", "chhoti छोटी", "anniversary एनिवर्सरी", "gaye गए", "toh तो", "SBI एसबीआई", "dance डांस",
                      "chai चाय", "Lucknow लखनऊ", "movie मूवी", "February फ़रवरी", "May मई", "October अक्टूबर", "zindagi ज़िंदगी", "school स्कूल",
-                     "line लाइन", "phone फ़ोन", "college कॉलेज", "Aligarh अलीगढ़", "Gurgaon गुड़गाँव", "sheher शहर", "tauji ताऊजी"):
+                     "line लाइन", "phone फ़ोन", "college कॉलेज", "Aligarh अलीगढ़", "Gurgaon गुड़गाँव", "sheher शहर", "tauji ताऊजी",
+                     "sunne सुनने", "dekhkar देखकर", "achchha अच्छा", "gaon गाँव", "candle कैंडल"):
             with self.subTest(pair):
                 self.assertGreaterEqual(vt.alike(*pair.split(" ")), vt.SAME_WORD)
 

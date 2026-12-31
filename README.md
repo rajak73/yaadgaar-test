@@ -173,7 +173,7 @@ tools/tracker.py             order tracker: leads, minutes per film, stop rules,
 tools/script_writer.py       script writer
 tools/script_settings.json   word limits and model settings for the script writer
 tools/voice_text.py          the approved script in Devanagari, numbers in words, checked word by word
-tools/voice_words.txt        about 580 words whose Hindi spelling the check cannot work out by itself
+tools/voice_words.txt        about 600 words whose Hindi spelling the check cannot work out by itself
 tools/voice.py               voice step: names-only clip, narration, cache, cost log
 tools/voice_test_pack.py     coded clips, play sheet and score sheet for the voice test
 tools/local_voice/           set-up and helper program of the free voice that runs on the laptop
@@ -1150,7 +1150,12 @@ python3 tools/voice_text.py orders/7 --reply corrected.json --save
   added. A draft that breaks a rule goes back once with the reason.
 - It prints the script and the voice text side by side. **A person reads each
   pair aloud.** The word check compares rough sounds, so it helps the reader
-  and does not replace one.
+  and does not replace one. Measured once on 31 December 2026, on eight made-up
+  narrations written by an AI agent that had not seen the check: 2 of 3,536
+  planted mistakes (a word dropped, added, replaced or moved) got past it. It
+  also stopped 11 of 86 right lines and 2 of 53 right names, mostly on English
+  words it did not know, so expect one or two such stops in each script. The
+  words seen there have been added since.
 - To correct a line, change the draft file (or put `lines` and `names` in a
   file of your own) and give it with `--reply`.
 - The check can stop on a word that is right, most often an English word it

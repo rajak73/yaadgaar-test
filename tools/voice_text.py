@@ -155,10 +155,16 @@ SIGNS_SAID = {"&": ("और", "एंड", "ऐंड"), "%": ("प्रति�
 
 
 def cardinal(number):
-    """Every accepted way to say a whole number, the usual one first. [] from 1,00,00,00,000 up.
+    """Every accepted way to say a whole number, the usual one first. [] from 1,00,00,00,000 up."""
+    forms = _counted(number)
+    for size, unit in ((100, HUNDRED), (1000, THOUSAND), (100000, LAKH), (10000000, CRORE)):
+        if forms and number >= size and number // size < 100 and number % size in (size // 4, size // 2, size * 3 // 4):
+            forms = forms + [form + " " + unit for form in with_quarters(number // size, number % size * 100 // size)]
+    return forms                                          # 250 is also "dhaai sau", 1,50,000 "dedh laakh"
 
-    1100 to 1999 is said in hundreds, as years are: 1987 is "unnees sau sattaasi".
-    """
+
+def _counted(number):
+    """1100 to 1999 is said in hundreds, as years are: 1987 is "unnees sau sattaasi"."""
     if number < 0 or number > 999999999:
         return []
     if number < 100:
@@ -176,8 +182,8 @@ def cardinal(number):
 
 
 def _joined(count, unit, rest):
-    heads = [word + " " + unit for word in cardinal(count)]
-    return heads if not rest else [head + " " + tail for head in heads for tail in cardinal(rest)]
+    heads = [word + " " + unit for word in _counted(count)]
+    return heads if not rest else [head + " " + tail for head in heads for tail in _counted(rest)]
 
 
 def ordinals(number):
@@ -316,10 +322,9 @@ MOST_LETTERS = 6          # "LIC", "BSNL": said letter by letter, in one word or
 
 def _latin_sounds(word):
     out = re.sub("[^a-z]", "", unicodedata.normalize("NFD", word.casefold()))
-    out = re.sub(r"([^aeiou])\1", r"\1", out)
     for old, new in (("tch", "1"), ("sch", "sk"), ("chh", "1"), ("ch", "1"), ("ck", "k"), ("tion", "San"), ("sion", "San"),
                      ("sh", "S"), ("ph", "f"), ("^x", "j"), ("x", "ks"), ("q", "k"), ("w", "v"), ("z", "j"),
-                     ("(?<=i)gh(?=t)", ""), ("^kn", "n"), ("^wr", "r"), ("^sr", "Sr"), ("rh", "R"), ("gaon$|ganv$", "gANv")):
+                     ("(?<=i)gh(?=t)", ""), ("^kn", "n"), ("^wr", "r"), ("^sr", "Sr"), ("rh", "R")):
         out = re.sub(old, new, out)
     out = re.sub("c(?=[eiy])", "s", out).replace("c", "k").replace("1", "c")
     out = re.sub("(?<=[kgcjtdpbs])h", "", out)
@@ -337,6 +342,7 @@ ALSO_READ = (
     ("ou|au|ow", "o"), ("ou|au|ow", "Au"),                # aur and mausi; house, town and tauji
     ("[aA][iy](?![aeiouA])|e[iy]", "e"),                            # hai, Sunday
     ("[ae]ge$", "ej"), ("[ae]nse$", "ens"), ("ine$", "in"), ("ise$", "is"), ("ive$", "iv"), ("ure$", "ar"), ("tain$", "tan"),
+    ("a+on$|a+nv$", "ANv"), ("(?<=[nm][bdgpt])le$", "al"),                                        # gaon, candle
     ("a([bdfgjklmnpstv])e$", r"e\1"), ("i([bdfgjklmnpstv])e$", r"Ai\1"), ("o([bdkmnprst])e$", r"o\1"),
     ("(?<=[^aeiouA])it$", "Ait"))                         # college, office, cake, line, phone, night
 
