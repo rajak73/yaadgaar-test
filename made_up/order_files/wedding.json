@@ -1,0 +1,29 @@
+{
+  "_note": "MADE-UP FAMILY FOR TESTS AND THE DRY RUN. Not a customer. Every name and fact here is invented.",
+  "order_id": "sample-wedding",
+  "occasion": "wedding",
+  "language": "hinglish",
+  "seconds": 60,
+  "consent_reply": "HAAN",
+  "people": [
+    {"name": "Ananya Joshi", "say_as": "a-NAN-yaa JO-shee", "relation": "dulhan", "called": "Anu", "called_say_as": "A-noo"},
+    {"name": "Kartik Mehra", "say_as": "KAAR-tik MEH-raa", "relation": "dulha"},
+    {"name": "Suman Joshi", "say_as": "SU-man JO-shee", "relation": "dulhan ki maa"},
+    {"name": "Prakash Mehra", "say_as": "pra-KAASH MEH-raa", "relation": "dulhe ke pitaji"}
+  ],
+  "answers": [
+    {"question": "Dulha aur dulhan ke poore naam kya hain, aur ghar mein unhe kya bulate hain?",
+     "answer": "Ananya Joshi aur Kartik Mehra. Ananya ko ghar mein sab Anu bulate hain."},
+    {"question": "Film kis function mein chalegi (sangeet, haldi, reception) aur kis tareekh ko?",
+     "answer": "Sangeet mein chalegi, 10 February 2027 ko."},
+    {"question": "Dono kaise mile, ya rishta kaise tay hua?",
+     "answer": "Dono 2021 mein Pune ke ek office mein mile. Pehli baat canteen ki chai par hui."},
+    {"question": "Dono ke bachpan ya padhai-kaam ki ek-do yaadein.",
+     "answer": "Anu bachpan se Indore mein dance seekhti thi. Kartik Jaipur mein apne school ki cricket team ka captain tha."},
+    {"question": "Parivaar ke kin logon ke naam film mein aane chahiye?",
+     "answer": "Dulhan ki maa Suman Joshi aur dulhe ke pitaji Prakash Mehra."},
+    {"question": "Parivaar ki taraf se jode ko kya kehna chahte hain?",
+     "answer": "Anu aur Kartik, tum dono ki chai hamesha garam rahe aur hansi kabhi kam na ho."}
+  ],
+  "requests": []
+}

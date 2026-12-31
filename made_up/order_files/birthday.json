@@ -1,0 +1,28 @@
+{
+  "_note": "MADE-UP FAMILY FOR TESTS AND THE DRY RUN. Not a customer. Every name and fact here is invented.",
+  "order_id": "sample-birthday",
+  "occasion": "birthday",
+  "language": "hindi",
+  "seconds": 60,
+  "consent_reply": "HAAN",
+  "people": [
+    {"name": "शारदा मिश्रा", "say_as": "शार-दा मिश्-रा", "relation": "माँ", "called": "अम्मा", "called_say_as": "अम्-मा"},
+    {"name": "अनिल", "say_as": "अ-निल", "relation": "बेटा"},
+    {"name": "पूजा", "say_as": "पू-जा", "relation": "बेटी"}
+  ],
+  "answers": [
+    {"question": "Jinka birthday hai unka poora naam kya hai, aur ghar mein unhe kya bulate hain? Kaun sa birthday hai (50, 60, 70)?",
+     "answer": "Sharda Mishra. Ghar mein sab Amma bulate hain. 60th birthday hai."},
+    {"question": "Janm kis saal aur kahan hua? Bachpan kahan beeta?",
+     "answer": "Janm 1967 mein Gorakhpur mein hua. Bachpan Deoria mein beeta."},
+    {"question": "Unhone kya kaam kiya ya ghar kaise sambhala, aur kin shehron mein?",
+     "answer": "Shaadi ke baad Lucknow aa gayi. 30 saal ek primary school mein Hindi padhai."},
+    {"question": "Unki do-teen aadatein ya shauk jo sab jaante hain.",
+     "answer": "Subah 5 baje uthna, paudhon ko paani dena aur radio par purane gaane sunna."},
+    {"question": "Parivaar mein kin-kin logon ke naam film mein aane chahiye?",
+     "answer": "Beta Anil aur beti Pooja."},
+    {"question": "Is din aap sab unhe kya kehna chahte hain?",
+     "answer": "Amma, aapne hamein padhna hi nahi, jeena sikhaya."}
+  ],
+  "requests": []
+}

@@ -43,7 +43,7 @@ ORDER FILE (JSON, written by hand from the chat)
       "answers": [{"question": "...", "answer": "..."}],
       "requests": ["anything else the buyer asked for, in their words"]
     }
-    For a Hindi film write the names in Devanagari. See samples/orders/.
+    For a Hindi film write the names in Devanagari. See made_up/order_files/.
 
 EXIT CODES
     0  a script is ready for a person to read
@@ -66,7 +66,12 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETTINGS_PATH = os.path.join(ROOT, "tools", "script_settings.json")
-SAMPLES = os.path.join(ROOT, "samples")
+# Made-up families for the dry run and the tests. Not in a folder called
+# "orders": git ignores every folder of that name, so that a real family's
+# order can never be committed by mistake.
+MADE_UP = os.path.join(ROOT, "made_up")
+MADE_UP_ORDERS = os.path.join(MADE_UP, "order_files")
+MADE_UP_REPLIES = os.path.join(MADE_UP, "reply_files")
 SAMPLE_NAMES = ("anniversary", "birthday", "retirement", "wedding")
 
 API_URL = "https://api.anthropic.com/v1/messages"
@@ -958,13 +963,13 @@ def main(argv=None, environ=None, urlopen=None, sleep=time.sleep):
             if args.order or args.reply or args.save or args.check:
                 raise OrderError("--dry-run uses the fixed sample only. Leave out the order file, "
                                  "--reply, --check and --save.")
-            order = load_order(os.path.join(SAMPLES, "orders", args.sample + ".json"))
+            order = load_order(os.path.join(MADE_UP_ORDERS, args.sample + ".json"))
             limit = word_limit(settings, order["seconds"], args.max_words)
             sentence = dead_person_request(order)
             if sentence:
                 result = refused_by_rule(order, limit, sentence)
             else:
-                result = check_script(order, load_reply_file(os.path.join(SAMPLES, "replies", args.sample + ".json")), limit)
+                result = check_script(order, load_reply_file(os.path.join(MADE_UP_REPLIES, args.sample + ".json")), limit)
             result.update(source="dry-run", model="", calls=0, usage={"input_tokens": 0, "output_tokens": 0})
             note = ("DRY RUN. A made-up family and a fixed sample reply written by hand. "
                     "No AI service was called and no key was used.")

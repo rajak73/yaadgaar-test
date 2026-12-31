@@ -1,0 +1,30 @@
+{
+  "_note": "MADE-UP FAMILY FOR TESTS AND THE DRY RUN. Not a customer. Every name and fact here is invented.",
+  "order_id": "sample-anniversary",
+  "occasion": "anniversary",
+  "language": "hinglish",
+  "seconds": 60,
+  "consent_reply": "HAAN",
+  "people": [
+    {"name": "Ramesh Gupta", "say_as": "ra-MESH GUP-taa", "relation": "Papa", "called": "Papa"},
+    {"name": "Sunita Gupta", "say_as": "su-NEE-taa GUP-taa", "relation": "Mummy", "called": "Mummy"},
+    {"name": "Neha", "say_as": "NE-haa", "relation": "beti"},
+    {"name": "Rohit", "say_as": "RO-hit", "relation": "beta"},
+    {"name": "Kiara", "say_as": "ki-AA-raa", "relation": "poti"}
+  ],
+  "answers": [
+    {"question": "Mummy-Papa ke poore naam kya hain, aur ghar mein unhe kya bulate hain?",
+     "answer": "Ramesh Gupta aur Sunita Gupta. Ghar mein Papa aur Mummy."},
+    {"question": "Shaadi kis saal aur kis shehar mein hui? Yeh kaun si anniversary hai?",
+     "answer": "Shaadi 1987 mein Kanpur mein hui. Yeh 40th anniversary hai."},
+    {"question": "Shuru ke din kaise the: kahan rehte the, kya kaam karte the?",
+     "answer": "Kidwai Nagar mein kiraye ke ek kamre mein rehte the. Papa kapde ki dukaan par kaam karte the."},
+    {"question": "Ek-do yaadein jo poora parivaar jaanta hai (koi safar, ghar, tyohaar ya aadat).",
+     "answer": "Har Sunday Papa scooter par sabko Moti Jheel ghumane le jaate the. Mummy ke aloo ke parathe ke bina koi safar shuru nahi hota tha."},
+    {"question": "Parivaar mein kin-kin logon ke naam film mein aane chahiye?",
+     "answer": "Beti Neha, beta Rohit aur poti Kiara."},
+    {"question": "Aakhir mein aap sab ki taraf se unhe kya kehna chahte hain?",
+     "answer": "Aap dono hamari sabse badi taaqat hain. Aise hi saath rahiye."}
+  ],
+  "requests": []
+}

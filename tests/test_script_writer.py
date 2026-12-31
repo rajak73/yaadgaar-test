@@ -41,15 +41,15 @@ def tearDownModule():
 
 
 def sample_order(name):
-    return sw.load_order(os.path.join(ROOT, "samples", "orders", name + ".json"))
+    return sw.load_order(os.path.join(ROOT, "made_up", "order_files", name + ".json"))
 
 
 def sample_raw(name):
-    return json.loads(read("samples", "orders", name + ".json"))
+    return json.loads(read("made_up", "order_files", name + ".json"))
 
 
 def sample_reply(name):
-    return sw.load_reply_file(os.path.join(ROOT, "samples", "replies", name + ".json"))
+    return sw.load_reply_file(os.path.join(ROOT, "made_up", "reply_files", name + ".json"))
 
 
 def check(name, reply=None, limit=None, order=None):
@@ -151,7 +151,7 @@ class DryRun(unittest.TestCase):
         for name in sw.SAMPLE_NAMES:
             raw = sample_raw(name)
             self.assertIn("MADE-UP FAMILY", raw["_note"])
-            self.assertIn("WRITTEN BY HAND", json.loads(read("samples", "replies", name + ".json"))["_note"])
+            self.assertIn("WRITTEN BY HAND", json.loads(read("made_up", "reply_files", name + ".json"))["_note"])
             occasions.add(raw["occasion"])
             code, out, _ = run_cli(["--dry-run", "--sample", name])
             self.assertEqual(code, 0, name)
@@ -180,7 +180,7 @@ class DryRun(unittest.TestCase):
 
     def test_without_a_key_nothing_is_sent(self):
         service = FakeService()
-        path = os.path.join(ROOT, "samples", "orders", "anniversary.json")
+        path = os.path.join(ROOT, "made_up", "order_files", "anniversary.json")
         code, out, err = run_cli([path], key=None, service=service)
         self.assertEqual((code, out), (2, ""))
         self.assertEqual(service.requests, [])
@@ -189,7 +189,7 @@ class DryRun(unittest.TestCase):
 
     def test_check_mode_shows_what_would_be_sent_and_sends_nothing(self):
         service = FakeService()
-        path = os.path.join(ROOT, "samples", "orders", "wedding.json")
+        path = os.path.join(ROOT, "made_up", "order_files", "wedding.json")
         code, out, _ = run_cli([path, "--check"], key=FAKE_KEY, service=service)
         self.assertEqual(code, 0)
         self.assertEqual(service.requests, [])
@@ -415,7 +415,7 @@ class RefusalRule(TempOrder):
         path = self.write_order(raw)
         self.assertEqual(run_cli([path])[0], sw.EXIT_REFUSED)
         self.assertEqual(run_cli([path, "--check"])[0], sw.EXIT_REFUSED)
-        reply = self.write_reply(json.loads(read("samples", "replies", "wedding.json")))
+        reply = self.write_reply(json.loads(read("made_up", "reply_files", "wedding.json")))
         code, out, _ = run_cli([path, "--reply", reply])
         self.assertEqual(code, sw.EXIT_REFUSED)
         self.assertNotIn("Saal 2021", out)
@@ -715,7 +715,7 @@ class Service(TempOrder):
         self.assertIn('set "use_fallbacks" to false in tools/script_settings.json', err)
 
     def test_saved_reply_runs_the_checks_without_a_call(self):
-        reply = self.write_reply(json.loads(read("samples", "replies", "anniversary.json")))
+        reply = self.write_reply(json.loads(read("made_up", "reply_files", "anniversary.json")))
         service = FakeService()
         code, out, _ = run_cli([self.order_path, "--reply", reply], service=service)
         self.assertEqual(code, 0)

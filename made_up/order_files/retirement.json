@@ -1,0 +1,30 @@
+{
+  "_note": "MADE-UP FAMILY FOR TESTS AND THE DRY RUN. Not a customer. Every name and fact here is invented.",
+  "order_id": "sample-retirement",
+  "occasion": "retirement",
+  "language": "hinglish",
+  "seconds": 120,
+  "consent_reply": "YES",
+  "people": [
+    {"name": "Mahendra Singh Rathore", "say_as": "ma-HEN-dra singh raa-THOR", "relation": "Papa", "called": "Rathore sahab", "called_say_as": "RAA-thor SAA-hab"},
+    {"name": "Kamla Rathore", "say_as": "KAM-laa raa-THOR", "relation": "Mummy"},
+    {"name": "Vikram", "say_as": "VIK-ram", "relation": "beta"},
+    {"name": "Shalini", "say_as": "SHAA-li-nee", "relation": "beti"},
+    {"name": "Bhanwar Singh Rathore", "say_as": "BHAN-war singh raa-THOR", "relation": "Dada ji", "deceased": true}
+  ],
+  "answers": [
+    {"question": "Unka poora naam kya hai, aur office mein log unhe kya bulate the?",
+     "answer": "Mahendra Singh Rathore. Office mein sab unhe Rathore sahab bulate the."},
+    {"question": "Naukri kis saal shuru hui aur retirement kis tareekh ko hai? Kul kitne saal ki service?",
+     "answer": "Naukri 1991 mein shuru hui. Retirement 31 January 2027 ko hai. Kul 36 saal ki service."},
+    {"question": "Kaun sa department ya sanstha, kaun se pad, aur kin shehron mein posting rahi?",
+     "answer": "Sinchai vibhag. Junior engineer ke pad se shuru kiya aur executive engineer ke pad se retire ho rahe hain. Posting Jhansi, Banda aur Lucknow mein rahi."},
+    {"question": "Kin saathiyon ka naam lena hai, ya kaun sa kaam hai jis par unhe garv hai?",
+     "answer": "Verma ji aur Khan sahab ke saath Banda ki nahar ka kaam. Is kaam par unhe sabse zyada garv hai."},
+    {"question": "Parivaar mein kin-kin logon ke naam film mein aane chahiye?",
+     "answer": "Mummy Kamla Rathore, beta Vikram aur beti Shalini. Dada ji Bhanwar Singh Rathore ab nahi rahe, unki photo zaroor aaye. Dada ji chahte the ki beta engineer bane."},
+    {"question": "Retirement ke baad woh kya karna chahte hain, aur aap unhe kya kehna chahte hain?",
+     "answer": "Retirement ke baad gaon mein baagbaani karna chahte hain. Papa, ab aapki baari hai aaram karne ki."}
+  ],
+  "requests": ["Dada ji ki photo film mein zaroor aaye."]
+}
