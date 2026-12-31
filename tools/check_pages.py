@@ -29,9 +29,15 @@ PUBLISH MODE (a person runs this before anything goes in front of a buyer)
 Everything the everyday mode checks, and it also fails if:
   blank          a square-bracket blank is visible: a config.js value that is
                  still a [PLACEHOLDER], or a blank typed into the text;
-  team-note      a note that starts "TEAM:" is visible;
+  team-note      a note that starts "TEAM:" is visible, or a policy page still
+                 carries its block "For the lawyer and the team (remove before
+                 launch)";
   samples        the sample list in config.js is empty, or lists a file that is
                  not there;
+  files          config.js names the front person's photo or a music track,
+                 and the file is not there;
+  music          the offer page says the film has music we hold a licence for,
+                 but config.js lists no track;
   delete-period  the page, the policies and the messages do not all state the
                  two delete periods of config.js: one of the three places
                  leaves one out, so the three do not agree;
@@ -199,6 +205,9 @@ SPOKEN_PREVIEW = re.compile(
     r"says? \"preview\"|spoken \"preview\"|\"preview\" sunai|bole gaye \"preview\"|\"preview\" सुनाई|"
     r"spoken word|bole gaye shabd", re.I)
 BLANK = re.compile(r"\[[^\[\]{}]{2,}\]")
+# The policy drafts end with a block headed "For the lawyer and the team (remove before launch)".
+INTERNAL_NOTE = re.compile(r"remove before (?:launch|use)|for the lawyer and the team", re.I)
+LICENSED_MUSIC = re.compile(r"music we hold a licen[cs]e|music jiska licen[cs]e", re.I)
 OPTIONAL_KEYS = ("card_consent_line",)
 
 VOID_TAGS = {
@@ -1221,6 +1230,30 @@ def publish_problems(kit, market="india"):
             name = sample.get(key)
             if kitconfig.is_filled(name) and not os.path.isfile(os.path.join(root, name)):
                 add(CONFIG_FILE, 1, "samples", "samples lists %s, which is not there" % name)
+
+    # 2b. The other files config.js names. A photo or a track that is listed and
+    #     not there would show as a broken picture or a dead player.
+    photo = config.get("founder_photo")
+    if kitconfig.is_filled(photo) and not os.path.isfile(os.path.join(root, photo)):
+        add(CONFIG_FILE, 1, "files", "founder_photo names %s, which is not there" % photo)
+    tracks = [track for track in (config.get("music_tracks") if isinstance(config.get("music_tracks"), list) else [])
+              if isinstance(track, dict) and kitconfig.is_filled(track.get("file"))]
+    for track in tracks:
+        if not os.path.isfile(os.path.join(root, track["file"])):
+            add(CONFIG_FILE, 1, "files", "music_tracks lists %s, which is not there" % track["file"])
+    if not tracks and offer_page in kit["pages"]:
+        for block in kit["pages"][offer_page].blocks:
+            if LICENSED_MUSIC.search(block["text"]):
+                add(offer_page, block["line"], "music", "says the film has music we hold a licence for, but "
+                    "music_tracks in config.js lists no track. A person reads each licence, then lists the tracks")
+                break
+
+    # 2c. Notes written for the lawyer and the team that are still on a page.
+    for rel in pages:
+        for block in (kit["pages"][rel].blocks if rel in kit["pages"] else []):
+            if INTERNAL_NOTE.search(block["text"]):
+                add(rel, block["line"], "team-note", "the notes for the lawyer and the team are still on the page "
+                    "(\"%s\"). Remove the whole block before the page goes live" % short(block["text"]))
 
     # 3. The delete periods: the same on the page, in the policies and in the messages.
     places = (("the offer page", customer_units(kit, pages=[offer_page], messages=False, ads=False, market=market)),

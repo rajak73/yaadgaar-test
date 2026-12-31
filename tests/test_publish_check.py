@@ -54,6 +54,7 @@ FILLED = {
     "card_statement_name": "TEST PAYEE", "tax_line_abroad": "Made-up tax line.",
     "samples": [{"title": "Made-up", "video": "media/samples/1.mp4", "poster": "media/samples/1.jpg",
                  "page_consent_date": "2027-01-10"}],
+    "music_tracks": [{"title": "Made-up track", "file": "media/music/1.mp3"}],
 }
 
 
@@ -104,7 +105,8 @@ def ready_kit(test):
     settings = json.loads(read("tools", "film_settings.json"))
     settings["preview_marker"]["file"] = "media/preview_word.wav"
     write(folder, os.path.join("tools", "film_settings.json"), json.dumps(settings))
-    for name in ("media/preview_word.wav", "media/samples/1.mp4", "media/samples/1.jpg", "media/founder.jpg"):
+    for name in ("media/preview_word.wav", "media/samples/1.mp4", "media/samples/1.jpg", "media/founder.jpg",
+                 "media/music/1.mp3"):
         write(folder, name, "made-up bytes")
     set_config(folder, **FILLED)
     strip_team_notes(folder, "index.html")
@@ -259,7 +261,7 @@ class PublishMode(unittest.TestCase):
         code, text = publish(ROOT)
         self.assertEqual(code, 1)
         self.assertIn("NOT READY TO PUBLISH (india)", text)
-        for kind in ("blank:", "team-note:", "samples:", "marker:", "native-speaker:", "draft:", "button:"):
+        for kind in ("blank:", "team-note:", "samples:", "music:", "marker:", "native-speaker:", "draft:", "button:"):
             with self.subTest(kind):
                 self.assertIn(" " + kind + " ", text)
         self.assertIn("founder_name is not filled, so a blank shows in: index.html", text)
@@ -313,6 +315,45 @@ class PublishMode(unittest.TestCase):
         folder = ready_kit(self)
         os.remove(os.path.join(folder, "media", "samples", "1.mp4"))
         self.assertIn("samples lists media/samples/1.mp4, which is not there", publish(folder)[1])
+
+    def test_a_listed_photo_or_track_that_is_not_there_is_caught(self):
+        folder = ready_kit(self)
+        os.remove(os.path.join(folder, "media", "founder.jpg"))
+        code, text = publish(folder)
+        self.assertEqual(code, 1)
+        self.assertIn("files: founder_photo names media/founder.jpg, which is not there", text)
+        folder = ready_kit(self)
+        os.remove(os.path.join(folder, "media", "music", "1.mp3"))
+        self.assertIn("files: music_tracks lists media/music/1.mp3, which is not there", publish(folder)[1])
+
+    def test_a_page_that_speaks_of_licensed_music_needs_a_listed_track(self):
+        folder = ready_kit(self)
+        set_config(folder, music_tracks=[])
+        code, text = publish(folder)
+        self.assertEqual(code, 1)
+        self.assertRegex(text, r"index\.html:\d+: music: says the film has music we hold a licence for, but "
+                               r"music_tracks in config\.js lists no track")
+        # The real kit lists no track yet, and the page says there is licensed music.
+        self.assertIn(" music: ", publish(ROOT)[1])
+        # A page that does not speak of licensed music is not asked for a track.
+        folder = ready_kit(self)
+        set_config(folder, music_tracks=[])
+        for old, new in (("Music we hold a licence for. ", ""), ("Music jiska licence hamare paas hai. ", "")):
+            edit(folder, "index.html", old, new)
+        self.assertEqual(publish(folder)[0], 0, publish(folder)[1])
+
+    def test_notes_for_the_lawyer_and_the_team_left_on_a_policy_page_are_caught(self):
+        folder = ready_kit(self)
+        edit(folder, os.path.join("policies", "privacy.html"), "</body>",
+             "<aside><h2>For the lawyer and the team (remove before launch)</h2>"
+             "<ul><li>Confirm the wording with the accountant.</li></ul></aside></body>")
+        code, text = publish(folder)
+        self.assertEqual(code, 1)
+        self.assertIn("policies/privacy.html:", text)
+        self.assertIn("team-note: the notes for the lawyer and the team are still on the page", text)
+        # Each of the six real drafts ends with such a block today.
+        real = publish(ROOT)[1]
+        self.assertEqual(len(re.findall(r"^policies/\w+\.html:\d+: team-note: the notes for the lawyer", real, re.M)), 6)
 
     def test_delete_periods_that_disagree_are_caught(self):
         # the policy says another number

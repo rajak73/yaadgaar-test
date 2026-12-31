@@ -63,7 +63,7 @@ everyday page check fails if either lock is weakened. Details: section 8,
 | Mode | Command | Use |
 |---|---|---|
 | Everyday | `python3 tools/check_pages.py` | Run on every change and in CI. Fails on a review or testimonial section, a broken page structure, an invented number, a phrase from the first plan, a wrongly stated delete period, or a weakened lock. Passes today. |
-| Publish | `python3 tools/check_pages.py --publish` (India) or `--publish abroad` | Run before anything goes in front of a buyer. Also fails on every open blank and `[TEAM:` note, a missing or unconsented sample, a delete period one of the three places does not state, a text that promises a spoken "preview" while no recording is set, Hinglish no native speaker has signed for, a DRAFT banner, and a WhatsApp button with no number. Fails today, as it should: the list it prints is the team's to-do list. |
+| Publish | `python3 tools/check_pages.py --publish` (India) or `--publish abroad` | Run before anything goes in front of a buyer. Also fails on every open blank and `[TEAM:` note, the notes for the lawyer left on a policy page, a missing or unconsented sample, a listed photo or track whose file is missing, licensed music promised with no track listed, a delete period one of the three places does not state, a text that promises a spoken "preview" while no recording is set, Hinglish no native speaker has signed for, a DRAFT banner, and a WhatsApp button with no number. Fails today, as it should: the list it prints is the team's to-do list. |
 
 Details: section 8, "Page check (tools/check_pages.py)".
 
@@ -214,8 +214,9 @@ put it live before all of this is true, and before this command prints READY:
 python3 tools/check_pages.py --publish
 ```
 
-It checks points 1, 3, 4, 5, 7 (the name only), 8 and 9 as far as a program
-can, and lists what is left. Today it exits with code 1; that is expected.
+It checks points 1, 3, 4, 5, 6 (that a track is listed and its file is
+there, not its licence), 7 (the name only), 8 and 9 as far as a program can,
+and lists what is left. Today it exits with code 1; that is expected.
 The points a program cannot check stay with people:
 
 1. `config.js` holds the real name, photo, city, business name and WhatsApp
@@ -223,7 +224,9 @@ The points a program cannot check stay with people:
 2. The working name has passed a trademark search and a web and Instagram
    search. If it is taken, change `brand_name`.
 3. A lawyer has read the six policy pages, the consent messages (04A, 04B) and
-   the AI label. Only then remove the DRAFT line and set `policy_date`.
+   the AI label. Only then remove the DRAFT line, delete the block "For the
+   lawyer and the team (remove before launch)" at the foot of each policy
+   page, and set `policy_date`.
 4. A native Hindi speaker has read the Hinglish and Hindi text on the page and
    in the message pack. Write that person's name in `hinglish_checked_by`.
 5. At least one real sample film is in `media/samples/` and in `samples`, with
@@ -1456,8 +1459,10 @@ everything the everyday mode checks, and it also fails if:
 | Rule | What fails |
 |---|---|
 | blank | A square-bracket blank is visible: a `config.js` value that is still a `[PLACEHOLDER]` and shows on a page or in a message, or a blank typed into the text. Blanks filled per buyer in the chat, such as `[BUYER NAME]`, are not counted. |
-| team-note | A note that starts `TEAM:` is visible. Fill or confirm what it asks, then delete the note. |
+| team-note | A note that starts `TEAM:` is visible. Fill or confirm what it asks, then delete the note. Also: a policy page still carries its block "For the lawyer and the team (remove before launch)". Delete the whole block. |
 | samples | The sample list in `config.js` is empty (a sample counts only with a `page_consent_date`), or it lists a file that is not there. |
+| files | `founder_photo` or a track in `music_tracks` names a file that is not there. |
+| music | The offer page says the film has music the team holds a licence for, but `music_tracks` lists no track. The check cannot read a licence: a person does that before listing a track. |
 | delete-period | The page, the policy pages and the messages do not all state the two delete periods of `config.js` (`unpaid_delete_days`, `paid_delete_days`): one of the three places leaves one out, so the three cannot be said to agree. (A period that is stated wrongly already fails the everyday mode.) |
 | marker | A text says a voice says "preview" in the preview film, but `tools/film_settings.json` names no marker recording (`preview_marker.file`), or the file it names is not there. Without a recording the preview plays a chime, and the page would be wrong. |
 | native-speaker | `hinglish_checked_by` is empty: nobody on the team has read the Hindi and Hinglish text that AI wrote. |
