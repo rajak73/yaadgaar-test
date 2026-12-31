@@ -120,9 +120,12 @@ CARD_LOCK = "card_route_live"
 ENGLISH_LOCK = "english_voice_checked_by"
 # Every page is held to the card lock: the offer pages and the policy pages.
 POLICY_SCRIPT = "policies/policy.js"
+# A price abroad can be written "$49", "USD 49" or "49 dollars", and a card can be
+# a "credit card" or a "debit card": each of these is held behind the lock. The bare
+# word "card" is not, because every page speaks of the film's end card.
 ABROAD_WORDS = re.compile(
-    r"\$\s?\d|\bUS dollars?\b|\bdollars?\b|\bby card\b|\bcard payment\b|\bpayment card se\b"
-    r"|\bcard se\b|कार्ड से|डॉलर", re.I)
+    r"\$\s?\d|\bUSD\b|\bUS dollars?\b|\bdollars?\b|\bby card\b|\bcard payment\b|\bpayment card se\b"
+    r"|\b(?:credit|debit) cards?\b|\bcard se\b|कार्ड से|क्रेडिट कार्ड|डेबिट कार्ड|डॉलर", re.I)
 ENGLISH_WORDS = re.compile(r"\benglish\b|\bangre[zj]i\b|अंग्रेज़ी|अंग्रेजी|इंग्लिश|इंगलिश", re.I)
 # "English" in these phrases explains the word Hinglish. It offers nothing.
 ENGLISH_ALLOWED = [re.compile(p, re.I) for p in (

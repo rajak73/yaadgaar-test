@@ -235,6 +235,25 @@ class CardLock(unittest.TestCase):
         lines = lock_lines(folder)
         self.assertTrue(any(line.startswith("index.html:") and "outside the card lock" in line for line in lines), lines)
 
+    def test_a_dollar_price_written_as_usd_or_a_credit_card_is_caught_too(self):
+        for added in ("Abroad: USD 49.", "Abroad: 49 US dollars.", "Abroad you can pay with a credit card.",
+                      "Bahar se debit card chalega.", "विदेश से क्रेडिट कार्ड चलेगा।"):
+            with self.subTest(added):
+                folder = copy_kit(self)
+                edit(folder, "index.html", "<span>60-second film: Rs 999.</span>",
+                     "<span>60-second film: Rs 999. %s</span>" % added)
+                lines = lock_lines(folder)
+                self.assertTrue(any(line.startswith("index.html:") and "outside the card lock" in line
+                                    for line in lines), lines)
+        folder = copy_kit(self)
+        edit(folder, os.path.join("whatsapp", "message_pack.txt"),
+             "The price: Rs 999 for 60 seconds.", "The price: Rs 999 for 60 seconds, or USD 49 from abroad.")
+        self.assertTrue(any("message 01 (english) is for buyers abroad (USD)" in line for line in lock_lines(folder)))
+
+    def test_the_films_end_card_is_not_taken_for_card_payment(self):
+        self.assertIn("end card", page_text(read("index.html")))
+        self.assertEqual(lock_lines(ROOT), [])
+
     def test_an_abroad_message_or_ad_without_its_lock_line_is_caught(self):
         folder = copy_kit(self)
         edit(folder, os.path.join("whatsapp", "message_pack.txt"),
