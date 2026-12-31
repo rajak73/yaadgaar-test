@@ -235,8 +235,8 @@ class ReadmeForTheTeam(unittest.TestCase):
             "## 2. What is in the folder",
             "## 3. Rules that must stay true",
             "## 4. Before the page goes live",
-            "## 5. The two-week hand test, day by day",
-            "## 6. Pass and kill numbers",
+            "## 5. The three stages, day by day",
+            "## 6. Stop rules and day-14 numbers",
             "## 7. Tasks only people can do",
             "## 8. How to use each tool",
             "## 9. One order, from first message to deleted photos",
@@ -246,27 +246,50 @@ class ReadmeForTheTeam(unittest.TestCase):
         ):
             self.assertIn("\n" + heading + "\n", self.text)
 
-    def test_the_pass_and_kill_numbers_are_the_trackers(self):
+    def test_the_stop_rules_and_day_14_numbers_are_the_trackers(self):
+        """Section 6 carries every rule in the words the report prints, built from the tracker's constants."""
         section = " ".join(readme_section(6).split())
-        budget = "Rs {:,}".format(tracker.AD_BUDGET_INR)
-        end = "%d %s" % (tracker.TEST_END.day, tracker.TEST_END.strftime("%B %Y"))
+        book = tracker.Tracker(":memory:")
+        self.addCleanup(book.close)
+        numbers = book.numbers()
+        rules = book.stop_rules(numbers)
+        self.assertEqual([rule["key"] for rule in rules], ["previews", "refunds", "disputes-payouts", "missed-dates"])
+        for number, rule in enumerate(rules, 1):
+            with self.subTest(rule["key"]):
+                self.assertIn("%d. %s" % (number, rule["rule"]), section)
+        for market, stage in book.day_14(numbers).items():
+            with self.subTest(market):
+                self.assertIn("**%s**" % stage["rule"], section)
+        self.assertIn("RESULT: NO STOP RULE IS HIT", section)
+        self.assertIn("RESULT: STOP", section)
+        self.assertIn("(Rs {:,} for India, Rs {:,} abroad)".format(
+            tracker.AD_BUDGET_INR, tracker.ABROAD_AD_BUDGET_INR), section)
+        self.assertIn("More than %d days is a hit" % tracker.STOP_PAYOUT_HELD_DAYS, section)
+        self.assertIn("judged from the %dth preview" % tracker.STOP_PREVIEWS, section)
+        # The first plan's verdict words are gone from the tracker.
+        report = book.report_text()
+        for word in ("VERDICT", "IN BETWEEN", "KILL"):
+            self.assertNotIn(word, report)
+
+    def test_the_stages_are_the_founders_three(self):
+        section = " ".join(readme_section(5).split())
         for wanted in (
-            "PASS: %d or more paid orders from strangers by the end of day 14 (%s)" % (tracker.PASS_ORDERS, end),
-            "Ad spend stays at %s, so ads cost Rs %s or less per order"
-            % (budget, "{:,}".format(tracker.AD_COST_PER_ORDER_MAX_INR)),
-            "No more than %d of the first %d buyers ask for their money back"
-            % (tracker.MAX_REFUND_ASKS_IN_FIRST_BUYERS, tracker.FIRST_BUYERS),
-            "No family's function date is missed",
-            "KILL: %d or fewer paid orders from strangers by the end of day 14, after the full %s of ads has run"
-            % (tracker.KILL_ORDERS, budget),
-            "with at least %d buyers, more than %d in %d asks for money back"
-            % ((tracker.EARLY_KILL_MIN_BUYERS,) + tuple(tracker.EARLY_KILL_REFUND_SHARE)),
-            "two families' function dates are missed",
-            "IN BETWEEN: %d to %d orders" % (tracker.KILL_ORDERS + 1, tracker.PASS_ORDERS - 1),
+            "**Stage 0: make it real. No ad money.",
+            "**Stage 1: India, paid by UPI.** Rs {:,} for 60 seconds, Rs {:,} for 2 minutes.".format(
+                tracker.OFFER_PRICES_INR[60], tracker.OFFER_PRICES_INR[120]),
+            "Click-to-WhatsApp ads, Rs {:,} in total, once.".format(tracker.AD_BUDGET_INR),
+            "**Stage 2: abroad, paid by card in dollars.**",
+            "Ads Rs {:,}, fixed.".format(tracker.ABROAD_AD_BUDGET_INR),
+            "Time per film is measured and is under %d hours." % (tracker.MINUTES_PER_FILM_LIMIT // 60),
         ):
             with self.subTest(wanted):
                 self.assertIn(wanted, section)
-        self.assertEqual(tracker.EARLY_KILL_MISSED_DATES, 2)
+
+    def test_how_to_log_minutes_names_every_step(self):
+        section = readme_section(8)
+        part = section[section.index("**How to log minutes.**"):section.index("**Rare events.**")]
+        self.assertEqual(tuple(re.findall(r"^\| `([a-z][a-z-]*)` \|", part, re.M)), tracker.MINUTE_STEPS)
+        self.assertIn("never counted as \"not edited\"", " ".join(part.split()))
 
     def test_the_dates_and_the_day_9_check_are_the_trackers(self):
         section = " ".join(readme_section(5).split())
@@ -363,7 +386,7 @@ class ReadmeCommandsRun(unittest.TestCase):
 
     def test_the_tracker_walkthrough_runs_in_order(self):
         commands = readme_commands("tracker.py")
-        self.assertGreaterEqual(len(commands), 20)
+        self.assertGreaterEqual(len(commands), 30)
         database = os.path.join(self.folder, "t.sqlite")
         used = set()
         for argv in commands:
@@ -374,7 +397,11 @@ class ReadmeCommandsRun(unittest.TestCase):
             with self.subTest(" ".join(argv)):
                 self.assertEqual(code, 0, err.getvalue())
         every = {"add-lead", "photos", "preview", "paid", "delivered", "change-round", "change-request", "refund-asked",
-                 "refund-paid", "ad-day", "minutes", "cost", "photos-deleted", "note", "list", "show", "report"}
+                 "refund-paid", "ad-day", "minutes", "edited", "card-dispute", "payout-hold", "stage-start",
+                 "cost", "photos-deleted", "note", "list", "show", "report"}
+        parser = tracker.build_parser()
+        for action in parser._subparsers._group_actions:
+            self.assertEqual(set(action.choices), every)       # every command the tracker has is shown
         self.assertEqual(used, every)
 
     def test_the_walkthrough_report_counts_what_was_entered(self):
@@ -389,7 +416,16 @@ class ReadmeCommandsRun(unittest.TestCase):
         self.assertRegex(report, r"Paid orders from strangers \.+ 1 ")
         self.assertRegex(report, r"Ad clicks \.+ 70")
         self.assertIn("bengali 1", report)
-        self.assertIn("VERDICT: IN BETWEEN (NOT FINAL)", report)
+        self.assertIn("India stage: day 0 is 5 January 2027, day 14 is 19 January 2027. This is day 3 of 14.", report)
+        self.assertIn("Previews shown to strangers .......... 1, and 1 of those paid", report)
+        self.assertIn("Average human minutes per film ....... 44 (from 1 of 1 film with minutes logged)", report)
+        self.assertIn("intake 10, script check 12, name check 4, preview watch 3, changes 15, not split 0", report)
+        self.assertIn("Films a person had to edit ........... 1 of 1 (100%); script 1, film 0", report)
+        self.assertIn("Change requests, fixed types ......... 1 (name 1, fact 0, photo 0, track 0)", report)
+        # The only buyer asked for money back: the rule as written is hit, and the report says why.
+        self.assertIn("Now: 1 of 1 buyer asked for money back. HIT. With fewer than 3 buyers", report)
+        self.assertIn("RESULT: STOP (rule 2)", report)
+        self.assertEqual(report.count("NOT HIT"), 3)
 
     def test_the_message_pack_commands_run(self):
         commands = readme_commands("fill_pack.py")

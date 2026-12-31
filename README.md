@@ -1,6 +1,7 @@
 # Hand-test kit: family photo films, sold in WhatsApp chats
 
-This folder is the kit for one two-week test, run by people. It is not an app.
+This folder is the kit for one test in three stages, run by people. It is not
+an app.
 The working name of the service is the `brand_name` value in `config.js`. It
 is a working name only and has not been trademark-checked, so this file never
 spells it. Change it in `config.js` and it changes everywhere.
@@ -11,8 +12,8 @@ Contents of this file:
 2. What is in the folder
 3. Rules that must stay true
 4. Before the page goes live
-5. The two-week hand test, day by day
-6. Pass and kill numbers
+5. The three stages, day by day
+6. Stop rules and day-14 numbers
 7. Tasks only people can do
 8. How to use each tool
 9. One order, from first message to deleted photos
@@ -24,16 +25,18 @@ Contents of this file:
 ## 1. What this kit is
 
 The test asks one question: will strangers pay for a short AI-assisted film
-made from their family photos, with Hindi or Hinglish narration? For two weeks
-the team makes every film by hand and sells it in WhatsApp chats. The tools
-here only help people do that the same way every time:
+made from their family photos, with Hindi or Hinglish narration? The tools
+draft the script, make the voice and render the film. A person checks the
+script against the buyer's answers, hears the names, watches every preview once
+and sells in WhatsApp chats. The tools help people do that the same way every
+time, and count how many minutes of a person each film takes:
 
 | Part | What it does | AI used? |
 |---|---|---|
 | `index.html` + `config.js` | The offer page. Price first, one WhatsApp button, a source tag in the first message. | No |
 | `policies/` | Six policy pages. All are drafts for a lawyer. | No |
 | `whatsapp/message_pack.txt` + `tools/fill_pack.py` | Ready replies in Hinglish, Hindi and English, with the team's names filled in. Sends nothing. | No |
-| `tools/tracker.py` | Counts every lead the same way and prints PASS, KILL or IN BETWEEN against the plan. | No |
+| `tools/tracker.py` | Counts every lead the same way, logs a person's minutes on each film, and prints each stop rule with its count and whether it is hit. | No |
 | `tools/script_writer.py` | Drafts the narration script, a facts-used checklist and a list of gaps. | **Yes.** The draft comes from an AI writing service (Claude, made by Anthropic). A person reads every script. |
 | `tools/voice.py` | Makes the "names only" clip and the narration, with a cache and a cost log. | **Yes.** The narrator is a computer voice. No voice service is chosen yet: the two voices shipped are stand-ins for testing. |
 | `tools/film.py` | Builds one timeline from an order and renders it twice: the whole film as a small marked preview, and the clean Full HD film. | **Yes, in what it shows.** It joins the AI-drafted script's narration to the photos and puts an "AI-assisted" line on every frame. It calls no AI service itself. |
@@ -91,7 +94,8 @@ to install, no build step. The voice step and the film maker also use the
 
 ## 3. Rules that must stay true
 
-These come from the founder's plan. The tests and the CI check hold several of
+These come from the founder's plan and the founders' decision of 31 December
+2026. The tests and the CI check hold several of
 them in place. Do not weaken a test to get around one.
 
 - **Nothing false in front of a customer.** No invented number, review,
@@ -139,39 +143,62 @@ put it live before all of this is true:
    gives $29 and $39 but no rupee amount (see the note on message 07B).
 
 
-## 5. The two-week hand test, day by day
+## 5. The three stages, day by day
 
-Dates are from the plan. Day 0 is 31 December 2026. Day 14 is 14 January 2027.
+The founders' decision of 31 December 2026 replaced the first two-week plan
+with a test in three stages and a hard cap of Rs 65,000. Where the two differ,
+the decision wins. The tracker starts with the first plan's dates for the India
+stage: Day 0 is 31 December 2026. Day 14 is 14 January 2027. Set the real day 0
+of each stage on the day its ads begin; day 14 follows from it:
 
-**Day 0 (31 December 2026)**
-- People: free disk space on the laptop, get the SIM, start payment KYC, check
-  the name, ask 3 to 5 known families for sample films, book the lawyer.
+```
+python3 tools/tracker.py stage-start india 2027-01-05
+python3 tools/tracker.py stage-start abroad 2027-02-01
+```
 
-**Days 1 to 4 (1 to 4 January 2027): get ready**
-- Pick the narrator voice and 6 tracks. Make 3 to 5 sample films for families
-  the team knows. Time each one. Show them to the parents.
-- The lawyer reads the consent text, the label and the policy pages.
-- Log each sample film in the tracker as a lead with `--stranger no`, and mark
-  it delivered with `--free-sample`. It never counts as an order, but its
-  minutes tell you how long a film takes.
-- Day 4: the page goes live with the true number of samples. Team members post
-  once in their own groups. Friends and relatives may order. They do not count.
-- Set the daily limit from the measured minutes per film. The plan starts at
-  4 films and 8 previews a day.
+**Stage 0: make it real. No ad money. Ends by day 10, or the test stops.**
+- Three team members each make a film of their own parents, with written
+  consent, and play it to them. Log each one as a lead with `--stranger no`
+  and mark it delivered with `--free-sample`. It never counts as an order.
+- Three Hindi speakers outside the team, one of them over 55, judge the voice.
+  If two of the three reject it, change the voice once. Rejected again: stop.
+- A named person opens the payment account in their own name: KYC done, and
+  Rs 1 paid and refunded by day 7.
+- A named person fronts WhatsApp from 9 am to 9 pm and calls every person who
+  saw a preview and did not buy.
+- Time per film is measured and is under 2 hours. Log the minutes of every
+  step (section 8, order tracker); the report prints the average and names
+  every film that took 2 hours or more.
+- One hour each with a chartered accountant and a lawyer.
+- If nobody on the team will make the parents' films, open the payment
+  account and front WhatsApp, the test does not start.
 
-**Days 5 to 14 (5 to 14 January 2027): sell**
-- Meta click-to-WhatsApp ads, Rs 1,000 a day for 10 days. Rs 10,000 in total.
-  Fixed. Do not add money.
+**Stage 1: India, paid by UPI.** Rs 999 for 60 seconds, Rs 1,499 for 2 minutes.
+- Click-to-WhatsApp ads, Rs 10,000 in total, once. Do not add money.
 - Every lead goes in the tracker the same day: source, stranger or not, each
-  step, minutes of work. Enter each day's ad spend and clicks with `ad-day`.
-- Every preview is promised in writing with a time (message 05A). Every film
-  has a written delivery time (message 05B).
-- Talk to every buyer and to every person who took a preview and did not pay.
-- **Day 9 check**, after Rs 5,000 of ads: if fewer than 15 strangers have sent
-  photos, pause for half a day and change the ad film or the first WhatsApp
-  message once. Then spend the rest. This is the only change allowed mid-test.
-  The report prints this check.
-- **Day 14 evening**: print the report and decide.
+  step, the minutes of each step, and whether a person had to edit the script
+  or the film. Enter each day's ad spend and clicks with `ad-day`.
+- The buyer sees the whole film, small and marked, before paying. Every
+  preview is promised in writing with a time (message 05A). Every film has a
+  written delivery time (message 05B).
+- From the first plan, kept as one line of the report and deciding nothing:
+  after Rs 5,000 of ads: if fewer than 15 strangers have sent photos, the ad
+  film or the first WhatsApp message may be changed once.
+- Day 14 evening: print the report and read the India line (section 6).
+
+**Stage 2: abroad, paid by card in dollars.** $49 and $69. Hindi, Hinglish,
+English. The buyer is a son or daughter abroad ordering for parents in India.
+- It starts only when a foreign card charge and a refund have both worked, and
+  the payment provider has accepted a truthful written description (real
+  people's photos, an AI voice, a human check, WhatsApp). If the provider says
+  no, the description is not re-worded. No written card route by day 21:
+  abroad pauses.
+- Ads Rs 20,000, fixed. Log abroad leads with `add-lead --market abroad` and
+  abroad ads with `ad-day --market abroad`, so the two stages are counted
+  apart.
+- Day 14 evening of this stage: print the report and read the abroad line.
+
+Print the report every evening. A stop rule can be hit on any day:
 
 ```
 python3 tools/tracker.py report
@@ -193,44 +220,73 @@ python3 tools/tracker.py list --delete-due
 ```
 
 
-## 6. Pass and kill numbers
+## 6. Stop rules and day-14 numbers
 
-These are the plan's numbers. The plan says: apply them exactly as written and
-do not move them. The same numbers are constants at the top of
-`tools/tracker.py`, and a test checks that this section and the tracker agree.
+These are the numbers of the founders' decision of 31 December 2026. It says:
+nobody moves these numbers after the test starts, and the season is not an
+excuse. The same numbers are constants at the top of `tools/tracker.py`, and a
+test checks that this section and the tracker agree. The first two-week plan's
+PASS, KILL and IN BETWEEN verdict is gone from the report: the decision changed
+its numbers (no kill "only after the full ad spend", no refund rule "only from
+6 buyers", no second India round).
 
-**PASS: 10 or more paid orders from strangers by the end of day 14
-(14 January 2027).** Money received, not promised. A stranger is a buyer nobody
-on the team knows personally. Three conditions go with it:
+**Stop rules that hold in every stage.** The report prints each one with its
+count now, and HIT or NOT HIT:
 
-1. Ad spend stays at Rs 10,000, so ads cost Rs 1,000 or less per order.
-2. No more than 2 of the first 10 buyers ask for their money back.
-3. No family's function date is missed.
+1. 15 full previews shown to strangers and 1 or fewer paid: stop.
+2. More than 1 buyer in 3 asks for money back: stop.
+3. 2 card disputes, or a payout held more than 14 days: stop.
+4. 2 missed function dates: stop.
 
-**KILL: 3 or fewer paid orders from strangers by the end of day 14, after the
-full Rs 10,000 of ads has run.** Stop and spend nothing more. Also stop early
-if, with at least 6 buyers, more than 1 in 3 asks for money back. Also stop if
-two families' function dates are missed.
+**India at day 14: 10 or more paid strangers, pass; 3 or fewer, stop; 4 to 9,
+no second India round, go to stage 2 only.** Money received, not promised. A
+stranger is someone nobody on the team knows personally. An India pass is not a
+pass abroad: it shows the time per film, the refund rate and the name errors,
+not the ad cost or the price abroad.
 
-**IN BETWEEN: 4 to 9 orders** is neither pass nor kill. It allows one more
-two-week round only, capped at Rs 15,000, changing one thing the data points
-to. If that round does not reach 10, stop.
+**Abroad at day 14: 4 or fewer paid strangers, stop; 10 or more, continue; 5 to
+9, one more round of Rs 15,000, then stop if under 10.**
 
-After a pass, the next gate is already fixed: by day 45, ad cost per order at
-or under Rs 600, or at least 3 in 10 orders arriving without an ad. Only then
-does a self-serve build start.
+The report ends with one line: `RESULT: NO STOP RULE IS HIT`, or `RESULT: STOP`
+with the rules that are hit. People decide; the report only counts.
+
+Two more lines of the decision have no stop number. The report gives the
+counts and people judge:
+
+- "The kit logs the human minutes per film and the share of films a person had
+  to edit. If a person edits most films, it is a service and is described as
+  one." The report prints both, and says so when a person edited more than
+  half of the films.
+- "No self-serve app until ads cost half the price or less per order, or 3 in
+  10 orders come without an ad." The report prints the ad spend per order and
+  the share of orders that came without an ad.
 
 How the tracker reads the edges (choices made while building it; a person can
-overrule the printout, the report only counts):
+overrule the printout):
 
-- The verdict is final only from day 14. Before that it prints NOT FINAL.
-- A function date is missed when a paid film is delivered after the date, or is
-  still undelivered once the date has passed. Families the team knows count
-  here too. A delivery on the function day itself is flagged for a person to
-  judge.
-- 10 or more orders with a failed condition prints IN BETWEEN, with the reason.
-- 3 or fewer orders before the full Rs 10,000 has run prints IN BETWEEN, not
-  final, because the kill number is "after the full Rs 10,000 of ads".
+- A buyer is a stranger who paid, whenever they paid. A family the team knows
+  is not a buyer in rule 2. A refund logged as `late` counts as asking.
+- Rule 1 counts every preview marked for a stranger, and how many of those
+  strangers have paid. It is judged from the 15th preview. A preview sent
+  yesterday may still be paid tomorrow; that is for people to weigh.
+- Rule 2 has no smallest number of buyers in the decision, so the tracker
+  applies none: if the only buyer asks for money back, the rule prints HIT,
+  with a note that fewer than 3 buyers have paid.
+- Rule 3: a payout hold is counted from the day it began to the day it was
+  released, or to today while it is still held. More than 14 days is a hit
+  even after the money is released.
+- Rule 4: a function date is missed when a paid film is delivered after the
+  date, or is still undelivered once the date has passed. Families the team
+  knows count here too. A delivery on the function day itself is flagged for a
+  person to judge.
+- A stage's count is judged from its day 14. Before that the line prints NOT
+  JUDGED YET. 10 or more prints PASS (India) or CONTINUE (abroad) as soon as it
+  is reached. An order paid after the stage's day 14 is not counted for the
+  stage; that buyer still counts in rule 2.
+- Abroad has no line until its start date is set (NOT STARTED). The extra
+  abroad round of Rs 15,000 is not counted by the tracker: people count it.
+- `ad-day` warns when a stage's ad spend goes over its fixed amount
+  (Rs 10,000 for India, Rs 20,000 abroad).
 
 
 ## 7. Tasks only people can do
@@ -280,8 +336,12 @@ No tool here can do these, and no one should try to automate them.
   tell the family it is done.
 - Create the AI service key, keep it out of every file, and read the service's
   data terms (section 8, script writer).
-- Hold the decision meeting on day 14. Apply the pass and kill numbers exactly
-  as written.
+- Read the report every evening. Hold the decision meeting on day 14 of each
+  stage, and at once when the report prints a stop rule as HIT. Apply the
+  numbers exactly as written.
+- Tell the tracker what only a person knows: the minutes spent on each step of
+  each film, whether a person had to edit the script or the film, a card
+  dispute, a payout the provider is holding.
 
 
 ## 8. How to use each tool
@@ -389,18 +449,21 @@ A worked example with made-up rows:
 ```
 python3 tools/tracker.py add-lead --source ad-meta1 --stranger yes --occasion anniversary --function-date 2027-01-20 --language hindi --seconds 60 --at "2027-01-05 11:00"
 python3 tools/tracker.py photos 1 --at "2027-01-05 17:30" --minutes 10
-python3 tools/tracker.py preview 1 --at "2027-01-06 09:40" --minutes 25 --tool-cost 12
+python3 tools/tracker.py minutes 1 12 --step script-check --at "2027-01-06 09:00"
+python3 tools/tracker.py minutes 1 4 --step name-check --at "2027-01-06 09:15"
+python3 tools/tracker.py minutes 1 3 --step preview-watch --at "2027-01-06 09:35"
+python3 tools/tracker.py edited 1 --script yes --film no --at "2027-01-06 09:36"
+python3 tools/tracker.py preview 1 --at "2027-01-06 09:40" --tool-cost 12
 python3 tools/tracker.py paid 1 --at "2027-01-06 13:05" --amount 999 --method upi-qr --promised "2027-01-07 13:00"
-python3 tools/tracker.py delivered 1 --at "2027-01-07 11:20" --minutes 30 --tool-cost 20
-python3 tools/tracker.py change-round 1 --at "2027-01-07 18:00" --minutes 15
-python3 tools/tracker.py change-request 1 --type name --text "the grandfather's name is said wrongly" --at "2027-01-07 18:05"
+python3 tools/tracker.py delivered 1 --at "2027-01-07 11:20" --tool-cost 20
+python3 tools/tracker.py change-round 1 --at "2027-01-07 18:00"
+python3 tools/tracker.py change-request 1 --type name --text "the grandfather's name is said wrongly" --at "2027-01-07 18:05" --minutes 15
 python3 tools/tracker.py change-request 1 --type "a different ending" --at "2027-01-07 18:10"
 python3 tools/tracker.py note 1 --tag song --text "asked for a film song, took the no-music version"
 python3 tools/tracker.py ad-day 2027-01-05 --spend 1000 --clicks 70
 python3 tools/tracker.py add-lead --source organic --stranger yes --occasion birthday --language bengali --at "2027-01-06 10:00"
 python3 tools/tracker.py refund-asked 1 --reason not-happy --at "2027-01-08 10:00"
 python3 tools/tracker.py refund-paid 1 --at "2027-01-08 12:00"
-python3 tools/tracker.py minutes 1 5
 python3 tools/tracker.py cost 1 8
 python3 tools/tracker.py list --open
 python3 tools/tracker.py show 1
@@ -409,13 +472,58 @@ python3 tools/tracker.py photos-deleted 1 --on 2027-02-01
 python3 tools/tracker.py list --delete-due
 ```
 
+In this made-up example the only buyer asks for money back, so the report
+prints stop rule 2 as HIT. That is the rule as written (section 6).
+
+**How to log minutes.** After each step of a film, add the minutes a person
+spent on it. There are five steps:
+
+| `--step` | What a person did |
+|---|---|
+| `intake` | Read the photos and the answers, wrote `order.json`, asked about gaps. |
+| `script-check` | Read the script against the buyer's answers. |
+| `name-check` | Listened to the names clip, fixed `say_as.json`. |
+| `preview-watch` | Watched the preview to the end. |
+| `changes` | Did what the buyer's change requests asked. |
+
+```
+python3 tools/tracker.py minutes 1 10 --step intake
+python3 tools/tracker.py minutes 1 6 --step changes
+python3 tools/tracker.py edited 1 --script yes --film no
+```
+
+`--minutes` on `photos` counts as `intake`, and on `change-round` and
+`change-request` as `changes`. Minutes given without a step are kept and shown
+as "not split". `edited` answers two questions for each film, once it is
+known: did a person have to change the script's words (`--script yes`), and
+did a person have to change the film by hand, such as the photo order, the
+timing or the sound (`--film yes`)? Answer `no` when the software's work went
+out as it was. A film with no answer is never counted as "not edited". Count
+only a person's time, not the minutes the computer spends rendering.
+
+**Rare events.** A card dispute is logged on the order. A payout the provider
+holds back is logged with the day it began, and again when it is released.
+Neither stores a name, a card number or a payment ID.
+
+```
+python3 tools/tracker.py card-dispute 1 --at "2027-01-09 10:00"
+python3 tools/tracker.py payout-hold 2027-01-08
+python3 tools/tracker.py payout-hold 2027-01-08 --released 2027-01-12
+```
+
 Things to know:
 
 - `--stranger yes` only if nobody on the team knows the person. This one answer
   decides whether an order counts.
 - `paid` means money seen in the account. `--promised` is the delivery time
   written in the chat. It may not be later than payment plus 24 hours.
-- `ad-day` sets the day's totals. Run it again to correct a day.
+- `ad-day` sets the day's totals. Run it again to correct a day. Add
+  `--market abroad` for the abroad stage's ads.
+- `add-lead --market abroad` for a buyer who pays by card in dollars. `paid
+  --amount` is then the rupees that reached the account. India is the default.
+- `stage-start india DATE` and `stage-start abroad DATE` set day 0 of a stage.
+  Day 14 follows. Until India's is set, the first plan's dates are used and
+  the report says so.
 - A language other than Hindi or Hinglish is only counted ("asked for but not
   ready"). Send message 11 and take no order in it.
 - `refund-asked --reason late` when the team missed the written time. The buyer
@@ -433,11 +541,19 @@ Things to know:
 - `delivered --free-sample` is only for a family the team knows.
 - `python3 tools/tracker.py COMMAND --help` shows every option.
 
-The report prints clicks, chats, leads with photos, previews sent, paid orders
-from strangers, revenue, refunds, ad spend per order, the share delivered on
-time, median minutes per film, languages asked for but not ready, the photos
-due for deletion, and then PASS, KILL or IN BETWEEN with the reasons. Every
-number is counted from the rows. Nothing is estimated.
+The report prints clicks, chats, leads with photos, previews sent, the
+previews shown to strangers and how many of those paid, paid orders from
+strangers, revenue, refunds asked and paid, ad spend per order, the share
+delivered on time, function dates missed, the average human minutes per film
+with the average for each step, the share of films a person had to edit,
+languages asked for but not ready, change requests by type, the photos due for
+deletion, and then each stop rule with its count and HIT or NOT HIT, each
+stage's day-14 line, and one RESULT line (section 6). A film is counted in the
+minutes and the edited share once its preview is made, whether or not it was
+bought. Every number is counted from the rows. Nothing is estimated.
+
+A data file made by an earlier version of the tracker opens as it is: the new
+columns are added and every row is kept.
 
 ### Script writer (tools/script_writer.py)
 
@@ -893,23 +1009,26 @@ tests on every push and pull request. Run both before every commit.
    prints the preview time the offer promises. Write it in the chat with
    message 05A.
 4. Write `orders/<lead>/order.json`. Run the script writer. Read the script
-   against the answers. Ask the buyer about every gap.
+   against the answers. Ask the buyer about every gap. Log the minutes:
+   `minutes <lead> N --step intake` and `--step script-check`.
 5. Run the voice step: `names`, then the whole `narration`. Listen to the
    names. Put the photos in `orders/<lead>/photos/`, write `film.json`, and
    make the preview: `python3 tools/film.py preview orders/<lead>`. It is the
    whole film, small and marked. Watch it once to the end. Send the script,
    the names clip and the preview with message 06: `preview`. If the buyer
    corrects a name, fix it in `say_as.json`, and make the names clip, the
-   narration and the preview again.
+   narration and the preview again. Log `minutes` for `name-check` and
+   `preview-watch`, and answer `edited <lead> --script yes|no --film yes|no`.
 6. The buyer likes it: message 07A. When the money is in the account: `paid`.
    Write the delivery time in the chat with message 05B.
 7. Make the clean film from the same timeline:
    `python3 tools/film.py final orders/<lead>`. Watch it to the end. Send it
-   with message 08A (or 08B and 08C): `delivered`. Log `minutes` and `cost`.
+   with message 08A (or 08B and 08C): `delivered`. Log `minutes` (the step is
+   `preview-watch` for watching the film) and `cost`.
 8. Changes asked: message 09A or 09B, `change-round`, and one
    `change-request` for each change with its type (`name`, `fact`, `photo` or
-   `track`). Follow the step the tracker prints, then make the preview or the
-   film again. A request of any other kind is logged the same way and is
+   `track`), with `--minutes` for the time it took. Follow the step the
+   tracker prints, then make the preview or the film again. A request of any other kind is logged the same way and is
    recorded as outside the fixed types; nothing is changed for it.
 9. Money back asked, or the film was late: message 10A or 10B, `refund-asked`,
    pay it the same day, `refund-paid`.
@@ -922,6 +1041,10 @@ tests on every push and pull request. Run both before every commit.
 
 
 ## 10. Not built, on purpose
+
+The founders' decision asks for a dollar page for buyers abroad (stage 2). It
+is not built yet: it was not part of this pass. The tracker can already count
+abroad leads, orders and ads apart from India.
 
 The plan lists these as "do not build yet". None of them is in this kit:
 
@@ -1075,4 +1198,20 @@ and `media/samples/`. Test data is "made-up". Do not mix the two.
   with the lead number.
 - **Token use is printed, cost in rupees is not.** Log the tool cost by hand
   with `cost`.
-- **No rupee price for buyers abroad** is in the plan. A person must set it.
+- **The prices abroad on the page and in the message pack are the first
+  plan's** ($29 and $39, and a rupee amount for UPI from abroad that was never
+  set). The founders' decision says $49 and $69 by card. That wording is being
+  rewritten elsewhere and was not changed here. Section 4, point 8 follows the
+  old wording until then.
+- **The tracker's India dates are the first plan's** (day 0 is 31 December
+  2026) until a person runs `stage-start india DATE`. The decision puts stage
+  0 before the India ads, so set the real date, or the India day-14 line is
+  judged too early.
+- **Stop rule 2 has no smallest number of buyers.** One buyer asking for money
+  back, out of one or two, prints HIT. The decision writes no minimum, so the
+  tracker does not add one.
+- **Minutes and the edited answer are what a person types.** Nothing measures
+  them. A film with no minutes is left out of the average and the report says
+  how many films the average is from.
+- **The abroad stage's extra round is not counted by the tracker**, and the
+  Rs 65,000 cap on the whole test is not checked by any tool.

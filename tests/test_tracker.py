@@ -1,4 +1,4 @@
-"""Order tracker: made-up rows only. Every count and the PASS / KILL / IN BETWEEN rule."""
+"""Order tracker: made-up rows only. Every count, the minutes log and each stop rule."""
 
 import contextlib
 import datetime as dt
@@ -6,6 +6,7 @@ import io
 import os
 import re
 import shutil
+import sqlite3
 import tempfile
 import unittest
 
@@ -32,14 +33,14 @@ class TrackerCase(unittest.TestCase):
         self.addCleanup(self.t.close)
 
     def lead(self, day=5, stranger=True, source="ad-meta1", language="hindi",
-             function_date="2027-01-25", seconds=60, occasion="anniversary"):
-        self.t.add_lead(source, stranger, occasion, function_date, language, seconds, at(day, 9))
+             function_date="2027-01-25", seconds=60, occasion="anniversary", market="india"):
+        self.t.add_lead(source, stranger, occasion, function_date, language, seconds, at(day, 9), market)
         return self.t.last_id
 
     def buyer(self, day=5, stranger=True, source="ad-meta1", amount=999, seconds=60,
-              function_date="2027-01-25", minutes=50, deliver=True, deliver_hour=10):
+              function_date="2027-01-25", minutes=50, deliver=True, deliver_hour=10, market="india"):
         """A made-up lead taken through photos, preview, payment and (by default) delivery."""
-        lead_id = self.lead(day, stranger, source, "hindi", function_date, seconds)
+        lead_id = self.lead(day, stranger, source, "hindi", function_date, seconds, market=market)
         self.t.photos(lead_id, at(day, 10))
         self.t.preview(lead_id, at(day, 11))
         self.t.paid(lead_id, amount, "upi-qr", None, None, None, at(day, 12))
@@ -51,24 +52,46 @@ class TrackerCase(unittest.TestCase):
         for day in range(5, 15):
             self.t.ad_day("2027-01-%02d" % day, "1000", 77)
 
-    def verdict(self, as_of=DAY14_EVENING):
-        return self.t.verdict(self.t.numbers(as_of))
+    def viewer(self, day=5, stranger=True):
+        """A made-up lead who was shown a preview and has not paid."""
+        lead_id = self.lead(day, stranger)
+        self.t.photos(lead_id, at(day, 10))
+        self.t.preview(lead_id, at(day, 11))
+        return lead_id
+
+    def rule(self, key, as_of=DAY14_EVENING):
+        """One of the four stop rules, by its key."""
+        rules = {rule["key"]: rule for rule in self.t.stop_rules(self.t.numbers(as_of))}
+        return rules[key]
+
+    def day_14(self, market="india", as_of=DAY14_EVENING):
+        return self.t.day_14(self.t.numbers(as_of))[market]
 
 
-class PlanNumbers(unittest.TestCase):
-    def test_the_numbers_are_the_plans(self):
+class FoundersNumbers(unittest.TestCase):
+    def test_the_numbers_are_the_founders_decision(self):
+        # Stage 1, India: at day 14, 10 or more paid strangers pass; 3 or fewer stop. Ads Rs 10,000 once.
         self.assertEqual(tracker.PASS_ORDERS, 10)
         self.assertEqual(tracker.KILL_ORDERS, 3)
         self.assertEqual(tracker.AD_BUDGET_INR, 10000)
-        self.assertEqual(tracker.AD_COST_PER_ORDER_MAX_INR, 1000)
-        self.assertEqual(tracker.FIRST_BUYERS, 10)
-        self.assertEqual(tracker.MAX_REFUND_ASKS_IN_FIRST_BUYERS, 2)
-        self.assertEqual(tracker.EARLY_KILL_MIN_BUYERS, 6)
-        self.assertEqual(tracker.EARLY_KILL_REFUND_SHARE, (1, 3))
-        self.assertEqual(tracker.EARLY_KILL_MISSED_DATES, 2)
+        # Stage 2, abroad: 4 or fewer stop; 10 or more continue; 5 to 9 one more round of Rs 15,000.
+        self.assertEqual(tracker.ABROAD_STOP_ORDERS, 4)
+        self.assertEqual(tracker.ABROAD_CONTINUE_ORDERS, 10)
+        self.assertEqual(tracker.ABROAD_AD_BUDGET_INR, 20000)
+        self.assertEqual(tracker.ABROAD_EXTRA_ROUND_INR, 15000)
+        # Stop rules that hold in every stage.
+        self.assertEqual(tracker.STOP_PREVIEWS, 15)
+        self.assertEqual(tracker.STOP_PREVIEWS_PAID_AT_MOST, 1)
+        self.assertEqual(tracker.STOP_REFUND_SHARE, (1, 3))
+        self.assertEqual(tracker.STOP_CARD_DISPUTES, 2)
+        self.assertEqual(tracker.STOP_PAYOUT_HELD_DAYS, 14)
+        self.assertEqual(tracker.STOP_MISSED_DATES, 2)
+        self.assertEqual(tracker.STAGE_DAYS, 14)
         self.assertEqual(tracker.TEST_DAY0, dt.date(2026, 12, 31))
         self.assertEqual(tracker.TEST_END, dt.date(2027, 1, 14))
-        self.assertEqual((tracker.TEST_END - tracker.TEST_DAY0).days, 14)
+        self.assertEqual(tracker.MARKETS, ("india", "abroad"))
+        self.assertEqual(tracker.MINUTE_STEPS, ("intake", "script-check", "name-check", "preview-watch", "changes"))
+        self.assertEqual(tracker.MINUTES_PER_FILM_LIMIT, 120)
         self.assertEqual(tracker.DELETE_AFTER_DAYS, 30)
         self.assertEqual(tracker.UNPAID_DELETE_AFTER_DAYS, 7)
         self.assertEqual(tracker.DELIVERY_HOURS, 24)
@@ -84,8 +107,15 @@ class Report(TrackerCase):
         self.assertIn("Share delivered on time .............. no data yet", text)
         self.assertIn("Median minutes per film .............. no data yet", text)
         self.assertIn("Ad spend per order ................... no data yet", text)
-        self.assertIn("VERDICT: IN BETWEEN (NOT FINAL)", text)
+        self.assertIn("Average human minutes per film ....... no data yet", text)
+        self.assertIn("Films a person had to edit ........... no data yet", text)
+        self.assertIn("Previews shown to strangers .......... 0, and 0 of those paid", text)
+        self.assertIn("RESULT: NO STOP RULE IS HIT", text)
+        self.assertEqual(text.count("NOT HIT"), 4)
+        self.assertIn("Now: 0 paid strangers. NOT JUDGED YET. This is day 6 of 14.", text)
+        self.assertIn("Now: 0 paid strangers. NOT STARTED. No start date is set (stage-start abroad DATE).", text)
         self.assertIn("Nothing is estimated.", text)
+        self.assertNotIn("VERDICT", text)
 
     def test_every_line_the_plan_asks_for(self):
         self.full_ads()
@@ -135,6 +165,7 @@ class Report(TrackerCase):
             "Chats (leads) ........................ 15 (strangers 14)",
             "Leads with photos .................... 12 (strangers 11)",
             "Previews sent ........................ 12 (strangers 11)",
+            "Previews shown to strangers .......... 11, and 10 of those paid",
             "Paid orders from strangers ........... 10 (money received by the end of day 14)",
             "Paid orders from known people ........ 1 (not counted)",
             "Revenue (money received) ............. Rs 11,489 (strangers Rs 10,490)",
@@ -145,9 +176,20 @@ class Report(TrackerCase):
             "Share delivered on time .............. 10 of 11 (91%)",
             "Median minutes per film .............. 70 (from 11 delivered films with minutes logged)",
             "Asked for but not ready .............. bengali 2, marathi 1",
-            "VERDICT: PASS (final)",
+            "Function dates missed ................ 0 (all paid orders, known families too)",
+            # 12 films were made (11 delivered, 1 preview that was not bought); their minutes: 920 + 35
+            "Films made ........................... 12",
+            "Average human minutes per film ....... 79.6 (from 12 of 12 films with minutes logged)",
+            "Now: 11 previews shown to strangers, 10 of them paid. NOT HIT. The rule is judged from 15 previews.",
+            "Now: 1 of 10 buyers asked for money back. NOT HIT.",
+            "Now: 0 card disputes; no payout hold logged. NOT HIT.",
+            "Now: 0 missed. NOT HIT.",
+            "Now: 10 paid strangers. PASS. An India pass is not a pass abroad.",
+            "RESULT: NO STOP RULE IS HIT",
         ):
             self.assertIn(line, text)
+        self.assertNotIn("Paid orders from strangers abroad", text)      # nothing abroad yet: no abroad rows
+        self.assertNotIn("Ad spend, abroad", text)
 
     def test_as_of_counts_only_what_had_happened_by_then(self):
         self.buyer(day=5)
@@ -171,121 +213,125 @@ class Report(TrackerCase):
             self.t.ad_day("2027-01-%02d" % day, 1000, 70)
         text = self.t.report_text(at(9, 20))
         self.assertIn("Mid-test check", text)
-        self.assertIn("0 strangers have sent photos after Rs 5,000 of ads: fewer than 15", text)
+        self.assertIn("0 strangers have sent photos after Rs 5,000 of India ads: fewer than 15", text)
 
 
-class Verdict(TrackerCase):
-    def test_pass_needs_ten_strangers_and_all_three_conditions(self):
-        self.full_ads()
-        for number in range(10):
-            self.buyer(day=5 + number % 8)
-        word, final, reasons = self.verdict()
-        self.assertEqual((word, final), ("PASS", True))
-        self.assertIn("all three conditions hold", reasons[0])
+class StopRules(TrackerCase):
+    """The four rules that hold in every stage, exactly as the founders' decision writes them."""
 
-    def test_known_people_do_not_count(self):
-        self.full_ads()
-        for number in range(7):
-            self.buyer(day=5 + number)
-        for number in range(3):
-            self.buyer(day=6, stranger=False, source="organic")
-        word, final, _ = self.verdict()
-        self.assertEqual((word, final), ("IN BETWEEN", True))
-        self.assertEqual(self.t.numbers(DAY14_EVENING)["orders"], 7)
+    def test_fifteen_previews_to_strangers_and_one_or_fewer_paid(self):
+        for number in range(14):
+            self.viewer(day=5 + number % 8)
+        self.viewer(day=6, stranger=False)                    # a known family's preview does not count
+        rule = self.rule("previews")
+        self.assertFalse(rule["hit"])
+        self.assertEqual(rule["now"], "14 previews shown to strangers, 0 of them paid")
+        self.assertIn("judged from 15 previews", rule["note"])
+        last = self.viewer(day=9)
+        rule = self.rule("previews")
+        self.assertTrue(rule["hit"])
+        self.assertEqual(rule["now"], "15 previews shown to strangers, 0 of them paid")
+        self.t.paid(last, 999, "upi-qr", None, None, None, at(9, 12))
+        self.assertTrue(self.rule("previews")["hit"])          # 1 paid is still "1 or fewer"
+        self.t.paid(1, 999, "upi-qr", None, None, None, at(9, 12))
+        rule = self.rule("previews")
+        self.assertFalse(rule["hit"])                          # 2 paid
+        self.assertEqual(rule["now"], "15 previews shown to strangers, 2 of them paid")
 
-    def test_money_promised_is_not_money_received(self):
-        self.full_ads()
-        for number in range(9):
-            self.buyer(day=5 + number % 8)
-        promised_only = self.lead(day=10)
-        self.t.photos(promised_only, at(10, 10))
-        self.t.preview(promised_only, at(10, 11))
-        self.assertEqual(self.verdict()[0], "IN BETWEEN")
+    def test_the_previews_rule_is_counted_as_of_a_time(self):
+        for number in range(15):
+            self.viewer(day=5 + number % 8)
+        self.assertFalse(self.rule("previews", at(6, 9))["hit"])
+        self.assertTrue(self.rule("previews", at(13, 9))["hit"])
+        text = self.t.report_text(at(13, 9))
+        self.assertIn("Now: 15 previews shown to strangers, 0 of them paid. HIT.", text)
+        self.assertIn("RESULT: STOP (rule 1)", text)
 
-    def test_kill_at_three_or_fewer_after_the_full_ad_spend(self):
-        self.full_ads()
-        for number in range(3):
-            self.buyer(day=5 + number)
-        word, final, reasons = self.verdict()
-        self.assertEqual((word, final), ("KILL", True))
-        self.assertIn("stop and spend nothing more", reasons[0])
-
-    def test_zero_orders_after_full_ads_is_kill(self):
-        self.full_ads()
-        self.assertEqual(self.verdict()[:2], ("KILL", True))
-
-    def test_kill_range_without_the_full_ad_spend_is_not_called_kill(self):
-        for day in range(5, 11):
-            self.t.ad_day("2027-01-%02d" % day, 1000, 70)
-        self.buyer(day=5)
-        word, final, reasons = self.verdict()
-        self.assertEqual((word, final), ("IN BETWEEN", False))
-        self.assertIn("only Rs 6,000 of the Rs 10,000 of ads has run", reasons[0])
-
-    def test_four_to_nine_is_in_between(self):
-        self.full_ads()
-        for number in range(4):
-            self.buyer(day=5 + number)
-        self.assertEqual(self.verdict()[:2], ("IN BETWEEN", True))
-        for number in range(5):
-            self.buyer(day=9 + number % 4)
-        word, final, reasons = self.verdict()
-        self.assertEqual((word, final), ("IN BETWEEN", True))
-        self.assertIn("9 paid orders from strangers. 4 to 9 is neither pass nor kill.", reasons[0])
-        self.assertIn("capped at Rs 15,000", reasons[1])
-
-    def test_order_paid_after_day_14_does_not_count(self):
-        self.full_ads()
-        for number in range(9):
-            self.buyer(day=5 + number % 8)
-        self.buyer(day=15)
-        n = self.t.numbers(at(16, 9))
-        self.assertEqual(n["orders"], 9)
-        self.assertEqual(n["orders_after_end"], 1)
-        self.assertEqual(self.t.verdict(n)[0], "IN BETWEEN")
-
-    def test_three_refund_asks_in_the_first_ten_is_not_a_pass(self):
-        self.full_ads()
-        buyers = [self.buyer(day=5 + number % 8) for number in range(10)]
-        for lead_id in buyers[:2]:
-            self.t.refund_asked(lead_id, "not-happy", at(13, 10))
-        self.assertEqual(self.verdict()[0], "PASS")             # 2 of 10 is allowed
-        self.t.refund_asked(buyers[2], "not-happy", at(13, 11))
-        word, final, reasons = self.verdict()
-        self.assertEqual((word, final), ("IN BETWEEN", True))
-        self.assertIn("3 of the first 10 buyers asked for money back", reasons[0])
-        self.assertIn("This is not a pass.", reasons[1])
-
-    def test_more_than_one_in_three_refund_asks_stops_early(self):
+    def test_more_than_one_buyer_in_three_asks_for_money_back(self):
         buyers = [self.buyer(day=5 + number) for number in range(6)]
         for lead_id in buyers[:2]:
             self.t.refund_asked(lead_id, "not-happy", at(11, 10))
-        self.assertEqual(self.verdict(at(11, 12))[:2], ("IN BETWEEN", False))    # 2 of 6 is 1 in 3, not more
+        rule = self.rule("refunds", at(11, 12))
+        self.assertFalse(rule["hit"])                          # 2 of 6 is 1 in 3, not more
         self.t.refund_asked(buyers[2], "late", at(11, 11))
-        word, final, reasons = self.verdict(at(11, 12))
-        self.assertEqual((word, final), ("KILL", True))
-        self.assertIn("3 of 6 buyers asked for money back", reasons[0])
+        rule = self.rule("refunds", at(11, 12))
+        self.assertTrue(rule["hit"])
+        self.assertEqual(rule["now"], "3 of 6 buyers asked for money back")
+        self.assertIn("RESULT: STOP (rule 2)", self.t.report_text(at(11, 12)))
 
-    def test_refund_rule_needs_at_least_six_buyers(self):
-        buyers = [self.buyer(day=5 + number) for number in range(5)]
-        for lead_id in buyers[:3]:
-            self.t.refund_asked(lead_id, "not-happy", at(11, 10))
-        self.assertEqual(self.verdict(at(11, 12))[0], "IN BETWEEN")
+    def test_the_refund_rule_has_no_smallest_number_of_buyers(self):
+        rule = self.rule("refunds")
+        self.assertFalse(rule["hit"])
+        self.assertEqual(rule["note"], "No stranger has paid yet.")
+        only = self.buyer(day=5)
+        self.assertFalse(self.rule("refunds")["hit"])
+        self.t.refund_asked(only, "not-happy", at(8))
+        rule = self.rule("refunds")
+        self.assertTrue(rule["hit"])                           # as written: 1 of 1 is more than 1 in 3
+        self.assertIn("With fewer than 3 buyers", rule["note"])
+        self.assertIn("People decide.", rule["note"])
 
-    def test_one_missed_function_date_blocks_a_pass_and_two_stop_the_test(self):
-        self.full_ads()
-        for number in range(9):
-            self.buyer(day=5 + number % 8)
+    def test_a_known_family_is_not_a_buyer_in_the_refund_rule(self):
+        for number in range(3):
+            self.buyer(day=5 + number)
+        known = self.buyer(day=6, stranger=False, source="organic")
+        self.t.refund_asked(known, "not-happy", at(9))
+        rule = self.rule("refunds")
+        self.assertFalse(rule["hit"])
+        self.assertEqual(rule["now"], "0 of 3 buyers asked for money back")
+        self.assertEqual(self.t.numbers(DAY14_EVENING)["refunds_asked"], 1)     # the money row still counts it
+
+    def test_two_card_disputes(self):
+        first, second = self.buyer(day=5), self.buyer(day=6)
+        self.assertIn("Card disputes so far: 1.", self.t.card_dispute(first, at(8)))
+        rule = self.rule("disputes-payouts")
+        self.assertFalse(rule["hit"])
+        self.assertEqual(rule["now"], "1 card dispute (leads %d); no payout hold logged" % first)
+        with self.assertRaisesRegex(tracker.TrackerError, "already has a card dispute"):
+            self.t.card_dispute(first, at(9))
+        self.assertIn("STOP RULE: 2 card disputes", self.t.card_dispute(second, at(9)))
+        self.assertFalse(self.rule("disputes-payouts", at(8, 13))["hit"])       # as of before the second
+        self.assertTrue(self.rule("disputes-payouts")["hit"])
+        self.assertIn("RESULT: STOP (rule 3)", self.t.report_text(at(10)))
+
+    def test_a_dispute_needs_a_payment(self):
+        lead_id = self.viewer()
+        with self.assertRaisesRegex(tracker.TrackerError, "no payment to dispute"):
+            self.t.card_dispute(lead_id, at(6))
+
+    def test_a_payout_held_more_than_14_days(self):
+        said = self.t.payout_hold("2027-01-01")
+        self.assertIn("still held after 2027-01-15 (more than 14 days)", said)
+        rule = self.rule("disputes-payouts", at(15, 9))
+        self.assertFalse(rule["hit"])                          # 14 days is not more than 14
+        self.assertEqual(rule["now"], "0 card disputes; longest payout hold 14 days (still held)")
+        rule = self.rule("disputes-payouts", at(16, 9))
+        self.assertTrue(rule["hit"])
+        self.assertEqual(rule["now"], "0 card disputes; longest payout hold 15 days (still held)")
+
+    def test_a_released_hold_counts_the_days_it_was_held(self):
+        self.t.payout_hold("2027-01-01")
+        said = self.t.payout_hold("2027-01-01", "2027-01-10")
+        self.assertIn("held 9 days", said)
+        rule = self.rule("disputes-payouts", at(30, 9))
+        self.assertFalse(rule["hit"])
+        self.assertEqual(rule["now"], "0 card disputes; longest payout hold 9 days (released)")
+        self.assertIn("STOP RULE", self.t.payout_hold("2027-01-03", "2027-01-20"))      # held 17 days
+        self.assertTrue(self.rule("disputes-payouts", at(30, 9))["hit"])
+        self.assertFalse(self.rule("disputes-payouts", at(12, 9))["hit"])               # then: 9 days
+        with self.assertRaisesRegex(tracker.TrackerError, "before the date the hold began"):
+            self.t.payout_hold("2027-01-05", "2027-01-04")
+
+    def test_two_missed_function_dates(self):
         self.buyer(day=6, function_date="2027-01-06")          # delivered on 7 January: missed
-        n = self.t.numbers(DAY14_EVENING)
-        self.assertEqual(len(n["missed_dates"]), 1)
-        word, _, reasons = self.t.verdict(n)
-        self.assertEqual(word, "IN BETWEEN")
-        self.assertIn("function date was missed", reasons[0])
+        rule = self.rule("missed-dates")
+        self.assertFalse(rule["hit"])
+        self.assertEqual(rule["now"], "1 missed (leads 1)")
         self.buyer(day=8, function_date="2027-01-09", deliver=False)   # never delivered, date passed
-        word, final, reasons = self.verdict()
-        self.assertEqual((word, final), ("KILL", True))
-        self.assertIn("2 families' function dates were missed", reasons[0])
+        rule = self.rule("missed-dates")
+        self.assertTrue(rule["hit"])
+        self.assertEqual(rule["now"], "2 missed (leads 1, 2)")
+        self.assertIn("RESULT: STOP (rule 4)", self.t.report_text(at(12)))
 
     def test_delivery_on_the_function_day_is_flagged_not_counted_as_missed(self):
         self.buyer(day=6, function_date="2027-01-07")
@@ -299,26 +345,333 @@ class Verdict(TrackerCase):
         self.assertEqual(self.t.numbers(at(10, 20))["missed_dates"], [])
         self.assertEqual(self.t.numbers(at(11, 1))["missed_dates"], [1])
 
-    def test_ad_spend_over_the_fixed_budget_is_not_a_pass(self):
-        self.full_ads()
-        self.t.ad_day("2027-01-04", 500, 30)
+    def test_the_report_prints_every_rule_in_the_decisions_words(self):
+        text = self.t.report_text(at(6))
+        for line in (
+            "1. 15 full previews shown to strangers and 1 or fewer paid: stop.",
+            "2. More than 1 buyer in 3 asks for money back: stop.",
+            "3. 2 card disputes, or a payout held more than 14 days: stop.",
+            "4. 2 missed function dates: stop.",
+            "India at day 14: 10 or more paid strangers, pass; 3 or fewer, stop; 4 to 9, no second India round, "
+            "go to stage 2 only.",
+            "Abroad at day 14: 4 or fewer paid strangers, stop; 10 or more, continue; 5 to 9, one more round of "
+            "Rs 15,000, then stop if under 10.",
+            "Nobody moves these numbers after the test starts. People decide; this report only counts.",
+        ):
+            self.assertIn(line, text)
+
+
+class DayFourteen(TrackerCase):
+    """Each stage's count of paid strangers against its own day-14 numbers."""
+
+    def test_india_ten_or_more_paid_strangers_is_a_pass(self):
         for number in range(10):
             self.buyer(day=5 + number % 8)
-        word, _, reasons = self.verdict()
-        self.assertEqual(word, "IN BETWEEN")
-        self.assertIn("over the fixed Rs 10,000", reasons[0])
+        stage = self.day_14()
+        self.assertEqual((stage["state"], stage["stop"]), ("PASS", False))
+        self.assertEqual(stage["now"], "10 paid strangers")
+        self.assertIn("An India pass is not a pass abroad.", stage["note"])
+        self.assertEqual(self.day_14(as_of=at(13))["state"], "PASS")       # reached: later days cannot undo it
 
-    def test_before_day_14_nothing_is_final(self):
-        self.buyer(day=5)
-        word, final, reasons = self.verdict(at(8))
-        self.assertEqual((word, final), ("IN BETWEEN", False))
-        self.assertIn("Neither the pass number nor the kill number is met yet.", reasons[0])
+    def test_known_people_do_not_count(self):
+        for number in range(7):
+            self.buyer(day=5 + number)
+        for number in range(3):
+            self.buyer(day=6, stranger=False, source="organic")
+        self.assertEqual(self.t.numbers(DAY14_EVENING)["orders"], 7)
+        self.assertEqual(self.day_14()["state"], "NO SECOND INDIA ROUND")
+
+    def test_money_promised_is_not_money_received(self):
         for number in range(9):
-            self.buyer(day=5 + number % 3)
-        word, final, reasons = self.verdict(at(9))
-        self.assertEqual((word, final), ("PASS", False))
-        self.assertIn("must still hold at the end of day 14", reasons[1])
-        self.assertIn("VERDICT: PASS (NOT FINAL)", self.t.report_text(at(9)))
+            self.buyer(day=5 + number % 8)
+        self.viewer(day=10)
+        self.assertEqual(self.day_14()["now"], "9 paid strangers")
+        self.assertEqual(self.day_14()["state"], "NO SECOND INDIA ROUND")
+
+    def test_india_three_or_fewer_at_day_14_is_stop(self):
+        for number in range(3):
+            self.buyer(day=5 + number)
+        stage = self.day_14()
+        self.assertEqual((stage["state"], stage["stop"]), ("STOP", True))
+        text = self.t.report_text(DAY14_EVENING)
+        self.assertIn("Now: 3 paid strangers. STOP.", text)
+        self.assertIn("RESULT: STOP (India at day 14)", text)
+
+    def test_india_zero_orders_at_day_14_is_stop(self):
+        self.assertEqual(self.day_14()["state"], "STOP")
+
+    def test_india_four_to_nine_means_no_second_india_round(self):
+        for number in range(4):
+            self.buyer(day=5 + number)
+        stage = self.day_14()
+        self.assertEqual((stage["state"], stage["stop"]), ("NO SECOND INDIA ROUND", False))
+        self.assertIn("Go to stage 2 only.", stage["note"])
+        for number in range(5):
+            self.buyer(day=9 + number % 4)
+        self.assertEqual(self.day_14()["state"], "NO SECOND INDIA ROUND")
+        self.assertIn("RESULT: NO STOP RULE IS HIT", self.t.report_text(DAY14_EVENING))
+
+    def test_before_day_14_the_count_is_not_judged(self):
+        self.buyer(day=5)
+        stage = self.day_14(as_of=at(8))
+        self.assertEqual((stage["state"], stage["stop"]), ("NOT JUDGED YET", False))
+        self.assertIn("This is day 8 of 14. The count is judged at the end of day 14 (14 January 2027).",
+                      stage["note"])
+        self.assertIn("RESULT: NO STOP RULE IS HIT", self.t.report_text(at(8)))
+
+    def test_on_day_14_money_received_later_that_day_still_counts(self):
+        self.buyer(day=5)
+        stage = self.day_14(as_of=at(14, 9))
+        self.assertEqual(stage["state"], "STOP")
+        self.assertIn("Money received later today still counts.", stage["note"])
+        self.assertNotIn("Money received later", self.day_14(as_of=at(15, 9))["note"])
+
+    def test_order_paid_after_day_14_does_not_count(self):
+        for number in range(9):
+            self.buyer(day=5 + number % 8)
+        self.buyer(day=15)
+        n = self.t.numbers(at(16, 9))
+        self.assertEqual(n["orders"], 9)
+        self.assertEqual(n["orders_after_end"], 1)
+        self.assertEqual(self.t.day_14(n)["india"]["state"], "NO SECOND INDIA ROUND")
+        self.assertEqual(n["buyers"], 10)                      # still a buyer for the money-back rule
+
+    def test_the_india_dates_are_the_first_plans_until_a_person_sets_them(self):
+        stage = self.day_14()
+        self.assertIn("These are the first plan's dates.", stage["note"])
+        self.assertIn("stage-start india DATE", stage["note"])
+        said = self.t.stage_start("india", "2027-01-10")
+        self.assertIn("India stage: day 0 is 10 January 2027, day 14 is 24 January 2027.", said)
+        stage = self.day_14()
+        self.assertEqual(stage["state"], "NOT JUDGED YET")
+        self.assertIn("This is day 4 of 14.", stage["note"])
+        self.assertNotIn("first plan's dates", stage["note"])
+        for number in range(4):
+            self.buyer(day=16 + number)                        # paid 16 to 19 January: inside the new dates
+        n = self.t.numbers(at(24, 21))
+        self.assertEqual((n["orders"], n["orders_after_end"]), (4, 0))
+        self.assertEqual(self.t.day_14(n)["india"]["state"], "NO SECOND INDIA ROUND")
+        self.assertIn("India stage: day 0 is 10 January 2027, day 14 is 24 January 2027. This is day 14.",
+                      self.t.report_text(at(24, 21)))
+
+    def test_abroad_is_not_started_until_its_date_is_set(self):
+        stage = self.day_14("abroad")
+        self.assertEqual((stage["state"], stage["stop"]), ("NOT STARTED", False))
+        self.assertIn("Abroad stage: no start date set yet", self.t.report_text(at(6)))
+        with self.assertRaisesRegex(tracker.TrackerError, "stage is india or abroad"):
+            self.t.stage_start("europe", "2027-01-10")
+        with self.assertRaisesRegex(tracker.TrackerError, "date must look like"):
+            self.t.stage_start("abroad", "10 Jan")
+
+    def test_abroad_is_counted_apart_from_india(self):
+        self.t.stage_start("abroad", "2027-01-15")             # day 14 is 29 January
+        for number in range(5):
+            self.buyer(day=16 + number, market="abroad", amount=4000)
+        for number in range(2):
+            self.buyer(day=5 + number)
+        day14 = at(29, 21)
+        n = self.t.numbers(day14)
+        self.assertEqual((n["orders"], n["orders_abroad"], n["buyers"]), (2, 5, 7))
+        stages = self.t.day_14(n)
+        self.assertEqual(stages["india"]["state"], "STOP")
+        self.assertEqual(stages["abroad"]["state"], "ONE MORE ROUND")
+        self.assertIn("One more round of Rs 15,000, then stop if under 10.", stages["abroad"]["note"])
+        text = self.t.report_text(day14)
+        self.assertIn("Paid orders from strangers ........... 2 (money received by the end of day 14)", text)
+        self.assertIn("Paid orders from strangers abroad .... 5 (counted apart from India)", text)
+        self.assertIn("Now: 5 paid strangers. ONE MORE ROUND.", text)
+
+    def test_abroad_four_or_fewer_at_day_14_is_stop_and_ten_is_continue(self):
+        self.t.stage_start("abroad", "2027-01-15")
+        for number in range(4):
+            self.buyer(day=16 + number, market="abroad", amount=4000)
+        self.assertEqual(self.day_14("abroad", at(28, 21))["state"], "NOT JUDGED YET")
+        stage = self.day_14("abroad", at(29, 21))
+        self.assertEqual((stage["state"], stage["stop"]), ("STOP", True))
+        self.assertIn("abroad at day 14", self.t.report_text(at(29, 21)))
+        for number in range(6):
+            self.buyer(day=20 + number, market="abroad", amount=4000)
+        stage = self.day_14("abroad", at(29, 21))
+        self.assertEqual((stage["state"], stage["stop"]), ("CONTINUE", False))
+
+    def test_a_buyer_abroad_is_not_told_the_india_price(self):
+        lead_id = self.lead(market="abroad")
+        self.t.photos(lead_id, at(5, 10))
+        self.t.preview(lead_id, at(5, 11))
+        said = self.t.paid(lead_id, 4000, "card-link", None, None, None, at(5, 12))
+        self.assertIn("A buyer abroad pays in dollars.", said)
+        self.assertNotIn("the offer's price", said)
+        with self.assertRaisesRegex(tracker.TrackerError, "market is india"):
+            self.t.add_lead("ad-x", True, "birthday", None, "hindi", None, at(5), "mars")
+
+    def test_ad_spend_is_kept_apart_for_each_stage(self):
+        self.t.ad_day("2027-01-05", "1,000", 80)
+        said = self.t.ad_day("2027-01-05", "2,500", 40, "abroad")
+        self.assertIn("Total abroad ad spend so far: Rs 2,500 of Rs 20,000.", said)
+        self.assertNotIn("WARNING", self.t.ad_day("2027-01-06", "15,000", 100, "abroad"))
+        self.assertIn("WARNING", self.t.ad_day("2027-01-07", "3,000", 10, "abroad"))      # over Rs 20,000
+        n = self.t.numbers(at(8))
+        self.assertEqual((n["ad_spend"], n["ad_spend_abroad"], n["clicks"]), (1000, 20500, 230))
+        text = self.t.report_text(at(8))
+        self.assertIn("Ad spend ............................. Rs 1,000 of the fixed Rs 10,000", text)
+        self.assertIn("Ad spend, abroad ..................... Rs 20,500 of the fixed Rs 20,000", text)
+
+
+class HumanMinutes(TrackerCase):
+    """The decision: the kit logs the human minutes per film and the share of films a person had to edit."""
+
+    def test_minutes_are_logged_by_step(self):
+        lead_id = self.lead()
+        self.t.photos(lead_id, at(5, 10), minutes=12)                          # with 'photos': intake
+        self.t.preview(lead_id, at(5, 11))
+        self.assertIn("9 minutes added to script-check. Total: 21.",
+                      self.t.add_minutes(lead_id, 9, at(5, 11), "script-check"))
+        self.t.add_minutes(lead_id, 4, at(5, 11), "name-check")
+        self.t.add_minutes(lead_id, 3, at(5, 11), "name-check")
+        self.t.add_minutes(lead_id, 6, at(5, 11), "preview-watch")
+        self.t.change_request(lead_id, "name", None, at(5, 12), minutes=7)     # with a change: changes
+        said = self.t.add_minutes(lead_id, 5, at(5, 13))                       # no step named
+        self.assertIn("shows these as 'not split'", said)
+        self.assertEqual(self.t.step_minutes(lead_id), {
+            "intake": 12, "script-check": 9, "name-check": 7, "preview-watch": 6, "changes": 7, "not split": 5})
+        self.assertEqual(self.t.lead(lead_id)["minutes_hands_on"], 46)
+        self.assertIn("minutes by step:       intake 12, script-check 9, name-check 7, preview-watch 6, "
+                      "changes 7, not split 5", self.t.show_text(lead_id))
+
+    def test_a_step_must_be_one_of_the_five(self):
+        lead_id = self.lead()
+        with self.assertRaisesRegex(tracker.TrackerError, "step must be one of: intake, script-check, "
+                                    "name-check, preview-watch, changes"):
+            self.t.add_minutes(lead_id, 5, at(5), "tea-break")
+        with self.assertRaisesRegex(tracker.TrackerError, "more than 0"):
+            self.t.add_minutes(lead_id, 0, at(5), "intake")
+        with self.assertRaisesRegex(tracker.TrackerError, "there is no lead 99"):
+            self.t.add_minutes(99, 5, at(5), "intake")
+
+    def test_average_minutes_per_film_counts_every_film_made(self):
+        bought = self.buyer(day=5, minutes=None)
+        self.t.add_minutes(bought, 30, at(5, 11), "script-check")
+        self.t.add_minutes(bought, 10, at(5, 11), "preview-watch")
+        not_bought = self.viewer(day=6)                        # the whole film was made; nobody paid
+        self.t.add_minutes(not_bought, 20, at(6, 11), "script-check")
+        chat_only = self.lead(day=7)
+        self.t.add_minutes(chat_only, 50, at(7, 10), "intake")                 # no film was made: not counted
+        untimed = self.viewer(day=7)                           # a film with no minutes logged
+        n = self.t.numbers(at(8))
+        self.assertEqual((n["films_made"], n["films_made_timed"]), (3, 2))
+        self.assertEqual(n["average_minutes"], 30)
+        self.assertEqual(n["average_minutes_by_step"], {
+            "intake": 0, "script-check": 25, "name-check": 0, "preview-watch": 5, "changes": 0, "not split": 0})
+        text = self.t.report_text(at(8))
+        self.assertIn("Films made ........................... 3", text)
+        self.assertIn("Average human minutes per film ....... 30 (from 2 of 3 films with minutes logged)", text)
+        self.assertIn("of which, by step .................. intake 0, script check 25, name check 0, "
+                      "preview watch 5, changes 0, not split 0", text)
+        self.assertIn("Films at 2 hours or more ............. 0 (stage 0 asks for under 2 hours per film)", text)
+        self.assertIsNotNone(untimed)
+
+    def test_a_film_at_two_hours_or_more_is_named(self):
+        slow = self.viewer(day=5)
+        self.t.add_minutes(slow, 120, at(5, 12), "changes")
+        quick = self.viewer(day=6)
+        self.t.add_minutes(quick, 119, at(6, 12), "changes")
+        self.assertEqual(self.t.numbers(at(8))["films_at_limit"], [slow])
+        self.assertIn("Films at 2 hours or more ............. 1, leads %d" % slow, self.t.report_text(at(8)))
+
+    def test_edited_is_answered_for_the_script_and_for_the_film(self):
+        lead_id = self.lead()
+        with self.assertRaisesRegex(tracker.TrackerError, "no photos yet"):
+            self.t.edited(lead_id, script=True)
+        self.t.photos(lead_id, at(5, 10))
+        with self.assertRaisesRegex(tracker.TrackerError, "--script yes or no, --film yes or no"):
+            self.t.edited(lead_id)
+        said = self.t.edited(lead_id, script=True)
+        self.assertIn("a person edited: script yes.", said)
+        self.assertIn("Still to answer for this film: --film yes or no.", said)
+        said = self.t.edited(lead_id, film=False)
+        self.assertNotIn("Still to answer", said)
+        lead = self.t.lead(lead_id)
+        self.assertEqual((lead["script_edited"], lead["film_edited"]), (1, 0))
+        self.t.edited(lead_id, script=False)                   # a wrong answer can be corrected
+        self.assertEqual(self.t.lead(lead_id)["script_edited"], 0)
+
+    def test_share_of_films_a_person_had_to_edit(self):
+        films = [self.viewer(day=5 + number) for number in range(5)]
+        self.t.edited(films[0], script=True, film=False)
+        self.t.edited(films[1], script=False, film=True)
+        self.t.edited(films[2], script=False, film=False)
+        self.t.edited(films[3], script=False, film=False)
+        n = self.t.numbers(at(12))
+        self.assertEqual((n["films_edit_known"], n["films_edited"]), (4, 2))
+        self.assertEqual((n["films_script_edited"], n["films_film_edited"]), (1, 1))
+        text = self.t.report_text(at(12))
+        self.assertIn("Films a person had to edit ........... 2 of 4 (50%); script 1, film 1; "
+                      "not answered for 1 film", text)
+        self.assertNotIn("A person edited most films.", text)                  # half is not most
+        self.t.edited(films[4], script=True, film=True)
+        text = self.t.report_text(at(12))
+        self.assertIn("Films a person had to edit ........... 3 of 5 (60%); script 2, film 2", text)
+        self.assertIn("A person edited most films. The founders' decision says: then it is a service and is "
+                      "described as one.", text)
+
+    def test_a_film_with_no_answer_is_never_counted_as_not_edited(self):
+        self.viewer(day=5)
+        n = self.t.numbers(at(8))
+        self.assertEqual((n["films_made"], n["films_edit_known"], n["films_edited"]), (1, 0, 0))
+        self.assertIn("Films a person had to edit ........... no data yet (answer with: edited LEAD",
+                      self.t.report_text(at(8)))
+
+
+class OlderDataFile(unittest.TestCase):
+    """A data file made by the first version of the tracker opens, and nothing in it is lost."""
+
+    FIRST_VERSION = """
+    CREATE TABLE leads (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, source TEXT NOT NULL,
+        stranger INTEGER NOT NULL, occasion TEXT NOT NULL, function_date TEXT, language TEXT NOT NULL,
+        film_seconds INTEGER, photos_at TEXT, preview_at TEXT, paid_at TEXT, amount_inr INTEGER,
+        payment_method TEXT, payment_ref TEXT, promised_delivery_at TEXT, delivered_at TEXT,
+        free_sample INTEGER NOT NULL DEFAULT 0, change_rounds INTEGER NOT NULL DEFAULT 0,
+        refund_asked_at TEXT, refund_reason TEXT, refund_paid_at TEXT, refund_amount_inr INTEGER,
+        minutes_hands_on INTEGER NOT NULL DEFAULT 0, tool_cost_inr REAL NOT NULL DEFAULT 0,
+        delete_photos_by TEXT, deleted_on TEXT);
+    CREATE TABLE ad_days (day TEXT PRIMARY KEY, spend_inr INTEGER NOT NULL, clicks INTEGER NOT NULL);
+    CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, lead_id INTEGER, at TEXT NOT NULL,
+        step TEXT NOT NULL, tag TEXT, text TEXT);
+    INSERT INTO leads (created_at, source, stranger, occasion, language, photos_at, preview_at,
+        minutes_hands_on) VALUES ('2027-01-05T09:00', 'ad-meta1', 1, 'birthday', 'hindi',
+        '2027-01-05T10:00', '2027-01-05T11:00', 40);
+    INSERT INTO ad_days VALUES ('2027-01-05', 1000, 80);
+    INSERT INTO ad_days VALUES ('2027-01-06', 900, 70);
+    """
+
+    def test_it_opens_and_keeps_every_row(self):
+        folder = tempfile.mkdtemp(prefix="kit_tracker_old_")
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = os.path.join(folder, "old.sqlite")
+        db = sqlite3.connect(path)
+        db.executescript(self.FIRST_VERSION)
+        db.commit()
+        db.close()
+        for _ in range(2):                                     # opening it a second time changes nothing
+            book = tracker.Tracker(path)
+            try:
+                lead = book.lead(1)
+                self.assertEqual((lead["market"], lead["script_edited"], lead["film_edited"]), ("india", None, None))
+                n = book.numbers(at(8))
+                self.assertEqual((n["ad_spend"], n["clicks"], n["ad_spend_abroad"]), (1900, 150, 0))
+                self.assertEqual(n["average_minutes"], 40)
+                self.assertEqual(book.step_minutes(1)["not split"], 40)
+            finally:
+                book.close()
+        book = tracker.Tracker(path)
+        self.addCleanup(book.close)
+        book.ad_day("2027-01-06", 500, 20, "abroad")           # the same day can now hold both stages
+        book.edited(1, script=True, film=False)
+        book.add_minutes(1, 5, at(5, 12), "name-check")
+        n = book.numbers(at(8))
+        self.assertEqual((n["ad_spend"], n["ad_spend_abroad"]), (1900, 500))
+        self.assertEqual(n["films_edited"], 1)
 
 
 class Steps(TrackerCase):
@@ -598,7 +951,14 @@ class CommandLine(TrackerCase):
             ("refund-asked", "1", "--reason", "not-happy", "--at", "2027-01-08 10:00"),
             ("refund-paid", "1", "--at", "2027-01-08 12:00"),
             ("ad-day", "2027-01-05", "--spend", "1000", "--clicks", "80"),
+            ("ad-day", "2027-01-06", "--spend", "500", "--clicks", "9", "--market", "abroad"),
             ("minutes", "1", "15"),
+            ("minutes", "1", "8", "--step", "name-check"),
+            ("edited", "1", "--script", "yes", "--film", "no"),
+            ("card-dispute", "1", "--at", "2027-01-08 11:00"),
+            ("payout-hold", "2027-01-06"),
+            ("payout-hold", "2027-01-06", "--released", "2027-01-09"),
+            ("stage-start", "india", "2027-01-01"),
             ("cost", "1", "20"),
             ("note", "1", "--tag", "song"),
             ("photos-deleted", "1", "--on", "2027-01-20"),
@@ -608,7 +968,9 @@ class CommandLine(TrackerCase):
             self.assertEqual(code, 0, "%s: %s" % (argv[0], err))
             self.assertTrue(out.strip())
         lead = self.t.lead(1)
-        self.assertEqual(lead["minutes_hands_on"], 100)
+        self.assertEqual(lead["minutes_hands_on"], 108)
+        self.assertEqual((lead["script_edited"], lead["film_edited"]), (1, 0))
+        self.assertEqual(self.t.step_minutes(1)["name-check"], 8)
         self.assertEqual(lead["tool_cost_inr"], 32.5)
         self.assertEqual(lead["refund_amount_inr"], 1499)
         self.assertEqual(lead["deleted_on"], "2027-01-20")
@@ -616,6 +978,9 @@ class CommandLine(TrackerCase):
         self.assertEqual(code, 0)
         self.assertIn("Paid orders from strangers ........... 1", out)
         self.assertIn("Refunds paid ......................... 1, Rs 1,499", out)
+        self.assertIn("India stage: day 0 is 1 January 2027, day 14 is 15 January 2027. This is day 8 of 14.", out)
+        self.assertIn("Now: 1 card dispute (leads 1); longest payout hold 3 days (released). NOT HIT.", out)
+        self.assertIn("Films a person had to edit ........... 1 of 1 (100%); script 1, film 0", out)
         code, out, _ = self.run_cli("show", "1")
         self.assertIn("refund-paid", out)
         code, out, _ = self.run_cli("list")
@@ -628,6 +993,15 @@ class CommandLine(TrackerCase):
         code, _, err = self.run_cli("add-lead", "--source", "ad", "--stranger", "maybe", "--occasion", "birthday")
         self.assertEqual(code, 2)
         self.assertIn("answer yes or no", err)
+        self.run_cli("add-lead", "--source", "ad", "--stranger", "yes", "--occasion", "birthday",
+                     "--market", "abroad", "--at", "2027-01-05 09:00")
+        self.assertEqual(self.t.lead(1)["market"], "abroad")
+        code, _, err = self.run_cli("edited", "1", "--script", "perhaps")
+        self.assertEqual(code, 2)
+        self.assertIn("answer yes or no", err)
+        code, _, err = self.run_cli("payout-hold", "next week")
+        self.assertEqual(code, 2)
+        self.assertIn("date must look like", err)
 
     def test_every_tracker_command_named_in_the_message_pack_exists(self):
         parser = tracker.build_parser()
