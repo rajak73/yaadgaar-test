@@ -187,7 +187,6 @@ An AI voice can say names wrongly. So we listen to you first, and then send you 
 
 === 04A | CONSENT | before any work starts; the buyer must answer HAAN or YES ===
 NOTE: Do not start the script or the preview until the buyer has answered HAAN or YES. Keep the reply in the chat.
-NOTE: If the buyer asks for face movement, tell them first that the chosen photos go to the moving-photo tool, and that faces can look slightly different.
 --- HINGLISH ---
 Shuru karne se pehle teen baatein. Sahi hon to jawab mein HAAN likh dijiye:
 1. Yeh photos aapki hain, ya aapko inhe share karne ka haq hai.

@@ -150,6 +150,49 @@ class EveryPageSaysAiAssisted(unittest.TestCase):
                 self.assertIn("AI-assisted", page_text(read(name)))
 
 
+class PhotosStayStill(unittest.TestCase):
+    """The founders' decision: photos stay still, no moving photos and no paid add-ons.
+    Nothing a buyer or the person in the chat reads may offer either one. The refusal
+    lines stay: "we do not make a person who has died speak or move"."""
+
+    OFFERS = (
+        r"face movement", r"moving[- ]photo", r"moving clip", r"photos? (that|which) moves?",
+        r"chehre mein movement", r"movement maang", r"animated? (photo|face)",
+        r"add-?ons?\b", r"paid extras?", r"extra charge", r"upgrade",
+    )
+    # What the kit's own notes say about the rule itself is not an offer.
+    ALLOWED = (r"no moving[- ]photo", r"no paid extra", r"no paid add-?ons?", r"no moving photos")
+
+    def customer_files(self):
+        files = ["index.html", "config.js", os.path.join("docs", "offer_v2.txt"),
+                 os.path.join("whatsapp", "message_pack.txt")]
+        files += [os.path.join("policies", name) for name in sorted(os.listdir(os.path.join(ROOT, "policies")))]
+        return files
+
+    def test_no_page_offer_text_or_reply_offers_a_moving_photo_or_an_add_on(self):
+        found = []
+        for name in self.customer_files():
+            for number, line in enumerate(read(name).splitlines(), 1):
+                low = line.lower()
+                for allowed in self.ALLOWED:
+                    low = re.sub(allowed, "", low)
+                for pattern in self.OFFERS:
+                    if re.search(pattern, low):
+                        found.append("%s:%d: %s" % (name, number, line.strip()[:90]))
+                        break
+        self.assertEqual(found, [], "photos stay still and there is no add-on; remove these lines")
+
+    def test_the_refusal_lines_are_still_there(self):
+        self.assertIn("We do not make a person who has died speak or move.", read("index.html"))
+        self.assertIn("unhe bolta ya hilta hua nahi dikhate", read("index.html"))
+        self.assertIn("we do not make a person who has died speak or move", read("whatsapp", "message_pack.txt"))
+
+    def test_the_page_still_says_photos_stay_as_they_are(self):
+        page = read("index.html")
+        self.assertIn("Photos stay as they are, with slow zoom.", page)
+        self.assertIn("Photos jaisi hain waisi rehti hain, bas halka zoom.", page)
+
+
 class StandardLibraryOnly(unittest.TestCase):
     def test_every_import_is_standard_library_or_our_own(self):
         own = set()
